@@ -73,7 +73,7 @@ def download_one():
         return jsonify(error='Geçersiz format veya kalite.'), 400
     with tempfile.TemporaryDirectory(prefix='zavix-') as tmp:
         output = str(Path(tmp)/'video.%(ext)s')
-        cmd = [sys.executable,'-m','yt_dlp','--ignore-config','--no-playlist','--playlist-items','1','--max-filesize','30M','--match-filter','duration <= 300 & !is_live','--use-extractors','default,-generic','--socket-timeout','20','--retries','1','--no-progress','-o',output]
+        cmd = [sys.executable,'-m','yt_dlp','--ignore-config','--no-playlist','--playlist-items','1','--max-filesize','30M','--match-filter','duration <=? 300 & !is_live','--use-extractors','default,-generic','--socket-timeout','20','--retries','1','--no-progress','-o',output]
         if fmt == 'mp3':
             cmd += ['-x','--audio-format','mp3','--audio-quality','0']
         else:
