@@ -80,7 +80,7 @@ def download_one():
             lim = '' if quality == 'best' else '[height<='+quality+']'
             cmd += ['-f',f'bv*{lim}[ext=mp4]+ba[ext=m4a]/b{lim}[ext=mp4]','--merge-output-format','mp4']
         try:
-            with subprocess.Popen(cmd+['--',url.strip()], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True) as proc:
+            with subprocess.Popen(cmd+['--',url.strip()], stdout=subprocess.DEVNULL, stderr=None, start_new_session=True) as proc:
                 try:
                     proc.wait(timeout=100)
                 except subprocess.TimeoutExpired:
