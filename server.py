@@ -77,7 +77,7 @@ def download_one():
         if fmt == 'mp3':
             cmd += ['-x','--audio-format','mp3','--audio-quality','0']
         else:
-            lim = '' if quality == 'best' else '[height<='+quality+']'
+            lim = ''; cmd.extend(['-S', 'res:'+quality] if quality != 'best' else [])
             cmd += ['-f',f'bv*{lim}[ext=mp4]+ba[ext=m4a]/b{lim}[ext=mp4]','--merge-output-format','mp4']
         try:
             with subprocess.Popen(cmd+['--',url.strip()], stdout=None, stderr=None, start_new_session=True) as proc:
