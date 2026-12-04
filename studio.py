@@ -2191,3 +2191,95 @@ def studio_beta_story_v29(): return _b28_workspace('story')
 _b29_old_header=_b28_header
 def _b28_header(name,csrf,tool):
     return _b29_old_header(name,csrf,tool).replace('V28.1 BETA','V29 BETA',1)
+
+# V30: real text-to-image via Cloudflare Workers AI. Administrator-only pilot.
+# No dependency, payment, BETA account, or video quota changes.
+import base64 as _v30_b64
+_V30_IMAGE='/admin/studio/image-test'
+_V30_LIMIT_LUA="""local n=tonumber(redis.call('GET',KEYS[1]) or '0'); if n>=5 then return 0 end; if not redis.call('SET',KEYS[2],'1','NX','EX',60) then return 0 end; redis.call('INCR',KEYS[1]); redis.call('EXPIRE',KEYS[1],172800); return 1"""
+
+def _v30_credentials():
+    account=os.getenv('CLOUDFLARE_ACCOUNT_ID','').strip()
+    token=os.getenv('CLOUDFLARE_API_TOKEN','').strip()
+    if not re.fullmatch(r'[a-fA-F0-9]{32}',account) or not token or len(token)>256 or not re.fullmatch(r'[A-Za-z0-9_.-]+',token):
+        return None
+    return account,token
+
+def _v30_decode(raw):
+    if len(raw)>12*1024*1024: raise ValueError('oversized response')
+    obj=json.loads(raw)
+    if not isinstance(obj,dict) or obj.get('success') is not True or not isinstance(obj.get('result'),dict): raise ValueError('provider response')
+    value=obj['result'].get('image')
+    if not isinstance(value,str) or not value or len(value)>11*1024*1024: raise ValueError('image missing')
+    img=_v30_b64.b64decode(value,validate=True)
+    if len(img)>8*1024*1024: raise ValueError('image oversized')
+    if img.startswith(b'\xff\xd8\xff') and img.endswith(b'\xff\xd9'): return img,'image/jpeg'
+    if img.startswith(b'\x89PNG\r\n\x1a\n') and img.endswith(b'IEND\xaeB`\x82'): return img,'image/png'
+    raise ValueError('invalid image format')
+
+_V30_JS=r"""
+(()=>{
+const $=id=>document.getElementById(id);let current=null;
+const say=s=>{$('imstatus').textContent=s;};
+$('imgo').onclick=async()=>{
+ const prompt=$('imprompt').value.trim();if(!prompt||Array.from(prompt).length>500)return say('1–500 karakterlik bir görsel tarifi yaz.');
+ if(!$('imconsent').checked)return say('Önce dış servis işleme onayını işaretle.');
+ $('imgo').disabled=true; $('imprompt').disabled=true; $('imdownload').hidden=true;$('impreview').hidden=true;
+ if(current){URL.revokeObjectURL(current);current=null;}$('impreview').removeAttribute('src');$('imdownload').removeAttribute('href');
+ say('Yapay zekâ görseli oluşturuluyor…');
+ try{
+  const r=await fetch(location.pathname,{method:'POST',headers:{'Content-Type':'application/json','X-Zavix-Studio':'1','X-Zavix-CSRF':$('imcsrf').value},body:JSON.stringify({prompt,consent:true}),cache:'no-store',signal:AbortSignal.timeout(100000)});
+  if(!r.ok){let e;try{e=await r.json();}catch{}throw Error(e?.error||'Görsel oluşturulamadı ('+r.status+').');}
+  const b=await r.blob();if(!['image/jpeg','image/png'].includes(b.type)||!b.size||b.size>8*1024*1024)throw Error('Geçersiz görsel yanıtı.');
+  current=URL.createObjectURL(b);$('impreview').src=current;$('impreview').hidden=false;$('imdownload').href=current;$('imdownload').download='zavix-ai.'+(b.type==='image/png'?'png':'jpg');$('imdownload').hidden=false;say('Görsel hazır. İndir ve fotoğraftan video aracına ekle.');
+ }catch(e){say(e.name==='TimeoutError'?'İstek zaman aşımına uğradı. Deneme hakkı harcanmış olabilir.':e.message||'Görsel oluşturulamadı.');}
+ finally{$('imgo').disabled=false;$('imprompt').disabled=false;}
+};window.addEventListener('pagehide',()=>{if(current)URL.revokeObjectURL(current);});
+})();
+"""
+
+@app.route(_V30_IMAGE,methods=['GET','POST'])
+def studio_image_test_v30():
+    denied=authorize()
+    if denied is not None:return denied
+    credentials=_v30_credentials()
+    if request.method=='GET':
+        csrf=_beta_csrf(); ready=bool(credentials) and _acct_persistent() and os.getenv('ZAVIX_IMAGE_TEST_ENABLED','1')=='1'
+        status='API bilgileri tanımlı; gerçek bağlantı henüz doğrulanmadı.' if ready else 'Görsel üretimi kapalı. Render ortam değişkenleri ve Redis bağlantısı gerekli.'
+        panel='<main><a href="/admin/studio">← Studio Alfa</a> · <a href="/admin">Yönetim</a><div class="tag">V30 · YÖNETİCİ TESTİ</div><h1>AI görsel oluştur</h1><p class="muted">FLUX.1 Schnell · Cloudflare Workers AI</p><section class="panel"><p>'+_acct_escape(status)+'</p><p>En fazla günde 5 deneme, dakikada 1. Başarısız deneme de limitten düşebilir. Video kotaları ve ödeme sistemi değişmez.</p><input id="imcsrf" type="hidden" value="'+csrf+'"><label for="imprompt">Görsel tarifi (en fazla 500 karakter)</label><textarea id="imprompt" maxlength="500" rows="5" placeholder="A cinematic mountain landscape at sunrise, realistic photography"></textarea><label><input id="imconsent" type="checkbox" style="width:auto"> Tarifimin Cloudflare tarafından işlenmesini kabul ediyorum. Kişisel veya gizli bilgi kullanmayacağım; yasa dışı ya da hak ihlali oluşturan içerik istemeyeceğim.</label><button id="imgo"'+('' if ready else ' disabled')+'>AI görsel oluştur</button><p id="imstatus" role="status" aria-live="polite"></p><img id="impreview" alt="Üretilen yapay zekâ görseli" hidden style="width:100%;max-height:560px;object-fit:contain;border-radius:12px"><p><a id="imdownload" class="download" hidden download>Görseli indir</a></p><p><a href="/admin/studio">İndirdiğin görseli video aracında kullan →</a></p></section><p class="muted">Yalnızca yönetici pilotu. Ücretli plana geçme; Cloudflare ücretsiz kullanım kotası hesaptaki diğer AI işlemleriyle ortaktır.</p></main>'
+        return _beta_page(panel,script=_V30_JS,csrf=csrf)
+    if not credentials or not _acct_persistent() or os.getenv('ZAVIX_IMAGE_TEST_ENABLED','1')!='1':return voice_error('Görsel üretimi henüz yapılandırılmadı.',503)
+    if request.headers.get('X-Zavix-Studio')!='1' or not _beta_csrf_ok(request.headers.get('X-Zavix-CSRF','')):return voice_error('Güvenlik doğrulaması başarısız. Sayfayı yenile.',403)
+    if not request.is_json or not request.content_length or request.content_length>4096:return voice_error('Geçersiz istek.',400)
+    data=request.get_json(silent=True)
+    if not isinstance(data,dict) or data.get('consent') is not True or not isinstance(data.get('prompt'),str):return voice_error('Tarif ve açık onay gerekli.',400)
+    prompt=data['prompt'].strip()
+    if not 1<=len(prompt)<=500:return voice_error('Tarif 1–500 karakter olmalı.',400)
+    try:
+        day=str(int(time.time())//86400)
+        if int(_acct_redis('EVAL',_V30_LIMIT_LUA,2,'zavix:studio:image30:day:'+day,'zavix:studio:image30:cooldown'))!=1:return voice_error('Günlük 5 deneme veya dakika sınırına ulaşıldı.',429)
+    except Exception:
+        return voice_error('Kota doğrulanamadı. Görsel isteği gönderilmedi.',503)
+    account,token=credentials
+    url='https://api.cloudflare.com/client/v4/accounts/'+account+'/ai/run/@cf/black-forest-labs/flux-1-schnell'
+    req=Request(url,data=json.dumps({'prompt':prompt,'steps':4},ensure_ascii=False).encode('utf-8'),headers={'Authorization':'Bearer '+token,'Content-Type':'application/json','Accept':'application/json'},method='POST')
+    try:
+        with _iyz_opener(_IyzNoRedirect()).open(req,timeout=65) as res:
+            raw=res.read(12*1024*1024+1)
+        img,mime=_v30_decode(raw)
+    except _IyzHTTPError as exc:
+        code=exc.code;exc.close()
+        if code in (401,403):return voice_error('Cloudflare API izni veya hesap bilgileri hatalı.',502)
+        if code==429:return voice_error('Cloudflare ücretsiz kota veya hız sınırına ulaşıldı.',429)
+        return voice_error('Cloudflare görsel isteğini kabul etmedi ('+str(code)+').',502)
+    except Exception:
+        app.logger.warning('V30 image provider request failed');return voice_error('Görsel üretim servisi yanıt vermedi veya geçersiz görsel döndürdü.',502)
+    r=Response(img,mimetype=mime);r.headers['Cache-Control']='no-store, private';r.headers['X-Content-Type-Options']='nosniff';return r
+
+_v30_old_admin=app.view_functions['admin']
+def _v30_admin_link():
+    r=make_response(_v30_old_admin())
+    if r.status_code==200 and r.mimetype=='text/html':
+        r.set_data(r.get_data(as_text=True).replace('</main>','<p><a href="'+_V30_IMAGE+'">V30 · AI görsel üretimi (yönetici testi) →</a></p></main>',1))
+    return r
+app.view_functions['admin']=_v30_admin_link
