@@ -845,3 +845,187 @@ def studio_plan_test():
 _PLAN_LINK='<p><a href="/admin/studio/plan-test">PRO ve ek kredi denemesini aç →</a></p>'
 for _plan_body_name in ('BODY','EDIT_BODY','CAP_BODY','DUB_BODY'):
     globals()[_plan_body_name]=globals()[_plan_body_name].replace('Test hesabına giriş / hesap yönetimi</a>', 'Test hesabına giriş / hesap yönetimi</a>'+_PLAN_LINK,1).replace('V20.2 · Video kullanım hakkı','V21 · Video kullanım hakkı',1).replace('V20.2 ALFA','V21 ALFA',1)
+
+# V22: actual browser-export entitlement test, separate from V21 simulation.
+# Admin-only test grants; never accept payments or expose this as a public gate.
+_LIVE_PLAN_PATH='/admin/studio/plan-live-test'
+_LIVE_LUA=r'''
+local k=KEYS[1]; local old=KEYS[2]
+local action,week,month,ticket=ARGV[1],ARGV[2],ARGV[3],ARGV[4]
+local now=tonumber(ARGV[5]); local amount=tonumber(ARGV[6]) or 0
+local function num(field,default) return tonumber(redis.call('HGET',k,field) or tostring(default)) end
+local free=num('free',0); local pro=num('pro',0); local credit=num('credit',0)
+local active=num('active',0); local limit=num('limit',100)
+if redis.call('HGET',k,'week')~=week then
+  free=0
+  local previous=redis.call('HGETALL',old)
+  for i=1,#previous,2 do if previous[i+1]=='done' then free=free+1 end end
+  free=math.min(5,free)
+end
+if redis.call('HGET',k,'month')~=month then pro=0; active=0 end
+local pf,pp,pc=0,0,0
+local all=redis.call('HGETALL',k)
+for i=1,#all,2 do
+  local field,value=all[i],all[i+1]
+  if string.sub(field,1,2)=='r:' then
+    local s,p,expiry=string.match(value,'^(%d):([^:]+):(%d+)$')
+    s=tonumber(s); expiry=tonumber(expiry)
+    if not expiry or expiry<=now or (s==1 and p~=week) or (s==2 and p~=month) or (s~=1 and s~=2 and s~=3) then
+      redis.call('HDEL',k,field)
+    elseif s==1 then pf=pf+1 elseif s==2 then pp=pp+1 else pc=pc+1 end
+  elseif string.sub(field,1,2)=='d:' then
+    if (tonumber(value) or 0)<=now then redis.call('HDEL',k,field) end
+  end
+end
+local code,source=1,0
+local field='r:'..ticket; local donefield='d:'..ticket
+local function unreserve(s)
+  redis.call('HDEL',k,field)
+  if s==1 then pf=pf-1 elseif s==2 then pp=pp-1 else pc=pc-1 end
+end
+if action=='reserve' then
+  if redis.call('HGET',k,field) or redis.call('HGET',k,donefield) then code=-2
+  else
+    local period='credit'
+    if active==1 and pro+pp<limit then source=2; period=month; pp=pp+1
+    elseif active==0 and free+pf<5 then source=1; period=week; pf=pf+1
+    elseif credit>pc then source=3; pc=pc+1
+    else code=-1 end
+    if code==1 then redis.call('HSET',k,field,source..':'..period..':'..(now+300)) end
+  end
+elseif action=='commit' or action=='release' then
+  local value=redis.call('HGET',k,field)
+  if value then
+    local s=tonumber(string.match(value,'^(%d):'))
+    if action=='commit' then
+      if s==1 then free=free+1 elseif s==2 then pro=pro+1 else credit=credit-1 end
+      redis.call('HSET',k,donefield,now+86400); source=s
+    end
+    unreserve(s)
+  elseif action=='commit' and not redis.call('HGET',k,donefield) then code=-2 end
+elseif action=='activate' or action=='cancel' then
+  if pf+pp+pc>0 then code=-3
+  elseif action=='activate' then
+    if amount<1 or amount>1000 or amount%1~=0 then code=-9
+    else active=1; limit=amount end
+  else active=0 end
+elseif action=='credit' then
+  if amount~=5 and amount~=10 and amount~=25 and amount~=50 then code=-9
+  elseif credit+amount>1000 then code=-4
+  else credit=credit+amount end
+elseif action~='status' then code=-9 end
+redis.call('HSET',k,'week',week,'month',month,'free',free,'pro',pro,'credit',credit,'active',active,'limit',limit)
+redis.call('EXPIRE',k,691200)
+return {code,free,pro,credit,active,limit,pf,pp,pc,source}
+'''
+
+
+def _live_state(user,action='status',ticket='',amount=0):
+    week,month=_plan_periods()
+    key=_ACCT_PREFIX+'exports-v22:'+user
+    old=_ACCT_PREFIX+'exports-week:'+user+':'+week
+    return list(map(int,_acct_redis('EVAL',_LIVE_LUA,2,key,old,action,week,month,ticket,int(time.time()),amount)))
+
+
+def _live_payload(state):
+    code,free,pro,credit,active,limit,pf,pp,pc,source=state
+    base=max(0,limit-pro) if active else max(0,5-free)
+    pending=pp if active else pf
+    return {'remaining':base,'available':max(0,base-pending)+max(0,credit-pc),
+            'free':max(0,5-free),'pro':max(0,limit-pro),'limit':limit,'credits':credit,
+            'active':bool(active),'pending':pf+pp+pc,'source':source}
+
+
+def studio_export_quota_v22():
+    denied=authorize()
+    if denied is not None: return denied
+    if not _acct_persistent(): return _export_response({'error':'Kota veritabanı kullanılamıyor.'},503)
+    try:
+        user=_acct_user(request.cookies.get(_ACCT_COOKIE,''))
+        if not user: return _export_response({'error':'Önce üyelik test ekranından giriş yap.'},403)
+        action='status'; ticket=''; csrf=request.cookies.get(_ACCT_CSRF_COOKIE,'')
+        if request.method=='POST':
+            if (request.headers.get('Origin') not in (None,'null','https://zavix.onrender.com') or request.headers.get('Sec-Fetch-Site') in ('cross-site','same-site') or request.headers.get('X-Zavix-Studio')!='1' or not _acct_csrf_valid(csrf) or not _acct_hmac.compare_digest(csrf,request.headers.get('X-Zavix-CSRF',''))):
+                return _export_response({'error':'Güvenlik doğrulaması başarısız. Sayfayı yenile.'},403)
+            if not request.content_length or request.content_length>2048 or not request.is_json: return _export_response({'error':'Geçersiz istek.'},400)
+            data=request.get_json(silent=True)
+            if not isinstance(data,dict): return _export_response({'error':'Geçersiz istek.'},400)
+            action=data.get('action')
+            if action=='reserve': ticket=secrets.token_urlsafe(24)
+            elif action in ('commit','release'):
+                ticket=data.get('ticket','')
+                if not isinstance(ticket,str) or not re.fullmatch(r'[A-Za-z0-9_-]{32}',ticket): return _export_response({'error':'Eski veya geçersiz video işlemi. Sayfayı yenile.'},400)
+            else: return _export_response({'error':'Geçersiz işlem.'},400)
+        state=_live_state(user,action,ticket); result=_live_payload(state)
+        if state[0]==-1: return _export_response({**result,'error':'Kullanılabilir hak kalmadı veya başka işlemde ayrıldı. PRO / ek kredi paketlerine bak.'},429)
+        if state[0]!=1: return _export_response({**result,'error':'Video işleminin süresi doldu. Yeniden dene.'},409)
+        if action=='reserve': result['ticket']=ticket
+        if request.method=='GET':
+            if not _acct_csrf_valid(csrf): csrf=secrets.token_urlsafe(32)
+            result['csrf']=csrf; r=_export_response(result)
+            r.set_cookie(_ACCT_CSRF_COOKIE,csrf,max_age=3600,path='/',secure=True,httponly=True,samesite='Strict')
+            return r
+        return _export_response(result)
+    except Exception:
+        app.logger.warning('Studio V22 export quota unavailable')
+        return _export_response({'error':'Kota bağlantısı başarısız. Tekrar dene.'},503)
+
+app.view_functions['studio_export_quota']=studio_export_quota_v22
+
+
+def _live_plan_page(user=None,state=None,msg='',status=200):
+    csrf=request.cookies.get(_ACCT_CSRF_COOKIE,'')
+    if not _acct_csrf_valid(csrf): csrf=secrets.token_urlsafe(32)
+    hidden='<input type="hidden" name="csrf" value="'+csrf+'">'
+    if state is None:
+        panel='<section class="panel"><p>'+_acct_escape(msg)+'</p><a href="/admin/studio/account-test">Test hesabına giriş</a></section>'
+    else:
+        s=_live_payload(state); plan='PRO TEST' if s['active'] else 'FREE TEST'
+        panel=f'''<section class="panel"><div class="tag">{_acct_escape(user)} · {plan}</div><h2>Gerçek video test bakiyesi</h2><p>Haftalık FREE: <strong>{s['free']} / 5</strong></p><p>Aylık PRO: <strong>{s['pro']} / {s['limit']}</strong> · {'aktif' if s['active'] else 'kapalı'}</p><p>Ek kredi: <strong>{s['credits']}</strong></p><p>Ayrılmış hak: {s['pending']}</p><p role="status">{_acct_escape(msg)}</p><a class="download" href="/admin/studio">Video oluştur →</a></section>
+<section class="panel"><h2>ZAVIX PRO · test yetkisi</h2><p>149,90 TL / ay · Taslak fiyat. Gerçek tahsilat yok. PRO açıkken önce PRO, sonra ek kredi kullanılır. FREE ve PRO toplanmaz. Takvim ayı sonunda test üyeliği kapanır.</p><form method="post">{hidden}<label for="limit">Test PRO hakkı (normalde 100; kredi geçişini test etmek için 1 seçebilirsin)</label><input id="limit" name="limit" type="number" min="1" max="1000" value="{s['limit']}" required><button name="action" value="activate">Gerçek video PRO testini aç</button><button class="secondary" name="action" value="cancel">PRO testini kapat</button></form><p class="muted">Açma/kapatma mevcut ayda harcanan PRO hakkını sıfırlamaz.</p></section>
+<section class="panel"><h2>Ek video kredileri · test</h2><p>Test kredileri haftalık yenilenmede silinmez. Satın alma değildir.</p><form method="post">{hidden}<button name="action" value="credit5">+5 · 19,90 TL</button><button name="action" value="credit10">+10 · 34,90 TL</button><button name="action" value="credit25">+25 · 69,90 TL</button><button name="action" value="credit50">+50 · 119,90 TL</button></form></section>'''
+    body='<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZAVIX V22 Paket testi</title><style>'+CSS+'</style></head><body><main><a href="/admin/studio">← Studio</a><h1>V22 · Gerçek video paket testi</h1><p class="muted">Yalnız yöneticiye açık. Buradaki haklar gerçek tarayıcı video çıktılarını sayar, ancak para alınmaz. V21 simülasyon bakiyesi ayrıdır. Test hesabı ve hakları geçicidir.</p>'+panel+'</main></body></html>'
+    r=private_response(body,status)
+    r.headers['Content-Security-Policy']="default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+    r.headers['Referrer-Policy']='same-origin'
+    r.set_cookie(_ACCT_CSRF_COOKIE,csrf,max_age=3600,path='/',secure=True,httponly=True,samesite='Strict')
+    return r
+
+
+@app.route(_LIVE_PLAN_PATH,methods=['GET','POST'])
+def studio_live_plan_test():
+    denied=authorize()
+    if denied is not None: return denied
+    if request.method=='POST':
+        if (request.headers.get('Origin') not in (None,'null','https://zavix.onrender.com') or request.headers.get('Sec-Fetch-Site') in ('cross-site','same-site') or not request.content_length or request.content_length>4096 or request.mimetype!='application/x-www-form-urlencoded'):
+            return _live_plan_page(msg='Geçersiz istek.',status=403)
+        cookie=request.cookies.get(_ACCT_CSRF_COOKIE,''); supplied=request.form.get('csrf','')
+        if not (_acct_csrf_valid(cookie) and _acct_csrf_valid(supplied) and _acct_hmac.compare_digest(cookie,supplied)):
+            return _live_plan_page(msg='Güvenlik doğrulaması başarısız. Sayfayı yeniden aç.',status=403)
+    if not _acct_persistent(): return _live_plan_page(msg='Kalıcı Redis bağlantısı gerekli.',status=503)
+    messages={'activated':'PRO video test yetkisi açıldı.','cancelled':'PRO test yetkisi kapandı.','credited':'Gerçek video test kredisi eklendi. Ücret alınmadı.','busy':'Önce aktif video işlemini bitir veya iptal et.','limit':'Test kredisi üst sınırı 1000.','invalid':'Geçersiz test işlemi.'}
+    try:
+        user=_acct_user(request.cookies.get(_ACCT_COOKIE,''))
+        if not user: return _live_plan_page(msg='Önce test hesabına giriş yap.',status=403)
+        if request.method=='POST':
+            action=request.form.get('action',''); amount=0
+            if action in ('credit5','credit10','credit25','credit50'): amount=int(action[6:]); action='credit'
+            elif action=='activate':
+                raw=request.form.get('limit','')
+                if not re.fullmatch(r'[0-9]{1,4}',raw) or not 1<=int(raw)<=1000: return _live_plan_page(user,_live_state(user),messages['invalid'],400)
+                amount=int(raw)
+            elif action!='cancel': return _live_plan_page(user,_live_state(user),messages['invalid'],400)
+            state=_live_state(user,action,amount=amount)
+            result={-3:'busy',-4:'limit',-9:'invalid'}.get(state[0],{'activate':'activated','cancel':'cancelled','credit':'credited'}[action] if state[0]==1 else 'invalid')
+            r=_acct_redirect(_LIVE_PLAN_PATH+'?result='+result,303); r.headers['Cache-Control']='no-store, private'; return r
+        return _live_plan_page(user,_live_state(user),messages.get(request.args.get('result',''),''))
+    except Exception:
+        app.logger.warning('Studio V22 test plan unavailable')
+        return _live_plan_page(msg='Paket testine ulaşılamıyor. Tekrar dene.',status=503)
+
+_old_show="function exportShow(data){const el=$('exportQuotaStatus');if(el)el.textContent=data.error||('Kalan haftalık video hakkı: '+data.remaining+' / 5'+(data.available<data.remaining?' · Ayrılmış hak: '+(data.remaining-data.available):''));}"
+_new_show="function exportShow(data){const el=$('exportQuotaStatus');if(!el)return;const balance=typeof data.free==='number'?((data.active?'Aylık PRO: '+data.pro+' / '+data.limit:'Kalan haftalık video hakkı: '+data.free+' / 5')+' · Ek kredi: '+data.credits+(data.pending?' · Ayrılmış: '+data.pending:'')):'';el.textContent=[balance,data.error||''].filter(Boolean).join(' — '); }"
+for _name in ('JS','EDIT_JS','CAP_JS','DUB_JS'):
+    globals()[_name]=_replace_once(globals()[_name],_old_show,_new_show)
+for _name in ('BODY','EDIT_BODY','CAP_BODY','DUB_BODY'):
+    globals()[_name]=globals()[_name].replace('V21 · Video kullanım hakkı','V22 · Video kullanım hakkı',1).replace('V21 ALFA','V22 ALFA',1).replace(_PLAN_LINK,'<p><a href="/admin/studio/plan-live-test">PRO / ek kredi · gerçek video testi →</a></p>'+_PLAN_LINK,1).replace('Gerçek çıktı kotası, deneme düğmesinden ayrıdır. Başarılı tarayıcı çıktıları sayılır. Ücret alınmaz.','PRO aktifken önce PRO, sonra ek kredi kullanılır; FREE ile PRO toplanmaz. Başarılı tarayıcı çıktıları sayılır. Ücret alınmaz.',1)
