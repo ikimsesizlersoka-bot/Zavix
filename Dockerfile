@@ -13,6 +13,10 @@ ADD https://huggingface.co/ozgurguler/piper-tr-antalia-medium/resolve/main/tr_TR
 
 RUN chmod 644 /app/voices/*
 
+RUN pip install --no-cache-dir vosk==0.3.45
+ADD https://alphacephei.com/vosk/models/vosk-model-small-tr-0.3.zip /tmp/vosk.zip
+RUN python -m zipfile -e /tmp/vosk.zip /app/voices && rm /tmp/vosk.zip
+
 COPY server.py index.html pwa.py stats.py preview.py progress.py analytics.py seo.py legal.py security.py optimize.py monitor.py studio.py ./
 
 RUN useradd --create-home zavix
