@@ -50,7 +50,7 @@ def admin_with_studio():
     if response.status_code == 200 and response.mimetype == 'text/html':
         html = response.get_data(as_text=True)
         if '</main>' in html:
-            response.set_data(html.replace('</main>', '<p><a href="/admin/studio">✦ ZAVIX Studio · Alfa test →</a></p></main>', 1))
+            response.set_data(html.replace('</main>', '<p><a href="/admin/studio">✦ ZAVIX Studio · Alfa test →</a></p><p><a href="/admin/studio/account-test">Üyelik testine doğrudan gir →</a></p></main>', 1))
     return response
 
 app.view_functions['admin'] = admin_with_studio
@@ -540,7 +540,7 @@ def _acct_render(user=None, used=0, msg='', status=200):
     else:
         panel='''<h2>Test hesabı oluştur veya giriş yap</h2><form method="post"><label for="username">Kullanıcı adı (3–24, a-z / 0-9 / _)</label><input id="username" name="username" minlength="3" maxlength="24" autocomplete="username" required><label for="password">Test şifresi (12–128 karakter)</label><input id="password" name="password" type="password" minlength="12" maxlength="128" autocomplete="off" required><button name="action" value="register">Test hesabı oluştur</button><button class="secondary" name="action" value="login">Giriş yap</button></form>'''
     panel=panel.replace('<form method="post">', '<form method="post"><input type="hidden" name="csrf" value="'+csrf+'">')
-    body='<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZAVIX V19.1 Üyelik testi</title><style>'+CSS+'</style></head><body><main><a href="/admin/studio">← Studio</a><h1>V19.1 · Üyelik ve kota</h1><p class="muted">Yalnızca yöneticiye açık test. Gerçek e-posta veya kullandığın şifreyi girme. Test hesabı 7 gün sonra silinir. Kota düğmesi gerçek video üretmez veya ücret almaz. Gerçek video araçlarının kotası ayrıdır; aşağıdaki düğme yalnızca simülasyonu test eder.</p><section class="panel">'+panel+'<p role="status">'+esc(msg)+'</p></section></main></body></html>'
+    body='<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZAVIX V19.1 Üyelik testi</title><style>'+CSS+'</style></head><body><main><a href="/admin/studio">← Studio</a><h1>V20.1 · Üyelik ve kota</h1><p class="muted">Yalnızca yöneticiye açık test. Gerçek e-posta veya kullandığın şifreyi girme. Test hesabı 7 gün sonra silinir. Kota düğmesi gerçek video üretmez veya ücret almaz. Gerçek video araçlarının kotası ayrıdır; aşağıdaki düğme yalnızca simülasyonu test eder.</p><section class="panel">'+panel+'<p role="status">'+esc(msg)+'</p></section></main></body></html>'
     r=private_response(body,status)
     r.headers['Content-Security-Policy']="default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
     r.headers['Referrer-Policy']='same-origin'
@@ -593,7 +593,7 @@ def studio_account_test():
                     record=json.loads(raw) if raw else {'salt':'0'*32,'hash':'0'*64}
                     valid=_acct_hmac.compare_digest(_acct_password(password,record['salt']),record['hash'])
                     if not raw or not valid:
-                        return _acct_render(msg='Kullanıcı adı veya şifre yanlış.',status=401)
+                        return _acct_render(msg='Kullanıcı adı veya test şifresi yanlış. Yönetici şifresini burada kullanma.',status=403)
                 newtoken=secrets.token_urlsafe(32)
                 if _acct_redis('SET',_acct_session_key(newtoken),name,'EX',3600)!='OK':
                     raise RuntimeError('session creation failed')
@@ -656,7 +656,7 @@ def studio_export_quota():
     if not _acct_persistent(): return _export_response({'error':'Kota veritabanı kullanılamıyor.'},503)
     try:
         user=_acct_user(request.cookies.get(_ACCT_COOKIE,''))
-        if not user: return _export_response({'error':'Önce üyelik test ekranından giriş yap.'},401)
+        if not user: return _export_response({'error':'Önce üyelik test ekranından giriş yap.'},403)
         day=_export_day(); action='status'; ticket=''; csrf=request.cookies.get(_ACCT_CSRF_COOKIE,'')
         if request.method=='POST':
             if (request.headers.get('Origin') not in (None,'null','https://zavix.onrender.com') or request.headers.get('Sec-Fetch-Site') in ('cross-site','same-site') or request.headers.get('X-Zavix-Studio')!='1' or not _acct_csrf_valid(csrf) or not _acct_hmac.compare_digest(csrf,request.headers.get('X-Zavix-CSRF',''))):
@@ -690,12 +690,13 @@ def studio_export_quota():
         app.logger.warning('Studio export quota unavailable')
         return _export_response({'error':'Kota bağlantısı başarısız. Tekrar dene.'},503)
 
-_EXPORT_PANEL='''<section class="panel"><h2>V20 · Video kullanım hakkı</h2><p id="exportQuotaStatus" role="status">Kota kontrol ediliyor…</p><a href="/admin/studio/account-test">Test hesabına giriş / hesap yönetimi</a><p class="muted">Gerçek çıktı kotası, deneme düğmesinden ayrıdır. Başarılı tarayıcı çıktıları sayılır. Ücret alınmaz.</p></section>'''
+_EXPORT_PANEL='''<section class="panel"><h2>V20.1 · Video kullanım hakkı</h2><p id="exportQuotaStatus" role="status">Kota kontrol ediliyor…</p><a href="/admin/studio/account-test">Test hesabına giriş / hesap yönetimi</a><p class="muted">Gerçek çıktı kotası, deneme düğmesinden ayrıdır. Başarılı tarayıcı çıktıları sayılır. Ücret alınmaz.</p></section>'''
 _EXPORT_JS=r'''
-let exportCSRF=null;
+let exportCSRF=null, exportStatePending=null;
 function exportShow(data){const el=$('exportQuotaStatus');if(el)el.textContent=data.error||('Kalan günlük video hakkı: '+data.remaining+' / 5'+(data.available<data.remaining?' · Ayrılmış hak: '+(data.remaining-data.available):''));}
-async function exportState(){const r=await fetch('/admin/studio/export-quota',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(15000)});const data=await r.json();exportShow(data);if(!r.ok)throw Error(data.error||'Kota kontrol edilemedi.');exportCSRF=data.csrf;return data;}
-async function exportAction(action,ticket){if(!exportCSRF)await exportState();const r=await fetch('/admin/studio/export-quota',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-Zavix-Studio':'1','X-Zavix-CSRF':exportCSRF},body:JSON.stringify({action,ticket}),signal:AbortSignal.timeout(15000),keepalive:action==='release'});const data=await r.json();exportShow(data);if(!r.ok)throw Error(data.error||'Kota işlemi başarısız.');return data;}
+async function exportRequest(options){let r;try{r=await fetch('/admin/studio/export-quota',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(40000),...options});}catch(e){throw Error('Kota bağlantısı zamanında yanıt vermedi. Sayfayı yenileyip yeniden dene.');}if(r.status===401)throw Error('Yönetici oturumu gerekli. Yönetim panelinden tekrar giriş yap.');if(!r.headers.get('content-type')?.includes('application/json'))throw Error('Sunucudan beklenmeyen yanıt geldi. Yönetim panelini kontrol et.');return r;}
+async function exportState(){if(exportStatePending)return exportStatePending;exportStatePending=(async()=>{const r=await exportRequest({});const data=await r.json();exportShow(data);if(!r.ok)throw Error(data.error||'Kota kontrol edilemedi.');exportCSRF=data.csrf;return data;})();try{return await exportStatePending;}finally{exportStatePending=null;}}
+async function exportAction(action,ticket){if(!exportCSRF)await exportState();const r=await exportRequest({method:'POST',headers:{'Content-Type':'application/json','X-Zavix-Studio':'1','X-Zavix-CSRF':exportCSRF},body:JSON.stringify({action,ticket}),keepalive:action==='release'});const data=await r.json();exportShow(data);if(!r.ok)throw Error(data.error||'Kota işlemi başarısız.');return data;}
 async function exportReserve(){return (await exportAction('reserve')).ticket;}
 async function exportCommit(ticket){await exportAction('commit',ticket);}
 function exportRelease(ticket){if(ticket)exportAction('release',ticket).catch(()=>{});}
@@ -703,7 +704,7 @@ exportState().catch(e=>exportShow({error:e.message||'Kota kontrol edilemedi.'}))
 '''
 
 def _v20_body(body):
-    return _replace_once(body,'</main>',_EXPORT_PANEL+'</main>')
+    return _replace_once(body,'<main>','<main>'+_EXPORT_PANEL)
 
 def _v20_js(js,photo=False):
     # The scripts define $ on the first line, so insert immediately after that declaration.
@@ -721,7 +722,7 @@ def _v20_js(js,photo=False):
         js=_replace_once(js,"finally{if(rec&&rec.state!=='inactive')", "finally{if(!committed)exportRelease(ticket);if(rec&&rec.state!=='inactive')")
     return js
 
-BODY=_v20_body(BODY.replace('V19.1 ALFA','V20 ALFA').replace('Gerçek video üretimi henüz kotaya bağlı değil.','Deneme hesabı ve ayrı gerçek video kotası.'))
+BODY=_v20_body(BODY.replace('V19.1 ALFA','V20.1 ALFA').replace('Gerçek video üretimi henüz kotaya bağlı değil.','Deneme hesabı ve ayrı gerçek video kotası.'))
 JS=_v20_js(JS,True)
 EDIT_BODY,EDIT_JS=_v20_body(EDIT_BODY),_v20_js(EDIT_JS)
 CAP_BODY,CAP_JS=_v20_body(CAP_BODY),_v20_js(CAP_JS)
