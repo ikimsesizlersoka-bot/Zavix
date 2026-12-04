@@ -498,6 +498,11 @@ from stats import redis as _acct_redis, persistent as _acct_persistent
 _ACCT_PATH = '/admin/studio/account-test'
 _ACCT_PREFIX = 'zavix:studio:alpha19:'
 _ACCT_COOKIE = 'zavix_studio_test_session'
+_ACCT_CSRF_COOKIE = '__Host-zavix_studio_test_csrf'
+
+def _acct_csrf_valid(value):
+    return isinstance(value, str) and re.fullmatch(r'[A-Za-z0-9_-]{43}', value) is not None
+
 _ACCT_LIMIT = 5
 _ACCT_LUA = """local n=tonumber(redis.call('GET',KEYS[1]) or '0'); if n>=5 then return -1 end; n=redis.call('INCR',KEYS[1]); redis.call('EXPIRE',KEYS[1],172800); return n"""
 
@@ -527,13 +532,19 @@ def _acct_user(token):
 
 def _acct_render(user=None, used=0, msg='', status=200):
     esc=_acct_escape
+    csrf=request.cookies.get(_ACCT_CSRF_COOKIE,'')
+    if not _acct_csrf_valid(csrf):
+        csrf=secrets.token_urlsafe(32)
     if user:
         panel=f'''<h2>Test hesabı: {esc(user)}</h2><p>Kalan günlük deneme hakkı: <strong>{max(0,5-used)} / 5</strong></p><progress max="5" value="{min(5,used)}"></progress><p>Gece 00.00 (Türkiye saati) yenilenir.</p><form method="post"><button name="action" value="consume">Bir video hakkını test et</button><button class="secondary" name="action" value="logout">Çıkış yap</button></form>'''
     else:
         panel='''<h2>Test hesabı oluştur veya giriş yap</h2><form method="post"><label for="username">Kullanıcı adı (3–24, a-z / 0-9 / _)</label><input id="username" name="username" minlength="3" maxlength="24" autocomplete="username" required><label for="password">Test şifresi (12–128 karakter)</label><input id="password" name="password" type="password" minlength="12" maxlength="128" autocomplete="off" required><button name="action" value="register">Test hesabı oluştur</button><button class="secondary" name="action" value="login">Giriş yap</button></form>'''
-    body='<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZAVIX V19 Üyelik testi</title><style>'+CSS+'</style></head><body><main><a href="/admin/studio">← Studio</a><h1>V19 · Üyelik ve kota</h1><p class="muted">Yalnızca yöneticiye açık test. Gerçek e-posta veya kullandığın şifreyi girme. Test hesabı 7 gün sonra silinir. Kota düğmesi gerçek video üretmez veya ücret almaz. Mevcut video araçlarının kotası henüz bağlanmadı.</p><section class="panel">'+panel+'<p role="status">'+esc(msg)+'</p></section></main></body></html>'
+    panel=panel.replace('<form method="post">', '<form method="post"><input type="hidden" name="csrf" value="'+csrf+'">')
+    body='<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZAVIX V19.1 Üyelik testi</title><style>'+CSS+'</style></head><body><main><a href="/admin/studio">← Studio</a><h1>V19.1 · Üyelik ve kota</h1><p class="muted">Yalnızca yöneticiye açık test. Gerçek e-posta veya kullandığın şifreyi girme. Test hesabı 7 gün sonra silinir. Kota düğmesi gerçek video üretmez veya ücret almaz. Mevcut video araçlarının kotası henüz bağlanmadı.</p><section class="panel">'+panel+'<p role="status">'+esc(msg)+'</p></section></main></body></html>'
     r=private_response(body,status)
     r.headers['Content-Security-Policy']="default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+    r.headers['Referrer-Policy']='same-origin'
+    r.set_cookie(_ACCT_CSRF_COOKIE,csrf,max_age=3600,path='/',secure=True,httponly=True,samesite='Strict')
     return r
 
 
@@ -543,10 +554,15 @@ def studio_account_test():
     if denied is not None:
         return denied
     if request.method=='POST':
-        if request.headers.get('Origin')!='https://zavix.onrender.com' or request.headers.get('Sec-Fetch-Site')=='cross-site':
+        origin=request.headers.get('Origin')
+        if origin not in (None,'null','https://zavix.onrender.com') or request.headers.get('Sec-Fetch-Site') in ('cross-site','same-site'):
             return _acct_render(msg='İstek kaynağı doğrulanamadı.',status=403)
         if not request.content_length or request.content_length>4096 or request.mimetype!='application/x-www-form-urlencoded':
             return _acct_render(msg='Geçersiz istek.',status=400)
+        csrf_cookie=request.cookies.get(_ACCT_CSRF_COOKIE,'')
+        csrf_form=request.form.get('csrf','')
+        if not (_acct_csrf_valid(csrf_cookie) and _acct_csrf_valid(csrf_form) and _acct_hmac.compare_digest(csrf_cookie,csrf_form)):
+            return _acct_render(msg='Güvenlik doğrulaması yenilendi. Bilgilerini tekrar gir ve dene.',status=403)
     if not _acct_persistent():
         return _acct_render(msg='Kalıcı Redis bağlantısı gerekli.',status=503)
     try:
@@ -596,4 +612,4 @@ def studio_account_test():
         app.logger.warning('Studio account test: storage or processing unavailable')
         return _acct_render(msg='Üyelik test hizmeti şu an kullanılamıyor. Tekrar dene.',status=503)
 
-BODY=BODY.replace('V18 ALFA','V19 ALFA',1).replace('<section class="panel"><h2>Sonraki geliştirmeler','<section class="panel"><h2>Üyelik ve kota testi · V19</h2><p class="muted">Yöneticiye özel deneme. Gerçek video üretimi henüz kotaya bağlı değil.</p><a class="download" href="/admin/studio/account-test">Üyelik testini aç →</a></section><section class="panel"><h2>Sonraki geliştirmeler',1)
+BODY=BODY.replace('V18 ALFA','V19.1 ALFA',1).replace('<section class="panel"><h2>Sonraki geliştirmeler','<section class="panel"><h2>Üyelik ve kota testi · V19.1</h2><p class="muted">Yöneticiye özel deneme. Gerçek video üretimi henüz kotaya bağlı değil.</p><a class="download" href="/admin/studio/account-test">Üyelik testini aç →</a></section><section class="panel"><h2>Sonraki geliştirmeler',1)
