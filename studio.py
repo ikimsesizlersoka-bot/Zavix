@@ -2331,17 +2331,24 @@ def studio_beta_image_v31():
     style=_V31_STYLES[d['style']]
     return _v31_provider(_v30_credentials(),prompt+(', '+style if style else ''))
 
+# V31.1: render a visible pilot status even when configuration is incomplete.
+_v31_old_header=_b28_header
+def _b28_header(name,csrf,tool):
+    html=_v31_old_header(name,csrf,tool).replace('V29 BETA','V31.1 BETA',1)
+    return html.replace('</nav>','<a href="/studio-beta/create#ai-image">AI görsel oluştur</a></nav>',1)
+
 _v31_old_workspace=_b28_workspace
 def _b28_workspace(tool):
-    if tool!='create' or not _v31_enabled(): return _v31_old_workspace(tool)
     r=make_response(_v31_old_workspace(tool))
-    if r.status_code!=200 or r.mimetype!='text/html': return r
+    if tool!='create' or r.status_code!=200 or r.mimetype!='text/html': return r
     html=r.get_data(as_text=True)
-    if 'id="photos"' not in html: return r
-    # Use the exact CSRF token already embedded in the authenticated workspace.
     match=re.search(r'name="csrf" value="([A-Za-z0-9_-]{43})"',html)
-    if not match or '</script>' not in html: return r
-    html=html.replace('<label for="photos">',_V31_UI.replace('CSRF_VALUE',match.group(1))+'<label for="photos">',1)
-    if 'id="imgo"' not in html:return r
-    html=html.replace('</script>','\n'+_V31_JS+'\n</script>',1).replace('V29 BETA','V31 BETA',1)
+    if not match: return r
+    if _v31_enabled() and 'id="photos"' in html and '</script>' in html:
+        panel=_V31_UI.replace('CSRF_VALUE',match.group(1))
+        html=html.replace('</script>','\n'+_V31_JS+'\n</script>',1)
+    else:
+        checks=[('BETA',_beta_enabled()),('BETA görsel aktivasyonu',os.getenv('ZAVIX_BETA_IMAGE_ENABLED','0')=='1'),('Yönetici görsel aktivasyonu',os.getenv('ZAVIX_IMAGE_TEST_ENABLED','1')=='1'),('Cloudflare yapılandırması',bool(_v30_credentials())),('Redis yapılandırması',_acct_persistent())]
+        panel='<section class="panel"><h2>AI görsel oluştur</h2><p>Görsel üretimi şu an kapalı.</p>'+''.join('<p>'+label+': '+('OK' if ok else 'HATA')+'</p>' for label,ok in checks)+'</section>'
+    html=html.replace('</nav>','</nav><div id="ai-image">'+panel+'</div>',1)
     r.set_data(html); return r
