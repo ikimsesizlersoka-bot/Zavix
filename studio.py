@@ -1126,3 +1126,190 @@ def studio_payment_test():
 
 for _name in ('BODY','EDIT_BODY','CAP_BODY','DUB_BODY'):
     globals()[_name]=globals()[_name].replace('V22 · Video kullanım hakkı','V23 · Video kullanım hakkı',1).replace('V22 ALFA','V23 ALFA',1).replace(_PLAN_LINK,'<p><a href="/admin/studio/payment-test">Sipariş / ödeme testi →</a></p>'+_PLAN_LINK,1)
+
+# V24: administrator-only, sandbox checkout connectivity test. Never grants entitlements.
+from decimal import Decimal as _iyz_decimal
+from base64 import b64encode as _iyz_b64
+from urllib.parse import urlsplit as _iyz_urlsplit
+from urllib.request import build_opener as _iyz_opener, HTTPRedirectHandler as _IyzRedirect
+from urllib.error import HTTPError as _IyzHTTPError
+
+_IYZ_PATH='/admin/studio/iyzico-test'
+_IYZ_RETURN='/studio/iyzico-sandbox-return'
+_IYZ_BASE='https://sandbox-api.iyzipay.com'
+_IYZ_INIT='/payment/iyzipos/checkoutform/initialize/auth/ecom'
+_IYZ_DETAIL='/payment/iyzipos/checkoutform/auth/ecom/detail'
+
+class _IyzNoRedirect(_IyzRedirect):
+    def redirect_request(self,*args,**kwargs):
+        return None
+
+def _iyz_credentials():
+    key=os.environ.get('IYZICO_API_KEY','').strip()
+    secret=os.environ.get('IYZICO_SECRET_KEY','').strip()
+    if not (key.startswith('sandbox-') and secret.startswith('sandbox-')):
+        raise ValueError('Sandbox anahtarları eksik veya yanlış ortamda.')
+    return key,secret
+
+def _iyz_request(path,payload):
+    if path not in (_IYZ_INIT,_IYZ_DETAIL): raise ValueError('invalid path')
+    key,secret=_iyz_credentials()
+    body=json.dumps(payload,ensure_ascii=False,separators=(',',':')).encode('utf-8')
+    rnd=str(int(time.time()*1000))+str(secrets.randbelow(10**12)).zfill(12)
+    sig=_acct_hmac.new(secret.encode(),rnd.encode()+path.encode()+body,_acct_hash.sha256).hexdigest()
+    auth=_iyz_b64(('apiKey:'+key+'&randomKey:'+rnd+'&signature:'+sig).encode()).decode('ascii')
+    req=Request(_IYZ_BASE+path,data=body,headers={'Authorization':'IYZWSv2 '+auth,'x-iyzi-rnd':rnd,'Content-Type':'application/json','Accept':'application/json'},method='POST')
+    try:
+        res=_iyz_opener(_IyzNoRedirect()).open(req,timeout=15)
+    except _IyzHTTPError as e:
+        if e.code not in (400,401,403,422): raise
+        res=e
+    with res:
+        raw=res.read(512001)
+    if len(raw)>512000: raise ValueError('response too large')
+    data=json.loads(raw,parse_float=_iyz_decimal)
+    if not isinstance(data,dict): raise ValueError('invalid response')
+    return data
+
+def _iyz_amount(value):
+    d=_iyz_decimal(str(value))
+    if not d.is_finite() or d<0 or d>100000: raise ValueError('invalid amount')
+    s=format(d,'f')
+    return s.rstrip('0').rstrip('.') if '.' in s else s
+
+def _iyz_signature(data,fields):
+    _,secret=_iyz_credentials()
+    try:
+        vals=[_iyz_amount(data[f]) if f in ('paidPrice','price') else str(data[f]) for f in fields]
+        sig=data.get('signature','')
+        if not isinstance(sig,str) or not re.fullmatch(r'[a-fA-F0-9]{64}',sig): return False
+        expected=_acct_hmac.new(secret.encode(),':'.join(vals).encode(),_acct_hash.sha256).hexdigest()
+        return _acct_hmac.compare_digest(expected,sig.lower())
+    except (ValueError,KeyError,ArithmeticError,TypeError): return False
+
+def _iyz_safe_url(url):
+    if not isinstance(url,str) or len(url)>4096 or any(ord(c)<33 for c in url): return False
+    try:
+        p=_iyz_urlsplit(url)
+        return p.scheme=='https' and p.hostname in ('sandbox-cpp.iyzipay.com','sandbox-api.iyzipay.com') and not p.username and not p.password and p.port in (None,443)
+    except ValueError: return False
+
+def _iyz_payload(oid,sku):
+    label,cents=_ORDER_PRODUCTS[sku]
+    price=f'{cents//100}.{cents%100:02d}'
+    # Fixed fictional sandbox sample, never the user's real identity/contact details.
+    address={'contactName':'John Doe','city':'Istanbul','country':'Turkey','address':'Sandbox Test Address','zipCode':'34732'}
+    buyer={'id':'zavix-sandbox-test','name':'John','surname':'Doe','identityNumber':'11111111111','email':'sandbox-test@example.com','gsmNumber':'+905350000000','registrationAddress':'Sandbox Test Address','city':'Istanbul','country':'Turkey','zipCode':'34732','ip':'85.34.78.112'}
+    return {'locale':'tr','conversationId':oid,'basketId':oid,'price':price,'paidPrice':price,'currency':'TRY','paymentGroup':'PRODUCT','callbackUrl':'https://zavix.onrender.com'+_IYZ_RETURN,'enabledInstallments':[1],'buyer':buyer,'billingAddress':address,'shippingAddress':address,'basketItems':[{'id':sku,'name':label,'category1':'Digital services','itemType':'VIRTUAL','price':price}]}
+
+def _iyz_verify(data,order):
+    if data.get('status')!='success': return 'unconfirmed'
+    fields=('paymentStatus','paymentId','currency','basketId','conversationId','paidPrice','price','token')
+    if not _iyz_signature(data,fields): return 'signature_error'
+    try:
+        amount=_iyz_decimal(order['price'])
+        if (data['token']!=order['token'] or data['conversationId']!=order['id'] or data['basketId']!=order['id'] or data['currency']!='TRY' or _iyz_decimal(str(data['paidPrice']))!=amount or _iyz_decimal(str(data['price']))!=amount): return 'mismatch'
+        if data['paymentStatus']!='SUCCESS': return 'not_success'
+        if str(data.get('fraudStatus'))=='0': return 'review'
+        if str(data.get('fraudStatus'))!='1' or not data.get('paymentId'): return 'unconfirmed'
+        return 'verified'
+    except (KeyError,ValueError,ArithmeticError,TypeError): return 'mismatch'
+
+_IYZ_LABELS={'pending':'Ödeme sonucu bekleniyor','verified':'Başarılı · Sandbox sonucu doğrulandı','unconfirmed':'Henüz doğrulanmadı; tekrar sorgula','signature_error':'Yanıt imzası doğrulanamadı','mismatch':'Sipariş bilgileri eşleşmedi','not_success':'Ödeme başarılı değil','review':'Risk incelemesi bekleniyor','init_error':'Ödeme formu açılamadı','cancelled':'Yerel test kapatıldı; banka iptali değildir'}
+
+def _iyz_page(user=None,order=None,msg='',status=200):
+    csrf=request.cookies.get(_ACCT_CSRF_COOKIE,'')
+    if not _acct_csrf_valid(csrf): csrf=secrets.token_urlsafe(32)
+    esc=_acct_escape
+    hidden='<input type="hidden" name="csrf" value="'+csrf+'">'
+    panel='<section class="panel"><p role="status">'+esc(msg)+'</p>'
+    if user is None:
+        panel+='<a href="/admin/studio/account-test">Test hesabına giriş</a></section>'
+    else:
+        panel+='<p>Test hesabı: '+esc(user)+'</p>'
+        try: _iyz_credentials(); panel+='<p>Sandbox anahtarları tanımlı (bağlantı henüz doğrulanmış olmayabilir).</p>'
+        except ValueError: panel+='<p>Render Sandbox anahtarlarını kontrol et.</p>'
+        panel+='</section>'
+        if order:
+            panel+='<section class="panel"><h2>Son Sandbox siparişi</h2><p>'+esc(_ORDER_PRODUCTS.get(order.get('sku'),('Test',0))[0])+'</p><p>Sipariş: '+esc(order.get('id',''))+'</p><p>Tutar: '+esc(order.get('price',''))+' TL (test)</p><p><strong>'+esc(_IYZ_LABELS.get(order.get('state'),'Bilinmiyor'))+'</strong></p>'
+            if order.get('state') not in ('verified','cancelled','init_error') and order.get('token'):
+                if _iyz_safe_url(order.get('url')):
+                    panel+='<a class="download" rel="noreferrer" href="'+esc(order['url'],quote=True)+'">iyzico test ödeme ekranını aç →</a>'
+                panel+='<form method="post">'+hidden+'<button name="action" value="retrieve">Ödeme sonucunu doğrula</button><button class="secondary" name="action" value="cancel">Yerel testi kapat</button></form>'
+            panel+='</section>'
+        if not order or order.get('state') in ('verified','cancelled','init_error'):
+            panel+='<section class="panel"><h2>Sandbox test paketi seç</h2><form method="post">'+hidden+'<input type="hidden" name="action" value="create">'
+            for sku,(label,price) in _ORDER_PRODUCTS.items():
+                panel+='<button name="sku" value="'+sku+'">'+esc(label)+' · '+_plan_money(price)+'</button><br>'
+            panel+='</form></section>'
+    body='<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZAVIX V24 Sandbox</title><style>'+CSS+'</style></head><body><main><a href="/admin/studio?v=24">← Studio</a><h1>V24 · iyzico Sandbox</h1><p class="muted">Yalnızca yönetici testi. Gerçek kart veya kişisel bilgi girme. Sadece iyzico test kartlarını kullan. Ödeme formunda örnek test müşteri verileri kullanılır. Gerçek bakiye veya PRO üyeliği değişmez; otomatik abonelik yoktur.</p><p><a href="https://docs.iyzico.com/ek-bilgiler/test-kartlari" rel="noreferrer">Resmî iyzico test kartları</a></p>'+panel+'</main></body></html>'
+    r=private_response(body,status)
+    r.headers['Content-Security-Policy']="default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+    r.headers['Referrer-Policy']='no-referrer'
+    r.set_cookie(_ACCT_CSRF_COOKIE,csrf,max_age=3600,path='/',secure=True,httponly=True,samesite='Strict')
+    return r
+
+@app.route(_IYZ_PATH,methods=['GET','POST'])
+def studio_iyzico_test():
+    denied=authorize()
+    if denied is not None: return denied
+    if not _acct_persistent(): return _iyz_page(msg='Redis bağlantısı gerekli.',status=503)
+    try:
+        user=_acct_user(request.cookies.get(_ACCT_COOKIE,''))
+        if not user: return _iyz_page(msg='Önce test hesabına giriş yap.',status=403)
+        key=_ACCT_PREFIX+'iyz-sandbox-v24:'+user
+        if request.method=='GET':
+            raw=_acct_redis('GET',key)
+            return _iyz_page(user,json.loads(raw) if raw else None)
+        if (request.headers.get('Origin') not in (None,'null','https://zavix.onrender.com') or request.headers.get('Sec-Fetch-Site') in ('cross-site','same-site') or not request.content_length or request.content_length>4096 or request.mimetype!='application/x-www-form-urlencoded'):
+            return _iyz_page(user,msg='Geçersiz istek.',status=403)
+        cookie=request.cookies.get(_ACCT_CSRF_COOKIE,''); supplied=request.form.get('csrf','')
+        if not (_acct_csrf_valid(cookie) and _acct_csrf_valid(supplied) and _acct_hmac.compare_digest(cookie,supplied)):
+            return _iyz_page(user,msg='Güvenlik doğrulaması başarısız. Sayfayı yeniden aç.',status=403)
+        lock=key+':lock'; owner=secrets.token_hex(16)
+        if _acct_redis('SET',lock,owner,'NX','EX',90)!='OK': return _iyz_page(user,msg='Başka bir test işlemi devam ediyor.',status=409)
+        try:
+            raw=_acct_redis('GET',key); order=json.loads(raw) if raw else None
+            action=request.form.get('action','')
+            if action=='create':
+                sku=request.form.get('sku','')
+                if sku not in _ORDER_PRODUCTS or (order and order.get('state') not in ('verified','cancelled','init_error')): return _iyz_page(user,order,'Önce mevcut testi sonuçlandır.',400)
+                _iyz_credentials()
+                oid=secrets.token_hex(16); payload=_iyz_payload(oid,sku)
+                order={'id':oid,'sku':sku,'price':payload['price'],'state':'init_error'}
+                _acct_redis('SET',key,json.dumps(order),'EX',604800)
+                data=_iyz_request(_IYZ_INIT,payload)
+                token=data.get('token',''); url=data.get('paymentPageUrl','')
+                if (data.get('status')=='success' and data.get('conversationId')==oid and isinstance(token,str) and 1<=len(token)<=256 and _iyz_safe_url(url) and (not data.get('signature') or _iyz_signature(data,('conversationId','token')))):
+                    order.update(state='pending',token=token,url=url)
+                else:
+                    code=str(data.get('errorCode',''))
+                    msg='iyzico formu açılamadı.'+(' Hata kodu: '+code if re.fullmatch(r'[0-9]{1,8}',code) else '')
+                    return _iyz_page(user,order,msg,502)
+            elif action=='retrieve' and order and order.get('token') and order.get('state') not in ('verified','cancelled','init_error'):
+                data=_iyz_request(_IYZ_DETAIL,{'locale':'tr','conversationId':order['id'],'token':order['token']})
+                order['state']=_iyz_verify(data,order)
+                if order['state']=='verified': order.pop('url',None); order.pop('token',None)
+            elif action=='cancel' and order and order.get('state') not in ('verified','cancelled','init_error'):
+                order['state']='cancelled'; order.pop('url',None); order.pop('token',None)
+            else: return _iyz_page(user,order,'Geçersiz test işlemi.',400)
+            _acct_redis('SET',key,json.dumps(order),'EX',604800)
+            r=_acct_redirect(_IYZ_PATH,303);r.headers['Cache-Control']='no-store, private';return r
+        finally:
+            try: _acct_redis('EVAL',"if redis.call('GET',KEYS[1])==ARGV[1] then return redis.call('DEL',KEYS[1]) end return 0",1,lock,owner)
+            except Exception: pass
+    except Exception:
+        app.logger.warning('Studio V24 sandbox operation failed')
+        return _iyz_page(msg='Sandbox bağlantısı veya ayarları doğrulanamadı. Studio üzerinden tekrar aç.',status=503)
+
+@app.route(_IYZ_RETURN,methods=['GET','POST'])
+def studio_iyzico_sandbox_return():
+    # Callback is deliberately non-authoritative. No token parsing, API call or state mutation.
+    # User returns to the protected page and manually retrieves the stored order token.
+    r=private_response('<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+CSS+'</style></head><body><main><h1>Sandbox ödeme dönüşü</h1><p>Bu ekran ödeme onayı değildir. Yönetici test sayfasına dönüp Ödeme sonucunu doğrula düğmesine bas.</p><a class="download" href="'+_IYZ_PATH+'">ZAVIX test ekranına dön</a></main></body></html>')
+    r.headers['Content-Security-Policy']="default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"
+    r.headers['Referrer-Policy']='no-referrer'
+    return r
+
+for _name in ('BODY','EDIT_BODY','CAP_BODY','DUB_BODY'):
+    globals()[_name]=globals()[_name].replace('V23 · Video kullanım hakkı','V24 · Video kullanım hakkı',1).replace('V23 ALFA','V24 ALFA',1).replace(_PLAN_LINK,'<p><a href="/admin/studio/iyzico-test">iyzico Sandbox ödeme testi →</a></p>'+_PLAN_LINK,1)
