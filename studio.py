@@ -497,7 +497,7 @@ from stats import redis as _acct_redis, persistent as _acct_persistent
 
 _ACCT_PATH = '/admin/studio/account-test'
 _ACCT_PREFIX = 'zavix:studio:alpha19:'
-_ACCT_COOKIE = 'zavix_studio_test_session'
+_ACCT_COOKIE = 'zavix_studio_v20_session'
 _ACCT_CSRF_COOKIE = '__Host-zavix_studio_test_csrf'
 
 def _acct_csrf_valid(value):
@@ -540,7 +540,7 @@ def _acct_render(user=None, used=0, msg='', status=200):
     else:
         panel='''<h2>Test hesabı oluştur veya giriş yap</h2><form method="post"><label for="username">Kullanıcı adı (3–24, a-z / 0-9 / _)</label><input id="username" name="username" minlength="3" maxlength="24" autocomplete="username" required><label for="password">Test şifresi (12–128 karakter)</label><input id="password" name="password" type="password" minlength="12" maxlength="128" autocomplete="off" required><button name="action" value="register">Test hesabı oluştur</button><button class="secondary" name="action" value="login">Giriş yap</button></form>'''
     panel=panel.replace('<form method="post">', '<form method="post"><input type="hidden" name="csrf" value="'+csrf+'">')
-    body='<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZAVIX V19.1 Üyelik testi</title><style>'+CSS+'</style></head><body><main><a href="/admin/studio">← Studio</a><h1>V19.1 · Üyelik ve kota</h1><p class="muted">Yalnızca yöneticiye açık test. Gerçek e-posta veya kullandığın şifreyi girme. Test hesabı 7 gün sonra silinir. Kota düğmesi gerçek video üretmez veya ücret almaz. Mevcut video araçlarının kotası henüz bağlanmadı.</p><section class="panel">'+panel+'<p role="status">'+esc(msg)+'</p></section></main></body></html>'
+    body='<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZAVIX V19.1 Üyelik testi</title><style>'+CSS+'</style></head><body><main><a href="/admin/studio">← Studio</a><h1>V19.1 · Üyelik ve kota</h1><p class="muted">Yalnızca yöneticiye açık test. Gerçek e-posta veya kullandığın şifreyi girme. Test hesabı 7 gün sonra silinir. Kota düğmesi gerçek video üretmez veya ücret almaz. Gerçek video araçlarının kotası ayrıdır; aşağıdaki düğme yalnızca simülasyonu test eder.</p><section class="panel">'+panel+'<p role="status">'+esc(msg)+'</p></section></main></body></html>'
     r=private_response(body,status)
     r.headers['Content-Security-Policy']="default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
     r.headers['Referrer-Policy']='same-origin'
@@ -573,7 +573,7 @@ def studio_account_test():
             if action=='logout':
                 if user: _acct_redis('DEL',_acct_session_key(token))
                 r=_acct_redirect(_ACCT_PATH,303)
-                r.delete_cookie(_ACCT_COOKIE,path=_ACCT_PATH,secure=True,httponly=True,samesite='Strict')
+                r.delete_cookie(_ACCT_COOKIE,path='/admin/studio',secure=True,httponly=True,samesite='Strict')
                 r.headers['Cache-Control']='no-store, private'
                 return r
             if action in ('register','login'):
@@ -598,7 +598,7 @@ def studio_account_test():
                 if _acct_redis('SET',_acct_session_key(newtoken),name,'EX',3600)!='OK':
                     raise RuntimeError('session creation failed')
                 r=_acct_redirect(_ACCT_PATH,303)
-                r.set_cookie(_ACCT_COOKIE,newtoken,max_age=3600,secure=True,httponly=True,samesite='Strict',path=_ACCT_PATH)
+                r.set_cookie(_ACCT_COOKIE,newtoken,max_age=3600,secure=True,httponly=True,samesite='Strict',path='/admin/studio')
                 r.headers['Cache-Control']='no-store, private'
                 return r
             if action=='consume':
@@ -613,3 +613,116 @@ def studio_account_test():
         return _acct_render(msg='Üyelik test hizmeti şu an kullanılamıyor. Tekrar dene.',status=503)
 
 BODY=BODY.replace('V18 ALFA','V19.1 ALFA',1).replace('<section class="panel"><h2>Sonraki geliştirmeler','<section class="panel"><h2>Üyelik ve kota testi · V19.1</h2><p class="muted">Yöneticiye özel deneme. Gerçek video üretimi henüz kotaya bağlı değil.</p><a class="download" href="/admin/studio/account-test">Üyelik testini aç →</a></section><section class="panel"><h2>Sonraki geliştirmeler',1)
+
+
+# V20: administrator-only trial for real browser exports. The client is not a
+# trusted enforcement boundary for a paid product; no billing is connected.
+_EXPORT_PATH='/admin/studio/export-quota'
+_EXPORT_LUA='''
+local action=ARGV[1]; local ticket=ARGV[2]; local now=tonumber(ARGV[3]);
+local entries=redis.call('HGETALL',KEYS[1]); local done=0; local pending=0;
+for i=1,#entries,2 do
+  if entries[i+1]=='done' then done=done+1
+  elseif tonumber(entries[i+1])<=now then redis.call('HDEL',KEYS[1],entries[i])
+  else pending=pending+1 end
+end
+local state=redis.call('HGET',KEYS[1],ticket)
+if action=='reserve' then
+  if done+pending>=5 then return {-1,done,pending} end
+  redis.call('HSET',KEYS[1],ticket,now+300); pending=pending+1
+elseif action=='commit' then
+  if state=='done' then return {1,done,pending} end
+  if not state or done>=5 then return {-2,done,pending} end
+  redis.call('HSET',KEYS[1],ticket,'done'); done=done+1; pending=pending-1
+elseif action=='release' then
+  if state and state~='done' then redis.call('HDEL',KEYS[1],ticket); pending=pending-1 end
+end
+redis.call('EXPIRE',KEYS[1],172800)
+return {1,done,pending}
+'''
+
+def _export_day():
+    return _acct_dt.now(_acct_tz.utc).astimezone(_acct_tz(_acct_delta(hours=3))).date()
+
+def _export_response(data,status=200):
+    r=app.json.response(data); r.status_code=status
+    r.headers['Cache-Control']='no-store, private'
+    return r
+
+@app.route(_EXPORT_PATH,methods=['GET','POST'])
+def studio_export_quota():
+    denied=authorize()
+    if denied is not None: return denied
+    if not _acct_persistent(): return _export_response({'error':'Kota veritabanı kullanılamıyor.'},503)
+    try:
+        user=_acct_user(request.cookies.get(_ACCT_COOKIE,''))
+        if not user: return _export_response({'error':'Önce üyelik test ekranından giriş yap.'},401)
+        day=_export_day(); action='status'; ticket=''; csrf=request.cookies.get(_ACCT_CSRF_COOKIE,'')
+        if request.method=='POST':
+            if (request.headers.get('Origin') not in (None,'null','https://zavix.onrender.com') or request.headers.get('Sec-Fetch-Site') in ('cross-site','same-site') or request.headers.get('X-Zavix-Studio')!='1' or not _acct_csrf_valid(csrf) or not _acct_hmac.compare_digest(csrf,request.headers.get('X-Zavix-CSRF',''))):
+                return _export_response({'error':'Güvenlik doğrulaması başarısız. Sayfayı yenile.'},403)
+            if not request.content_length or request.content_length>2048 or not request.is_json: return _export_response({'error':'Geçersiz istek.'},400)
+            data=request.get_json(silent=True)
+            if not isinstance(data,dict): return _export_response({'error':'Geçersiz istek.'},400)
+            action=data.get('action')
+            if action=='reserve': ticket=secrets.token_urlsafe(24)
+            elif action in ('commit','release'):
+                full=data.get('ticket','')
+                if not isinstance(full,str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}:[A-Za-z0-9_-]{32}',full): return _export_response({'error':'Geçersiz video işlemi.'},400)
+                datepart,ticket=full.split(':',1)
+                if datepart not in (day.isoformat(),(day-_acct_delta(days=1)).isoformat()): return _export_response({'error':'Video işleminin süresi doldu.'},409)
+                day=_acct_dt.fromisoformat(datepart).date()
+            else: return _export_response({'error':'Geçersiz işlem.'},400)
+        key=_ACCT_PREFIX+'exports:'+user+':'+day.isoformat()
+        code,done,pending=map(int,_acct_redis('EVAL',_EXPORT_LUA,1,key,action,ticket,int(time.time())))
+        result={'remaining':max(0,5-done),'available':max(0,5-done-pending),'used':done}
+        if code==-1: return _export_response({**result,'error':'Günlük hak doldu veya diğer işlemlerde ayrıldı. PRO henüz açık değil.'},429)
+        if code==-2: return _export_response({**result,'error':'Video işleminin süresi doldu. Yeniden dene.'},409)
+        if action=='reserve': result['ticket']=day.isoformat()+':'+ticket
+        if request.method=='GET':
+            if not _acct_csrf_valid(csrf): csrf=secrets.token_urlsafe(32)
+            result['csrf']=csrf
+            r=_export_response(result)
+            r.set_cookie(_ACCT_CSRF_COOKIE,csrf,max_age=3600,path='/',secure=True,httponly=True,samesite='Strict')
+            return r
+        return _export_response(result)
+    except Exception:
+        app.logger.warning('Studio export quota unavailable')
+        return _export_response({'error':'Kota bağlantısı başarısız. Tekrar dene.'},503)
+
+_EXPORT_PANEL='''<section class="panel"><h2>V20 · Video kullanım hakkı</h2><p id="exportQuotaStatus" role="status">Kota kontrol ediliyor…</p><a href="/admin/studio/account-test">Test hesabına giriş / hesap yönetimi</a><p class="muted">Gerçek çıktı kotası, deneme düğmesinden ayrıdır. Başarılı tarayıcı çıktıları sayılır. Ücret alınmaz.</p></section>'''
+_EXPORT_JS=r'''
+let exportCSRF=null;
+function exportShow(data){const el=$('exportQuotaStatus');if(el)el.textContent=data.error||('Kalan günlük video hakkı: '+data.remaining+' / 5'+(data.available<data.remaining?' · Ayrılmış hak: '+(data.remaining-data.available):''));}
+async function exportState(){const r=await fetch('/admin/studio/export-quota',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(15000)});const data=await r.json();exportShow(data);if(!r.ok)throw Error(data.error||'Kota kontrol edilemedi.');exportCSRF=data.csrf;return data;}
+async function exportAction(action,ticket){if(!exportCSRF)await exportState();const r=await fetch('/admin/studio/export-quota',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-Zavix-Studio':'1','X-Zavix-CSRF':exportCSRF},body:JSON.stringify({action,ticket}),signal:AbortSignal.timeout(15000),keepalive:action==='release'});const data=await r.json();exportShow(data);if(!r.ok)throw Error(data.error||'Kota işlemi başarısız.');return data;}
+async function exportReserve(){return (await exportAction('reserve')).ticket;}
+async function exportCommit(ticket){await exportAction('commit',ticket);}
+function exportRelease(ticket){if(ticket)exportAction('release',ticket).catch(()=>{});}
+exportState().catch(e=>exportShow({error:e.message||'Kota kontrol edilemedi.'}));
+'''
+
+def _v20_body(body):
+    return _replace_once(body,'</main>',_EXPORT_PANEL+'</main>')
+
+def _v20_js(js,photo=False):
+    # The scripts define $ on the first line, so insert immediately after that declaration.
+    marker="const $=id=>document.getElementById(id), canvas=$('canvas'), ctx=canvas.getContext('2d');" if photo else "const $=id=>document.getElementById(id),cv=$('ecanvas'),cx=cv.getContext('2d');"
+    js=_replace_once(js,marker,marker+'\n'+_EXPORT_JS)
+    if photo:
+        js=_replace_once(js,"function finish(j,message,blob){if(job!==j)return;job=null;", "function finish(j,message,blob){if(job!==j)return;if(!j.committed)exportRelease(j.ticket);job=null;")
+        js=_replace_once(js,'j.stream=canvas.captureStream(24);',"j.ticket=await exportReserve();if(job!==j){exportRelease(j.ticket);return;}j.stream=canvas.captureStream(24);")
+        js=_replace_once(js,"finish(j,blob.size?'Video hazır. '+w+' × '+h+' · Ön izle veya kaydet.':'Video oluşturulamadı.',blob);", "if(!blob.size)return abort('Video oluşturulamadı.');if(job!==j||j.cancelled)return;j.finalizing=true;$('cancel').disabled=true;try{await exportCommit(j.ticket);j.committed=true;}catch(e){if(job===j)abort(e.message);return;}finish(j,'Video hazır. '+w+' × '+h+' · Ön izle veya kaydet.',blob);")
+        js=_replace_once(js,"if(document.hidden&&job)abort(","if(document.hidden&&job&&!job.finalizing)abort(")
+    else:
+        js=_replace_once(js,'chunks=[],saved=false;','chunks=[],saved=false,ticket=null,committed=false;')
+        js=_replace_once(js,'stream=cv.captureStream(24);',"ticket=await exportReserve();if(signal.aborted)throw Error('İşlem iptal edildi.');stream=cv.captureStream(24);")
+        js=_replace_once(js,'outURL=URL.createObjectURL(blob);',"$('ecancel').disabled=true;await exportCommit(ticket);committed=true;outURL=URL.createObjectURL(blob);")
+        js=_replace_once(js,"finally{if(rec&&rec.state!=='inactive')", "finally{if(!committed)exportRelease(ticket);if(rec&&rec.state!=='inactive')")
+    return js
+
+BODY=_v20_body(BODY.replace('V19.1 ALFA','V20 ALFA').replace('Gerçek video üretimi henüz kotaya bağlı değil.','Deneme hesabı ve ayrı gerçek video kotası.'))
+JS=_v20_js(JS,True)
+EDIT_BODY,EDIT_JS=_v20_body(EDIT_BODY),_v20_js(EDIT_JS)
+CAP_BODY,CAP_JS=_v20_body(CAP_BODY),_v20_js(CAP_JS)
+DUB_BODY,DUB_JS=_v20_body(DUB_BODY),_v20_js(DUB_JS)
