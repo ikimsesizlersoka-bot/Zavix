@@ -1313,3 +1313,215 @@ def studio_iyzico_sandbox_return():
 
 for _name in ('BODY','EDIT_BODY','CAP_BODY','DUB_BODY'):
     globals()[_name]=globals()[_name].replace('V23 · Video kullanım hakkı','V24 · Video kullanım hakkı',1).replace('V23 ALFA','V24 ALFA',1).replace(_PLAN_LINK,'<p><a href="/admin/studio/iyzico-test">iyzico Sandbox ödeme testi →</a></p>'+_PLAN_LINK,1)
+
+# V25: sandbox-only automatic fulfillment. V24 transactions are not migrated.
+_V25_PATH='/admin/studio/iyzico-auto-test'
+_V25_RETURN='/studio/iyzico-v25-return'
+_V25_PREFIX=_ACCT_PREFIX+'iyz-sandbox-v25:'
+_V25_TTL=604800
+_V25_GRANT_LUA=r'''
+local k,u,o=KEYS[1],KEYS[2],KEYS[3]
+local account,raw,oid,pid,sku,month,stamp,cents,final=unpack(ARGV)
+if redis.call('GET',u)~=account or redis.call('GET',o)~=raw then return -1 end
+local mark='pay25:'..oid; local pmark='pid25:'..pid
+local prior=redis.call('HGET',k,mark)
+if prior then
+  if redis.call('HGET',k,pmark)~=oid then return -2 end
+  redis.call('SET',o,final,'EX',604800); return 2
+end
+if redis.call('HEXISTS',k,pmark)==1 then return -2 end
+local credit=tonumber(redis.call('HGET',k,'credit') or '0')
+if not credit or credit<0 then return -3 end
+local record=sku..':'..cents..':'..stamp
+if sku=='pro' then
+  local used=0
+  if redis.call('HGET',k,'month')==month then used=tonumber(redis.call('HGET',k,'pro') or '0') end
+  if not used or used<0 then return -3 end
+  redis.call('HSET',k,'month',month,'pro',used,'active',1,'limit',100,mark,record,pmark,oid)
+else
+  local add=tonumber(string.match(sku,'^credit(%d+)$'))
+  if add~=5 and add~=10 and add~=25 and add~=50 then return -3 end
+  if credit+add>1000 then return -4 end
+  redis.call('HSET',k,'credit',credit+add,mark,record,pmark,oid)
+end
+redis.call('EXPIRE',k,691200)
+redis.call('SET',o,final,'EX',604800)
+return 1
+'''
+
+
+def _v25_digest(text):
+    return _acct_hash.sha256(text.encode('utf-8')).hexdigest()
+
+
+def _v25_order_key(oid):
+    return _V25_PREFIX+'order:'+oid
+
+
+def _v25_token_key(token):
+    return _V25_PREFIX+'token:'+_v25_digest(token)
+
+
+def _v25_load(oid):
+    if not isinstance(oid,str) or not re.fullmatch(r'[a-f0-9]{32}',oid): return None,None
+    raw=_acct_redis('GET',_v25_order_key(oid))
+    return (json.loads(raw),raw) if raw else (None,None)
+
+
+def _v25_account(user):
+    return _acct_redis('GET',_ACCT_PREFIX+'user:'+user)
+
+
+def _v25_unlock(key,owner):
+    try: _acct_redis('EVAL',"if redis.call('GET',KEYS[1])==ARGV[1] then return redis.call('DEL',KEYS[1]) end return 0",1,key,owner)
+    except Exception: pass
+
+
+def _v25_reconcile(oid,token=None,user=None):
+    # Callback token only locates an already-created order. The signed retrieve
+    # response is the authority; neither callback nor browser can grant credits.
+    key=_v25_order_key(oid); lock=key+':lock'; owner=secrets.token_hex(16)
+    if _acct_redis('SET',lock,owner,'NX','EX',60)!='OK': return 'busy'
+    try:
+        order,raw=_v25_load(oid)
+        if not order or (user is not None and order['user']!=user): return 'invalid'
+        if token is not None and not _acct_hmac.compare_digest(order.get('token_hash',''),_v25_digest(token)): return 'invalid'
+        account=_v25_account(order['user'])
+        if not account or not _acct_hmac.compare_digest(order['account'],_v25_digest(account)): return 'invalid'
+        if order['state']=='applied': return 'applied'
+        if not order.get('token'): return 'invalid'
+        if _acct_redis('SET',key+':check',1,'NX','EX',8)!='OK': return 'busy'
+        data=_iyz_request(_IYZ_DETAIL,{'locale':'tr','conversationId':oid,'token':order['token']})
+        state=_iyz_verify(data,order)
+        if state!='verified':
+            order['state']=state
+            _acct_redis('SET',key,json.dumps(order),'EX',_V25_TTL)
+            return state
+        sku=order['sku']; cents=_ORDER_PRODUCTS[sku][1]
+        if _iyz_decimal(order['price'])!=_iyz_decimal(cents)/100: return 'mismatch'
+        pid=str(data['paymentId'])
+        if not 1<=len(pid)<=128: return 'mismatch'
+        final=dict(order,state='applied',applied_at=int(time.time()))
+        final.pop('url',None); final.pop('token',None)
+        _,month=_plan_periods()
+        result=int(_acct_redis('EVAL',_V25_GRANT_LUA,3,_ACCT_PREFIX+'exports-v22:'+order['user'],_ACCT_PREFIX+'user:'+order['user'],key,account,raw,oid,_v25_digest(pid),sku,month,final['applied_at'],cents,json.dumps(final)))
+        return {1:'applied',2:'applied',-4:'credit_limit'}.get(result,'unconfirmed')
+    finally: _v25_unlock(lock,owner)
+
+
+_V25_MESSAGES={**_IYZ_LABELS,'applied':'Başarılı · Sandbox ödemesi doğrulandı ve test hakkı yüklendi.','busy':'Doğrulama devam ediyor veya yeni yapıldı. Biraz sonra tekrar sorgula.','invalid':'Test siparişi bulunamadı veya hesap süresi doldu.','credit_limit':'Test kredi sınırı dolu. Kredi kullandıktan sonra aynı siparişi tekrar doğrula.','closed':'Yeni siparişe geçildi. Önceki ödeme dönüşü yine doğrulanabilir.'}
+
+
+def _v25_history(user):
+    raw=_acct_redis('HGETALL',_ACCT_PREFIX+'exports-v22:'+user) or []
+    pairs=raw.items() if isinstance(raw,dict) else zip(raw[::2],raw[1::2])
+    records=[]
+    for key,value in pairs:
+        if not str(key).startswith('pay25:'): continue
+        try:
+            sku,cents,stamp=str(value).split(':'); cents=int(cents); stamp=int(stamp)
+            if sku in _ORDER_PRODUCTS and cents==_ORDER_PRODUCTS[sku][1]: records.append((stamp,str(key)[6:],sku,cents))
+        except (ValueError,TypeError): continue
+    return sorted(records,reverse=True)
+
+
+def _v25_page(user=None,order=None,msg='',status=200):
+    esc=_acct_escape; csrf=request.cookies.get(_ACCT_CSRF_COOKIE,'')
+    if not _acct_csrf_valid(csrf): csrf=secrets.token_urlsafe(32)
+    hidden='<input type="hidden" name="csrf" value="'+csrf+'">'
+    panel='<section class="panel"><p role="status">'+esc(msg)+'</p>'
+    if not user:
+        panel+='<a href="'+_ACCT_PATH+'">Test hesabına giriş →</a></section>'
+    else:
+        panel+='<p>Test hesabı: '+esc(user)+'</p>'
+        try: _iyz_credentials(); panel+='<p>Sandbox anahtarları tanımlı.</p>'
+        except ValueError: panel+='<p>Sandbox anahtarları eksik.</p>'
+        balance=_live_payload(_live_state(user)); history=_v25_history(user)
+        panel+=f'<p>Haftalık FREE: {balance["free"]}/5 · PRO: {balance["pro"]}/{balance["limit"]} ({"aktif" if balance["active"] else "kapalı"}) · Ek kredi: <strong>{balance["credits"]}</strong></p></section>'
+        if order:
+            panel+='<section class="panel"><h2>Son V25 Sandbox siparişi</h2><p>'+esc(_ORDER_PRODUCTS[order['sku']][0])+'</p><p class="status">Sipariş: '+esc(order['id'])+'</p><p>Tutar: '+esc(order['price'])+' TL (test)</p><p><strong>'+esc(_V25_MESSAGES.get(order['state'],'Bilinmiyor'))+'</strong></p>'
+            if order.get('token') and order['state']!='applied':
+                if _iyz_safe_url(order.get('url')): panel+='<a class="download" rel="noreferrer" href="'+esc(order['url'],quote=True)+'">iyzico test ödeme ekranını aç →</a>'
+                panel+='<form method="post">'+hidden+'<button name="action" value="retrieve">Sonucu tekrar doğrula</button><button class="secondary" name="action" value="close">Yerel ekranı kapat</button></form><p class="muted">Yerel kapatma banka iptali değildir; önceki doğrulanmış ödeme dönüşü yine test hakkı yükleyebilir.</p>'
+            panel+='</section>'
+        if not order or order['state'] in ('applied','init_error','closed'):
+            panel+='<section class="panel"><h2>Yeni Sandbox test paketi</h2><form method="post">'+hidden+'<input type="hidden" name="action" value="create">'
+            for sku,(label,cents) in _ORDER_PRODUCTS.items(): panel+='<button name="sku" value="'+sku+'">'+esc(label)+' · '+_plan_money(cents)+'</button><br>'
+            panel+='</form></section>'
+        panel+='<section class="panel"><h2>Test satış geçmişi · bu hesap</h2><p>Doğrulanmış ve hak yüklenmiş işlem: <strong>'+str(len(history))+'</strong></p><p>Toplam Sandbox tutarı: <strong>'+_plan_money(sum(row[3] for row in history))+'</strong></p><p>Gerçek tahsilat: 0 TL</p>'
+        for stamp,oid,sku,cents in history[:20]:
+            when=_acct_dt.fromtimestamp(stamp,_acct_tz(_acct_delta(hours=3))).strftime('%d.%m.%Y %H:%M')
+            panel+='<p class="status">'+esc(when+' · '+_ORDER_PRODUCTS[sku][0]+' · '+_plan_money(cents))+'<br><small>'+esc(oid)+'</small></p>'
+        panel+='<p class="muted">Son 20 işlem gösterilir. Geçici test verileri; muhasebe veya canlı satış kaydı değildir.</p><a href="'+_LIVE_PLAN_PATH+'">Video test bakiyesine git →</a></section>'
+    body='<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZAVIX V25 Sandbox</title><style>'+CSS+'</style></head><body><main><a href="/admin/studio?v=25">← Studio</a><h1>V25 · Otomatik Sandbox ödeme</h1><p class="muted">Yalnızca yönetici testi. Gerçek kart veya kişisel bilgi girme. Yalnız Sandbox ödemeleri geçici video test bakiyesini etkiler. PRO takvim ayı sonuna kadar test yetkisidir; otomatik abonelik ve gerçek tahsilat yoktur. V24 siparişleri aktarılmaz.</p><p><a href="https://docs.iyzico.com/ek-bilgiler/test-kartlari" rel="noreferrer">Resmî iyzico test kartları</a></p>'+panel+'</main></body></html>'
+    r=private_response(body,status); r.headers['Content-Security-Policy']="default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"; r.headers['Referrer-Policy']='no-referrer'
+    r.set_cookie(_ACCT_CSRF_COOKIE,csrf,max_age=3600,path='/',secure=True,httponly=True,samesite='Strict');return r
+
+
+@app.route(_V25_PATH,methods=['GET','POST'])
+def studio_iyzico_auto_test():
+    denied=authorize()
+    if denied is not None: return denied
+    if not _acct_persistent(): return _v25_page(msg='Redis bağlantısı gerekli.',status=503)
+    try:
+        user=_acct_user(request.cookies.get(_ACCT_COOKIE,''))
+        if not user: return _v25_page(msg='Önce test hesabına giriş yap.',status=403)
+        account=_v25_account(user); last=_V25_PREFIX+'last:'+user
+        oid=_acct_redis('GET',last); order,_=_v25_load(oid)
+        if order and order.get('account')!=_v25_digest(account): order=None; oid=None
+        if request.method=='GET': return _v25_page(user,order)
+        if (request.headers.get('Origin') not in (None,'null','https://zavix.onrender.com') or request.headers.get('Sec-Fetch-Site') in ('cross-site','same-site') or not request.content_length or request.content_length>4096 or request.mimetype!='application/x-www-form-urlencoded'):
+            return _v25_page(user,order,'Geçersiz istek.',403)
+        c=request.cookies.get(_ACCT_CSRF_COOKIE,''); f=request.form.get('csrf','')
+        if not (_acct_csrf_valid(c) and _acct_csrf_valid(f) and _acct_hmac.compare_digest(c,f)): return _v25_page(user,order,'Güvenlik doğrulaması başarısız. Sayfayı yenile.',403)
+        action=request.form.get('action','')
+        if action=='retrieve' and order:
+            result=_v25_reconcile(oid,user=user); order,_=_v25_load(oid)
+            return _v25_page(user,order,_V25_MESSAGES.get(result,'Sonuç doğrulanamadı.'))
+        lock=last+':lock'; owner=secrets.token_hex(16)
+        if _acct_redis('SET',lock,owner,'NX','EX',60)!='OK': return _v25_page(user,order,'Başka bir işlem sürüyor.',409)
+        try:
+            oid=_acct_redis('GET',last); order,_=_v25_load(oid)
+            if order and order.get('account')!=_v25_digest(account): order=None; oid=None
+            if action=='close' and order:
+                # Do not modify the order itself; a late legitimate callback remains valid.
+                _acct_redis('DEL',last)
+            elif action=='create':
+                sku=request.form.get('sku','')
+                if sku not in _ORDER_PRODUCTS or (order and order['state'] not in ('applied','init_error')): return _v25_page(user,order,'Önce mevcut testi sonuçlandır.',400)
+                if len(_v25_history(user))>=100: return _v25_page(user,order,'Test siparişi sınırı doldu.',429)
+                _iyz_credentials(); oid=secrets.token_hex(16); payload=_iyz_payload(oid,sku)
+                payload['callbackUrl']='https://zavix.onrender.com'+_V25_RETURN
+                order={'id':oid,'sku':sku,'price':payload['price'],'state':'init_error','user':user,'account':_v25_digest(account)}
+                data=_iyz_request(_IYZ_INIT,payload); token=data.get('token',''); url=data.get('paymentPageUrl','')
+                if (data.get('status')=='success' and data.get('conversationId')==oid and isinstance(token,str) and re.fullmatch(r'[A-Za-z0-9_-]{1,256}',token) and _iyz_safe_url(url) and (not data.get('signature') or _iyz_signature(data,('conversationId','token')))):
+                    order.update(state='pending',token=token,token_hash=_v25_digest(token),url=url)
+                _acct_redis('SET',_v25_order_key(oid),json.dumps(order),'EX',_V25_TTL)
+                if order['state']=='pending' and _acct_redis('SET',_v25_token_key(token),oid,'NX','EX',_V25_TTL)!='OK': raise RuntimeError('duplicate token')
+                _acct_redis('SET',last,oid,'EX',_V25_TTL)
+            else: return _v25_page(user,order,'Geçersiz işlem.',400)
+            r=_acct_redirect(_V25_PATH,303);r.headers['Cache-Control']='no-store, private';return r
+        finally: _v25_unlock(lock,owner)
+    except Exception:
+        app.logger.warning('Studio V25 sandbox operation failed')
+        return _v25_page(msg='Sandbox işlemi tamamlanamadı. Tekrar giriş yapıp siparişi kontrol et.',status=503)
+
+
+@app.post(_V25_RETURN)
+def studio_iyzico_auto_return():
+    result='invalid'
+    try:
+        if _acct_persistent() and request.content_length and request.content_length<=4096 and request.mimetype=='application/x-www-form-urlencoded':
+            token=request.form.get('token','')
+            if re.fullmatch(r'[A-Za-z0-9_-]{1,256}',token):
+                oid=_acct_redis('GET',_v25_token_key(token))
+                if isinstance(oid,str) and re.fullmatch(r'[a-f0-9]{32}',oid): result=_v25_reconcile(oid,token=token)
+    except Exception:
+        app.logger.warning('Studio V25 sandbox callback deferred');result='unconfirmed'
+    msg='Sandbox sonucu doğrulandı. Test hakkı işlendi.' if result=='applied' else 'Otomatik sonuç henüz tamamlanmadı. Yönetici test ekranından tekrar doğrulayabilirsin.'
+    body='<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+CSS+'</style></head><body><main><h1>V25 · Sandbox ödeme dönüşü</h1><p>'+msg+'</p><p>Gerçek para alınmadı.</p><a class="download" href="'+_V25_PATH+'">ZAVIX test ekranına dön</a></main></body></html>'
+    r=private_response(body);r.headers['Content-Security-Policy']="default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'";r.headers['Referrer-Policy']='no-referrer';return r
+
+
+for _name in ('BODY','EDIT_BODY','CAP_BODY','DUB_BODY'):
+    globals()[_name]=globals()[_name].replace('V24 · Video kullanım hakkı','V25 · Video kullanım hakkı',1).replace('V24 ALFA','V25 ALFA',1).replace('<p><a href="/admin/studio/iyzico-test">iyzico Sandbox ödeme testi →</a></p>','<p><a href="'+_V25_PATH+'">V25 · Otomatik iyzico ödeme testi →</a></p><p><a href="/admin/studio/iyzico-test">V24 · Eski Sandbox bağlantı testi →</a></p>',1)
