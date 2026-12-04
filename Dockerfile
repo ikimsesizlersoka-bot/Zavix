@@ -4,7 +4,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg ca-certi
 RUN pip install --no-cache-dir 'Flask>=3.1,<4' 'gunicorn>=23,<26' 'yt-dlp[default]' curl_cffi
 WORKDIR /app
 
-RUN pip install --no-cache-dir piper-tts trnorm
+
+RUN pip install --no-cache-dir piper-tts https://github.com/ozguradmin/ahenk-turkish-tts/archive/refs/heads/main.zip
+
 RUN mkdir -p /app/voices
 ADD https://huggingface.co/ozgurguler/piper-tr-antalia-medium/resolve/main/tr_TR-antalia-medium.onnx /app/voices/tr_TR-antalia-medium.onnx
 ADD https://huggingface.co/ozgurguler/piper-tr-antalia-medium/resolve/main/tr_TR-antalia-medium.onnx.json /app/voices/tr_TR-antalia-medium.onnx.json
