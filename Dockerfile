@@ -3,7 +3,7 @@ ENV PYTHONUNBUFFERED=1 PORT=10000
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg ca-certificates && rm -rf /var/lib/apt/lists/*
 RUN pip install --no-cache-dir 'Flask>=3.1,<4' 'gunicorn>=23,<26' 'yt-dlp[default]' curl_cffi
 WORKDIR /app
-COPY server.py index.html pwa.py stats.py preview.py progress.py analytics.py seo.py legal.py ./
+COPY server.py index.html pwa.py stats.py preview.py progress.py analytics.py seo.py legal.py security.py ./
 RUN useradd --create-home zavix
 USER zavix
 EXPOSE 10000
