@@ -2238,6 +2238,17 @@ $('imgo').onclick=async()=>{
 })();
 """
 
+def _v301_diagnostics():
+    account=os.getenv('CLOUDFLARE_ACCOUNT_ID','').strip()
+    token=os.getenv('CLOUDFLARE_API_TOKEN','').strip()
+    checks=[('Account ID biçimi',bool(re.fullmatch(r'[a-fA-F0-9]{32}',account))),('API Token biçimi',bool(token and len(token)<=256 and re.fullmatch(r'[A-Za-z0-9_.-]+',token))),('Aktivasyon',os.getenv('ZAVIX_IMAGE_TEST_ENABLED','1')=='1'),('Redis yapılandırması',bool(_acct_persistent()))]
+    try:
+        ping=checks[-1][1] and _acct_redis('PING')=='PONG'
+    except Exception:
+        ping=False
+    checks.append(('Redis PING',bool(ping)))
+    return '<section class="panel"><h2>V30.1 Bağlantı teşhisi</h2>'+''.join('<p>'+label+': '+('OK' if ok else 'HATA')+'</p>' for label,ok in checks)+'<p>Cloudflare gerçek API yetkisi yalnızca üretim denemesinde doğrulanır.</p></section>'
+
 @app.route(_V30_IMAGE,methods=['GET','POST'])
 def studio_image_test_v30():
     denied=authorize()
@@ -2246,8 +2257,8 @@ def studio_image_test_v30():
     if request.method=='GET':
         csrf=_beta_csrf(); ready=bool(credentials) and _acct_persistent() and os.getenv('ZAVIX_IMAGE_TEST_ENABLED','1')=='1'
         status='API bilgileri tanımlı; gerçek bağlantı henüz doğrulanmadı.' if ready else 'Görsel üretimi kapalı. Render ortam değişkenleri ve Redis bağlantısı gerekli.'
-        panel='<main><a href="/admin/studio">← Studio Alfa</a> · <a href="/admin">Yönetim</a><div class="tag">V30 · YÖNETİCİ TESTİ</div><h1>AI görsel oluştur</h1><p class="muted">FLUX.1 Schnell · Cloudflare Workers AI</p><section class="panel"><p>'+_acct_escape(status)+'</p><p>En fazla günde 5 deneme, dakikada 1. Başarısız deneme de limitten düşebilir. Video kotaları ve ödeme sistemi değişmez.</p><input id="imcsrf" type="hidden" value="'+csrf+'"><label for="imprompt">Görsel tarifi (en fazla 500 karakter)</label><textarea id="imprompt" maxlength="500" rows="5" placeholder="A cinematic mountain landscape at sunrise, realistic photography"></textarea><label><input id="imconsent" type="checkbox" style="width:auto"> Tarifimin Cloudflare tarafından işlenmesini kabul ediyorum. Kişisel veya gizli bilgi kullanmayacağım; yasa dışı ya da hak ihlali oluşturan içerik istemeyeceğim.</label><button id="imgo"'+('' if ready else ' disabled')+'>AI görsel oluştur</button><p id="imstatus" role="status" aria-live="polite"></p><img id="impreview" alt="Üretilen yapay zekâ görseli" hidden style="width:100%;max-height:560px;object-fit:contain;border-radius:12px"><p><a id="imdownload" class="download" hidden download>Görseli indir</a></p><p><a href="/admin/studio">İndirdiğin görseli video aracında kullan →</a></p></section><p class="muted">Yalnızca yönetici pilotu. Ücretli plana geçme; Cloudflare ücretsiz kullanım kotası hesaptaki diğer AI işlemleriyle ortaktır.</p></main>'
-        return _beta_page(panel,script=_V30_JS,csrf=csrf)
+        panel='<main><a href="/admin/studio">← Studio Alfa</a> · <a href="/admin">Yönetim</a><div class="tag">V30.1 · YÖNETİCİ TESTİ</div><h1>AI görsel oluştur</h1><p class="muted">FLUX.1 Schnell · Cloudflare Workers AI</p><section class="panel"><p>'+_acct_escape(status)+'</p><p>En fazla günde 5 deneme, dakikada 1. Başarısız deneme de limitten düşebilir. Video kotaları ve ödeme sistemi değişmez.</p><input id="imcsrf" type="hidden" value="'+csrf+'"><label for="imprompt">Görsel tarifi (en fazla 500 karakter)</label><textarea id="imprompt" maxlength="500" rows="5" placeholder="A cinematic mountain landscape at sunrise, realistic photography"></textarea><label><input id="imconsent" type="checkbox" style="width:auto"> Tarifimin Cloudflare tarafından işlenmesini kabul ediyorum. Kişisel veya gizli bilgi kullanmayacağım; yasa dışı ya da hak ihlali oluşturan içerik istemeyeceğim.</label><button id="imgo"'+('' if ready else ' disabled')+'>AI görsel oluştur</button><p id="imstatus" role="status" aria-live="polite"></p><img id="impreview" alt="Üretilen yapay zekâ görseli" hidden style="width:100%;max-height:560px;object-fit:contain;border-radius:12px"><p><a id="imdownload" class="download" hidden download>Görseli indir</a></p><p><a href="/admin/studio">İndirdiğin görseli video aracında kullan →</a></p></section><p class="muted">Yalnızca yönetici pilotu. Ücretli plana geçme; Cloudflare ücretsiz kullanım kotası hesaptaki diğer AI işlemleriyle ortaktır.</p></main>'
+        return _beta_page(panel.replace('</main>',_v301_diagnostics()+'</main>',1),script=_V30_JS,csrf=csrf)
     if not credentials or not _acct_persistent() or os.getenv('ZAVIX_IMAGE_TEST_ENABLED','1')!='1':return voice_error('Görsel üretimi henüz yapılandırılmadı.',503)
     if request.headers.get('X-Zavix-Studio')!='1' or not _beta_csrf_ok(request.headers.get('X-Zavix-CSRF','')):return voice_error('Güvenlik doğrulaması başarısız. Sayfayı yenile.',403)
     if not request.is_json or not request.content_length or request.content_length>4096:return voice_error('Geçersiz istek.',400)
