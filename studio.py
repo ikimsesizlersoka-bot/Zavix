@@ -735,3 +735,113 @@ JS=_v20_js(JS,True)
 EDIT_BODY,EDIT_JS=_v20_body(EDIT_BODY),_v20_js(EDIT_JS)
 CAP_BODY,CAP_JS=_v20_body(CAP_BODY),_v20_js(CAP_JS)
 DUB_BODY,DUB_JS=_v20_body(DUB_BODY),_v20_js(DUB_JS)
+
+# V21: isolated, administrator-only plan and credit simulation. No payment,
+# production quota changes, public entitlement, or actual video export.
+_PLAN_PATH='/admin/studio/plan-test'
+_PLAN_LUA='''
+local action,week,month=ARGV[1],ARGV[2],ARGV[3]
+local function read(k,d) return tonumber(redis.call('HGET',KEYS[1],k) or tostring(d)) end
+local free=read('free',0); local pro=read('pro',0); local credits=read('credits',0)
+local active=read('active',0); local limit=read('limit',100); local price=read('price',14990)
+if redis.call('HGET',KEYS[1],'week')~=week then free=0 end
+if redis.call('HGET',KEYS[1],'month')~=month then pro=0; active=0 end
+local code=1; local source=0
+if action=='activate' then active=1
+elseif action=='cancel' then active=0
+elseif action=='credit' then
+  local n=tonumber(ARGV[4]); if n~=5 and n~=10 and n~=25 and n~=50 then return {-9} end
+  if credits+n>1000 then code=-2 else credits=credits+n end
+elseif action=='consume' then
+  if active==1 and pro<limit then pro=pro+1; source=2
+  elseif active==0 and free<5 then free=free+1; source=1
+  elseif credits>0 then credits=credits-1; source=3
+  else code=-1 end
+elseif action=='settings' then
+  local p=tonumber(ARGV[4]); local l=tonumber(ARGV[5]);
+  if not p or p<100 or p>1000000 or p%1~=0 or not l or l<1 or l>1000 or l%1~=0 then return {-9} end
+  price=p; limit=l
+elseif action=='reset' then free=0; pro=0; credits=0; active=0; limit=100; price=14990
+elseif action~='status' then return {-9} end
+redis.call('HSET',KEYS[1],'week',week,'month',month,'free',free,'pro',pro,'credits',credits,'active',active,'limit',limit,'price',price)
+redis.call('EXPIRE',KEYS[1],604800)
+return {code,free,pro,credits,active,limit,price,source}
+'''
+
+
+def _plan_periods(now=None):
+    local=(now or _acct_dt.now(_acct_tz.utc)).astimezone(_acct_tz(_acct_delta(hours=3)))
+    return _studio_week(local).isoformat(), local.strftime('%Y-%m')
+
+
+def _plan_money(cents):
+    return f'{cents//100},{cents%100:02d} TL'
+
+
+def _plan_page(user=None,state=None,msg='',status=200):
+    csrf=request.cookies.get(_ACCT_CSRF_COOKIE,'')
+    if not _acct_csrf_valid(csrf): csrf=secrets.token_urlsafe(32)
+    esc=_acct_escape
+    hidden='<input type="hidden" name="csrf" value="'+csrf+'">'
+    if state is None:
+        content='<section class="panel"><p>'+esc(msg)+'</p><a class="download" href="/admin/studio/account-test">Test hesabına giriş</a></section>'
+    else:
+        _,free,pro,credits,active,limit,price,_=state
+        plan='PRO TEST' if active else 'FREE TEST'
+        content=f'''<section class="panel"><div class="tag">{esc(user)} · {plan}</div><h2>Deneme bakiyesi</h2><p>Haftalık FREE: <strong>{max(0,5-free)} / 5</strong></p><p>Aylık PRO: <strong>{max(0,limit-pro)} / {limit}</strong> {'· aktif' if active else '· aktif değil'}</p><p>Ek kredi: <strong>{credits}</strong></p><form method="post">{hidden}<button name="action" value="consume">Bir video hakkını simüle et</button></form><p role="status">{esc(msg)}</p></section>
+        <section class="panel"><h2>ZAVIX PRO</h2><p><strong>{_plan_money(price)} / ay</strong> · Taslak fiyat</p><p>Aylık {limit} video. Bu simülasyonda PRO aktifken önce PRO kotası, sonra ek kredi kullanılır. FREE ve PRO hakları toplanmaz. PRO denemesi takvim ayı sonunda kapanır; otomatik tahsilat yoktur.</p><form method="post">{hidden}<button name="action" value="activate">PRO denemesini etkinleştir</button><button class="secondary" name="action" value="cancel">PRO denemesini kapat</button></form></section>
+        <section class="panel"><h2>Ek video kredileri</h2><p class="muted">Test kredileri haftalık yenilenmede silinmez. Bunlar gerçek satın alma değildir.</p><form method="post">{hidden}<button name="action" value="credit5">+5 · 19,90 TL</button><button name="action" value="credit10">+10 · 34,90 TL</button><button name="action" value="credit25">+25 · 69,90 TL</button><button name="action" value="credit50">+50 · 119,90 TL</button></form></section>
+        <section class="panel"><h2>Yönetici · paket ayarı (test)</h2><p class="muted">Yalnızca bu test hesabına uygulanır; gerçek fiyat değildir.</p><form method="post">{hidden}<label>PRO fiyatı (kuruş; 14990 = 149,90 TL)</label><input name="price" type="number" min="100" max="1000000" value="{price}" required><label>Aylık PRO video hakkı</label><input name="limit" type="number" min="1" max="1000" value="{limit}" required><button name="action" value="settings">Test ayarını kaydet</button></form><form method="post">{hidden}<button class="secondary" name="action" value="reset">Yalnızca paket denemesini sıfırla</button></form></section>'''
+    body='<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZAVIX V21 Paket testi</title><style>'+CSS+'</style></head><body><main><a href="/admin/studio">← Studio</a><h1>V21 · PRO ve ek kredi</h1><p class="muted">Yöneticiye özel simülasyon. Para alınmaz, gerçek video hakkı değişmez. Test hesabı ve verileri geçicidir.</p>'+content+'</main></body></html>'
+    r=private_response(body,status)
+    r.headers['Content-Security-Policy']="default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+    r.headers['Referrer-Policy']='same-origin'
+    r.set_cookie(_ACCT_CSRF_COOKIE,csrf,max_age=3600,path='/',secure=True,httponly=True,samesite='Strict')
+    return r
+
+
+@app.route(_PLAN_PATH,methods=['GET','POST'])
+def studio_plan_test():
+    denied=authorize()
+    if denied is not None: return denied
+    if request.method=='POST':
+        if (request.headers.get('Origin') not in (None,'null','https://zavix.onrender.com') or request.headers.get('Sec-Fetch-Site') in ('cross-site','same-site') or not request.content_length or request.content_length>4096 or request.mimetype!='application/x-www-form-urlencoded'):
+            return _plan_page(msg='Geçersiz istek.',status=403)
+        cookie=request.cookies.get(_ACCT_CSRF_COOKIE,''); supplied=request.form.get('csrf','')
+        if not (_acct_csrf_valid(cookie) and _acct_csrf_valid(supplied) and _acct_hmac.compare_digest(cookie,supplied)):
+            return _plan_page(msg='Güvenlik doğrulaması başarısız. Sayfayı yeniden aç.',status=403)
+    if not _acct_persistent(): return _plan_page(msg='Kalıcı Redis bağlantısı gerekli.',status=503)
+    try:
+        user=_acct_user(request.cookies.get(_ACCT_COOKIE,''))
+        if not user: return _plan_page(msg='Önce test hesabına giriş yap.',status=403)
+        action='status'; a='0'; b='0'
+        if request.method=='POST':
+            action=request.form.get('action','')
+            if action in ('credit5','credit10','credit25','credit50'): a=action[6:]; action='credit'
+            elif action=='settings':
+                a=request.form.get('price',''); b=request.form.get('limit','')
+                if not re.fullmatch(r'[0-9]{1,7}',a) or not re.fullmatch(r'[0-9]{1,4}',b) or not 100<=int(a)<=1000000 or not 1<=int(b)<=1000:
+                    return _plan_page(msg='Fiyat veya kota geçersiz. Studio üzerinden yeniden aç.',status=400)
+            elif action not in ('activate','cancel','consume','reset'): return _plan_page(msg='Geçersiz işlem.',status=400)
+        week,month=_plan_periods()
+        state=list(map(int,_acct_redis('EVAL',_PLAN_LUA,1,_ACCT_PREFIX+'plan-test:'+user,action,week,month,a,b)))
+        code=state[0]
+        msg={'activate':'PRO denemesi açıldı. Ücret alınmadı.','cancel':'PRO denemesi kapandı.','credit':'Deneme kredisi eklendi. Ücret alınmadı.','settings':'Test fiyatı ve kotası kaydedildi.','reset':'Paket denemesi sıfırlandı.'}.get(action,'')
+        if code==-1: msg='Deneme hakkın doldu. PRO veya ek kredi seç.'
+        elif code==-2: msg='Deneme kredisi üst sınırı 1000.'
+        elif code!=1: return _plan_page(msg='Geçersiz paket işlemi.',status=400)
+        elif action=='consume': msg={1:'FREE',2:'PRO',3:'Ek kredi'}[state[7]]+' hakkından 1 düşüldü. Gerçek video üretilmedi.'
+        # POST-redirect-GET avoids re-submitting simulated grants on refresh.
+        if request.method=='POST':
+            r=_acct_redirect(_PLAN_PATH+'?result='+urlencode({'m':msg})[2:],303); r.headers['Cache-Control']='no-store, private'; return r
+        # Only show a fixed set of local status messages, not arbitrary user text.
+        msg=request.args.get('result','')
+        allowed={'PRO denemesi açıldı. Ücret alınmadı.','PRO denemesi kapandı.','Deneme kredisi eklendi. Ücret alınmadı.','Test fiyatı ve kotası kaydedildi.','Paket denemesi sıfırlandı.','Deneme hakkın doldu. PRO veya ek kredi seç.','Deneme kredisi üst sınırı 1000.'}|{x+' hakkından 1 düşüldü. Gerçek video üretilmedi.' for x in ('FREE','PRO','Ek kredi')}
+        return _plan_page(user,state,msg if msg in allowed else '')
+    except Exception:
+        app.logger.warning('Studio plan test unavailable')
+        return _plan_page(msg='Paket testine ulaşılamıyor. Tekrar dene.',status=503)
+
+_PLAN_LINK='<p><a href="/admin/studio/plan-test">PRO ve ek kredi denemesini aç →</a></p>'
+for _plan_body_name in ('BODY','EDIT_BODY','CAP_BODY','DUB_BODY'):
+    globals()[_plan_body_name]=globals()[_plan_body_name].replace('Test hesabına giriş / hesap yönetimi</a>', 'Test hesabına giriş / hesap yönetimi</a>'+_PLAN_LINK,1).replace('V20.2 · Video kullanım hakkı','V21 · Video kullanım hakkı',1).replace('V20.2 ALFA','V21 ALFA',1)
