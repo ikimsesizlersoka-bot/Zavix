@@ -2271,6 +2271,9 @@ def studio_image_test_v30():
         if int(_acct_redis('EVAL',_V30_LIMIT_LUA,2,'zavix:studio:image30:day:'+day,'zavix:studio:image30:cooldown'))!=1:return voice_error('Günlük 5 deneme veya dakika sınırına ulaşıldı.',429)
     except Exception:
         return voice_error('Kota doğrulanamadı. Görsel isteği gönderilmedi.',503)
+    return _v31_provider(credentials,prompt)
+
+def _v31_provider(credentials,prompt):
     account,token=credentials
     url='https://api.cloudflare.com/client/v4/accounts/'+account+'/ai/run/@cf/black-forest-labs/flux-1-schnell'
     req=Request(url,data=json.dumps({'prompt':prompt,'steps':4},ensure_ascii=False).encode('utf-8'),headers={'Authorization':'Bearer '+token,'Content-Type':'application/json','Accept':'application/json'},method='POST')
@@ -2294,3 +2297,51 @@ def _v30_admin_link():
         r.set_data(r.get_data(as_text=True).replace('</main>','<p><a href="'+_V30_IMAGE+'">V30 · AI görsel üretimi (yönetici testi) →</a></p></main>',1))
     return r
 app.view_functions['admin']=_v30_admin_link
+
+
+# V31: opt-in public pilot, shared global cap with administrator image test.
+_V31_STYLES={'natural':'','realistic':'realistic photography','cinematic':'cinematic lighting','anime':'anime illustration','3d':'3D render'}
+_V31_LUA='''if redis.call('GET',KEYS[1])~=ARGV[1] then return -1 end
+local u=tonumber(redis.call('GET',KEYS[2]) or '0'); local g=tonumber(redis.call('GET',KEYS[3]) or '0'); if u>=2 or g>=5 then return 0 end
+if not redis.call('SET',KEYS[4],'1','NX','EX',60) then return 0 end
+redis.call('INCR',KEYS[2]); redis.call('EXPIRE',KEYS[2],172800); redis.call('INCR',KEYS[3]); redis.call('EXPIRE',KEYS[3],172800); return 1'''
+_V31_UI='''<section class="panel"><h2>AI görsel oluştur · V31</h2><p>Türkçe veya İngilizce tarif yaz. Hesap başına günde 2 deneme; yönetici dahil toplam 5 deneme (UTC). Başarısız istekler de sayılabilir. Video kotası ayrı kalır.</p><input id="imcsrf" type="hidden" value="CSRF_VALUE"><label for="imprompt">Görsel tarifi</label><textarea id="imprompt" maxlength="500" rows="4"></textarea><label for="imstyle">Stil</label><select id="imstyle"><option value="natural">Serbest</option><option value="realistic">Gerçekçi</option><option value="cinematic">Sinematik</option><option value="anime">Anime</option><option value="3d">3D</option></select><label><input id="imconsent" type="checkbox" style="width:auto"> Tarifimin Cloudflare tarafından işlenmesini kabul ediyorum. Gizli bilgi veya hak ihlali oluşturan içerik göndermeyeceğim.</label><button id="imgo">AI görsel oluştur</button><p id="imstatus" role="status"></p><img id="impreview" hidden alt="AI görsel" style="width:100%;max-height:420px;object-fit:contain"><p><a id="imdownload" class="download" hidden download>Görseli indir</a></p><button id="imuse" hidden>Görseli video aracına ekle</button><p>Çıktı boyutu model tarafından belirlenir. Video kadrajı aşağıdan seçilebilir.</p></section>'''
+_V31_JS=_V30_JS.replace('fetch(location.pathname,','fetch("/studio-beta/image",').replace('JSON.stringify({prompt,consent:true})','JSON.stringify({prompt,consent:true,style:$("imstyle").value})').replace('let current=null;','let current=null, imageBlob=null;').replace("$('imdownload').hidden=true;","$('imdownload').hidden=true;$('imuse').hidden=true;imageBlob=null;").replace('current=URL.createObjectURL(b);','imageBlob=b;$("imuse").hidden=false;current=URL.createObjectURL(b);').replace("say('Görsel hazır. İndir ve fotoğraftan video aracına ekle.');","say('Görsel hazır. Video aracına ekleyebilirsin.');").replace("};window.addEventListener('pagehide'", "};$('imuse').onclick=()=>{if(!imageBlob)return;try{const input=$('photos');if(input.disabled)return say('Video işleminin bitmesini bekle.');const dt=new DataTransfer();const files=Array.from(input.files);if(files.length>=5)return say('En fazla 5 fotoğraf eklenebilir.');for(const f of files)dt.items.add(f);dt.items.add(new File([imageBlob],imageBlob.type==='image/png'?'zavix-ai.png':'zavix-ai.jpg',{type:imageBlob.type}));input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));say('Görsel video aracına eklendi.');input.scrollIntoView({block:'center'});}catch(e){say('Bu tarayıcı doğrudan aktarımı desteklemiyor. Görseli indirip seç.');}};window.addEventListener('pagehide'")
+
+def _v31_enabled():
+    return _beta_enabled() and os.getenv('ZAVIX_BETA_IMAGE_ENABLED','0')=='1' and os.getenv('ZAVIX_IMAGE_TEST_ENABLED','1')=='1' and bool(_v30_credentials()) and _acct_persistent()
+
+@app.post(_BETA+'/image')
+def studio_beta_image_v31():
+    if not _v31_enabled(): return voice_error('AI görsel pilotu kapalı.',503)
+    if request.headers.get('X-Zavix-Studio')!='1' or not _beta_csrf_ok(request.headers.get('X-Zavix-CSRF','')): return voice_error('Güvenlik doğrulaması başarısız.',403)
+    if not request.is_json or not request.content_length or request.content_length>4096: return voice_error('Geçersiz istek.',400)
+    d=request.get_json(silent=True)
+    if not isinstance(d,dict) or d.get('consent') is not True or not isinstance(d.get('prompt'),str) or not isinstance(d.get('style'),str) or d['style'] not in _V31_STYLES: return voice_error('Tarif, stil ve onay gerekli.',400)
+    prompt=d['prompt'].strip()
+    if not 1<=len(prompt)<=500: return voice_error('Tarif 1–500 karakter olmalı.',400)
+    try:
+        current=_beta_current()
+        if not current: return voice_error('Önce giriş yap.',403)
+        name,raw,_=current; day=str(int(time.time())//86400)
+        code=int(_acct_redis('EVAL',_V31_LUA,4,_beta_userkey(name),_BPRE+'image31:'+name+':'+day,'zavix:studio:image30:day:'+day,'zavix:studio:image30:cooldown',raw))
+        if code==-1:return voice_error('Oturum değişti.',403)
+        if code!=1:return voice_error('Görsel kotası veya dakika sınırı doldu.',429)
+    except Exception: return voice_error('Kota doğrulanamadı.',503)
+    style=_V31_STYLES[d['style']]
+    return _v31_provider(_v30_credentials(),prompt+(', '+style if style else ''))
+
+_v31_old_workspace=_b28_workspace
+def _b28_workspace(tool):
+    if tool!='create' or not _v31_enabled(): return _v31_old_workspace(tool)
+    r=make_response(_v31_old_workspace(tool))
+    if r.status_code!=200 or r.mimetype!='text/html': return r
+    html=r.get_data(as_text=True)
+    if 'id="photos"' not in html: return r
+    # Use the exact CSRF token already embedded in the authenticated workspace.
+    match=re.search(r'name="csrf" value="([A-Za-z0-9_-]{43})"',html)
+    if not match or '</script>' not in html: return r
+    html=html.replace('<label for="photos">',_V31_UI.replace('CSRF_VALUE',match.group(1))+'<label for="photos">',1)
+    if 'id="imgo"' not in html:return r
+    html=html.replace('</script>','\n'+_V31_JS+'\n</script>',1).replace('V29 BETA','V31 BETA',1)
+    r.set_data(html); return r
