@@ -17,6 +17,10 @@ RUN pip install --no-cache-dir vosk==0.3.45
 ADD https://alphacephei.com/vosk/models/vosk-model-small-tr-0.3.zip /tmp/vosk.zip
 RUN python -m zipfile -e /tmp/vosk.zip /app/voices && rm /tmp/vosk.zip
 
+ADD https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx /app/voices/en_US-ljspeech-medium.onnx
+ADD https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx.json /app/voices/en_US-ljspeech-medium.onnx.json
+RUN chmod 644 /app/voices/en_US-ljspeech-medium.onnx*
+
 COPY server.py index.html pwa.py stats.py preview.py progress.py analytics.py seo.py legal.py security.py optimize.py monitor.py studio.py ./
 
 RUN useradd --create-home zavix
