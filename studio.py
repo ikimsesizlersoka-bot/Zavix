@@ -147,3 +147,103 @@ def studio_edit_page():
     response = private_response(html)
     response.headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-"+nonce+"'; img-src blob:; media-src blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
     return response
+
+# V15: administrator-only, bounded speech recognition; shared lock with Piper.
+import json
+_asr_model = Path('/app/voices/vosk-model-small-tr-0.3')
+_asr_last = 0.0
+_ASR_CHILD = r'''
+import sys,json
+from vosk import Model,KaldiRecognizer,SetLogLevel
+SetLogLevel(-1)
+r=KaldiRecognizer(Model(sys.argv[1]),16000)
+r.SetWords(True)
+words=[]
+while True:
+    b=sys.stdin.buffer.read(8000)
+    if not b: break
+    if r.AcceptWaveform(b): words.extend(json.loads(r.Result()).get('result',[]))
+words.extend(json.loads(r.FinalResult()).get('result',[]))
+print(json.dumps(words,ensure_ascii=False))
+'''
+
+def caption_groups(words, duration):
+    groups=[]
+    pending=[]
+    def flush():
+        if pending:
+            groups.append({'start':round(pending[0][0],3),'end':round(pending[-1][1],3),'text':' '.join(w[2] for w in pending)})
+            pending.clear()
+    for w in words:
+        start=max(0,min(duration,float(w['start'])))
+        end=max(start,min(duration,float(w['end'])))
+        text=str(w['word']).strip()[:100]
+        if not text or end<=start: continue
+        if pending and (len(pending)>=6 or end-pending[0][0]>3.5 or start-pending[-1][1]>.7): flush()
+        pending.append((start,end,text))
+    flush()
+    return groups[:150]
+
+@app.post('/admin/studio/transcribe')
+def studio_transcribe():
+    global _asr_last
+    denied=authorize()
+    if denied is not None: return denied
+    if (request.headers.get('X-Zavix-Studio')!='1' or request.headers.get('Sec-Fetch-Site')=='cross-site' or request.headers.get('Origin') not in (None,'https://zavix.onrender.com')):
+        return voice_error('İstek reddedildi.',403)
+    length=request.content_length
+    if request.mimetype!='application/octet-stream' or length is None or not 3200<=length<=960000 or length%2:
+        return voice_error('En fazla 30 saniye PCM ses gönderilebilir.',400)
+    if not _asr_model.is_dir(): return voice_error('Vosk Türkçe modeli henüz kurulmadı.',503)
+    if not _voice_lock.acquire(blocking=False): return voice_error('Başka bir ses işlemi sürüyor.',429)
+    try:
+        now=time.monotonic()
+        if _asr_last and now-_asr_last<15: return voice_error('15 saniye sonra tekrar dene.',429)
+        _asr_last=now
+        request.max_content_length=960000
+        pcm=request.get_data(cache=False)
+        if len(pcm)!=length: return voice_error('Ses verisi eksik.',400)
+        env=dict(os.environ,OMP_NUM_THREADS='1',OPENBLAS_NUM_THREADS='1',MKL_NUM_THREADS='1')
+        proc=subprocess.run([sys.executable,'-c',_ASR_CHILD,str(_asr_model)],input=pcm,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=95,check=True,env=env)
+        words=json.loads(proc.stdout)
+        result=app.json.response({'captions':caption_groups(words,len(pcm)/32000)})
+        result.headers['Cache-Control']='no-store, private'
+        return result
+    except subprocess.TimeoutExpired:
+        return voice_error('Altyazı işlemi zaman aşımına uğradı.',504)
+    except (OSError,subprocess.CalledProcessError,ValueError,TypeError,KeyError):
+        app.logger.warning('ZAVIX Vosk recognition failed (audio omitted)')
+        return voice_error('Altyazı motoru çalıştırılamadı.',503)
+    finally:
+        _voice_lock.release()
+
+BODY=BODY.replace('V14 ALFA','V15 ALFA').replace('<section class="panel"><h2>Sonraki geliştirmeler', '<section class="panel"><h2>Otomatik Türkçe altyazı</h2><p class="muted">Vosk ile konuşmaları yazıya dönüştür, düzelt ve videona ekle.</p><a class="download" href="/admin/studio/captions">Altyazı aracını aç →</a></section><section class="panel"><h2>Sonraki geliştirmeler',1)
+
+CAP_BODY=EDIT_BODY.replace('V14 ALFA','V15 ALFA').replace('Video düzenleyici</h1>','Otomatik altyazı</h1>').replace('Videolar cihazında işlenir; sunucuya yüklenmez. En fazla 3 video, toplam 60 MB dosya ve 30 saniye çıktı.','Tek video, en fazla 30 saniye ve 30 MB. Görüntü cihazında kalır; yalnızca altyazı için çıkarılan ses ZAVIX sunucusuna gönderilir ve kalıcı dosya olarak saklanmaz.').replace('1. Videoları seç','1. Video seç').replace('accept="video/mp4,video/webm" multiple','accept="video/mp4,video/webm"').replace('<h2 style="margin-top:20px">2. Çıktı ayarları</h2>', '''<h2 style="margin-top:20px">2. Türkçe altyazı oluştur</h2><p class="muted">Vosk yapay zekâ tahminleri hatalı olabilir. Yalnızca kullanma hakkın olan sesleri gönder.</p><button id="transcribe" disabled>Otomatik altyazı oluştur</button><p id="capstatus" role="status" class="muted"></p><div id="caplist"></div><button id="addcap" class="secondary" disabled>Elle altyazı ekle</button><button id="srt" class="secondary" disabled>SRT indir</button><label for="capfont">Yazı tipi</label><select id="capfont"><option value="system-ui">Modern</option><option value="serif">Klasik</option><option value="monospace">Daktilo</option></select><div class="grid"><div><label for="capcolor">Yazı rengi</label><input id="capcolor" type="color" value="#ffffff"></div><div><label for="capsize">Boyut</label><select id="capsize"><option value="0.035">Küçük</option><option value="0.05" selected>Normal</option><option value="0.065">Büyük</option></select></div></div><label for="cappos">Konum</label><select id="cappos"><option value="0.88">Alt</option><option value="0.5">Orta</option><option value="0.15">Üst</option></select><h2 style="margin-top:20px">3. Çıktı ayarları</h2>''').replace('Seçilen sıra ile birleştirme. Kısa geçişlerde küçük zaman farkları olabilir.','Altyazı görüntüye kalıcı olarak yazılır. SRT seçili kesime göre zamanlanır.')
+CAP_JS=EDIT_JS.replace('let clips=[],busy=false,loading=false,controller=null,outURL=null,selection=0;', 'let clips=[],busy=false,loading=false,controller=null,outURL=null,selection=0; let caps=[],asrBusy=false;')
+CAP_JS=CAP_JS.replace("$('export').disabled=busy||loading||!clips.length;", "$('export').disabled=busy||loading||asrBusy||!clips.length; $('transcribe').disabled=busy||loading||asrBusy||!clips.length; $('addcap').disabled=busy||loading||asrBusy||!clips.length; $('srt').disabled=busy||loading||asrBusy||!caps.length; ['capfont','capcolor','capsize','cappos'].forEach(id=>$(id).disabled=busy||loading||asrBusy); $('caplist').querySelectorAll('input,textarea,button').forEach(e=>e.disabled=busy||loading||asrBusy);")
+CAP_JS=CAP_JS.replace('=busy||loading);','=busy||loading||asrBusy);').replace('if(busy||loading)return;','if(busy||loading||asrBusy)return;').replace('if(busy||loading||!clips.length)return;','if(busy||loading||asrBusy||!clips.length)return;')
+CAP_JS=CAP_JS.replace('function clearClips(){','function clearClips(){caps=[];').replace('const files=[...$(\'clips\').files],id=++selection;',"const files=[...$('clips').files],id=++selection;")
+CAP_JS=CAP_JS.replace("clips=[];$('cliplist').replaceChildren();}","clips=[];$('cliplist').replaceChildren();renderCaps();}")
+CAP_JS=CAP_JS.replace('files.length>3||files.reduce((a,f)=>a+f.size,0)>60*1024*1024','files.length>1||files.reduce((a,f)=>a+f.size,0)>30*1024*1024').replace('En fazla 3 MP4/WebM ve toplam 60 MB seç.','Tek MP4/WebM, en fazla 30 MB seç.').replace('c.end=Math.min(v.duration,10);',"if(v.duration>30.05)throw Error('En fazla 30 saniyelik video seç. Gerekirse önce Video düzenleyicide kes.');c.end=Math.min(v.duration,30);for(const b of $('cliplist').querySelectorAll('button'))b.hidden=true;")
+CAP_JS=CAP_JS.replace('cx.drawImage(v,(w-iw)/2,(h-ih)/2,iw,ih);}', r'''cx.drawImage(v,(w-iw)/2,(h-ih)/2,iw,ih);const active=caps.find(c=>v.currentTime>=c.start&&v.currentTime<c.end);if(active&&active.text){const size=Math.round(Math.min(w,h)*Number($('capsize').value));cx.font='bold '+size+'px '+$('capfont').value;cx.textAlign='center';cx.textBaseline='middle';const lines=[];let line='';for(const word of active.text.split(/\s+/)){const next=line?line+' '+word:word;if(line&&cx.measureText(next).width>w*.88){lines.push(line);line=word;}else line=next;}if(line)lines.push(line);const lh=size*1.25;const y=Math.max(lh*lines.length/2,Math.min(h-lh*lines.length/2,h*Number($('cappos').value)));for(let i=0;i<lines.length;i++){const yy=y+(i-(lines.length-1)/2)*lh;cx.fillStyle='rgba(0,0,0,.75)';cx.fillRect(w*.04,yy-lh/2,w*.92,lh);cx.fillStyle=$('capcolor').value;cx.fillText(lines[i],w/2,yy,w*.88);}}}''')
+CAP_JS=CAP_JS.replace("$('ecancel').onclick=", r'''
+function renderCaps(){const el=$('caplist');el.replaceChildren();caps.forEach((c,i)=>{const box=document.createElement('div');box.className='future';box.style.marginTop='8px';const row=document.createElement('div');row.className='grid';for(const [key,label] of [['start','Başlangıç (sn)'],['end','Bitiş (sn)']]){const wrap=document.createElement('div'),l=document.createElement('label'),input=document.createElement('input');input.type='number';input.min=0;input.max=30;input.step='0.01';input.value=c[key];l.textContent=label;l.htmlFor='cap-'+i+'-'+key;input.id=l.htmlFor;input.onchange=()=>{c[key]=input.valueAsNumber;};wrap.append(l,input);row.append(wrap);}const t=document.createElement('textarea');t.rows=2;t.maxLength=120;t.value=c.text;t.setAttribute('aria-label','Altyazı '+(i+1));t.oninput=()=>c.text=t.value;const del=document.createElement('button');del.textContent='Sil';del.className='secondary';del.onclick=()=>{caps.splice(i,1);renderCaps();};box.append(row,t,del);el.append(box);});controls();}
+const cs=t=>$('capstatus').textContent=t;
+$('addcap').onclick=()=>{if(caps.length>=150)return;const start=Math.min(29,Math.max(0,caps.at(-1)?.end||0));caps.push({start,end:Math.min(30,start+2),text:''});renderCaps();};
+function validCaps(){return caps.every(c=>Number.isFinite(c.start)&&Number.isFinite(c.end)&&c.start>=0&&c.end>c.start&&c.end<=30.05&&c.text.length<=120);}
+$('transcribe').onclick=async()=>{if(asrBusy||busy||loading||!clips.length)return;const file=$('clips').files[0];asrBusy=true;controls();cs('Ses çıkarılıyor…');try{const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!OC)throw Error('Güncel Chrome kullan.');const oc=new OC(1,1,16000);let audio;try{audio=await oc.decodeAudioData(await file.arrayBuffer());}catch{throw Error('Bu video ses biçimi tarayıcıda çözülemedi. Farklı bir MP4 dene.');}const n=Math.min(480000,audio.length),pcm=new ArrayBuffer(n*2),view=new DataView(pcm);for(let i=0;i<n;i++){let s=0;for(let ch=0;ch<audio.numberOfChannels;ch++)s+=audio.getChannelData(ch)[i];s=Math.max(-1,Math.min(1,s/audio.numberOfChannels));view.setInt16(i*2,s<0?s*32768:s*32767,true);}cs('Konuşma yazıya dönüştürülüyor…');const res=await fetch('/admin/studio/transcribe',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Zavix-Studio':'1'},body:pcm,cache:'no-store',signal:AbortSignal.timeout(110000)});const data=await res.json();if(!res.ok)throw Error(data.error||'Altyazı oluşturulamadı.');caps=data.captions||[];cs(caps.length?'Altyazı hazır. Metinleri kontrol et ve gerekirse düzelt.':'Konuşma algılanamadı. Elle altyazı ekleyebilirsin.');}catch(e){cs(e.message||'Altyazı işlemi başarısız.');}finally{asrBusy=false;renderCaps();}};
+function stamp(t){const ms=Math.max(0,Math.round(t*1000));return [Math.floor(ms/3600000),Math.floor(ms/60000)%60,Math.floor(ms/1000)%60].map(x=>String(x).padStart(2,'0')).join(':')+','+String(ms%1000).padStart(3,'0');}
+$('srt').onclick=()=>{if(!validCaps()||!clips.length)return cs('Altyazı zamanlarını düzelt.');const {start,end}=clips[0];if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)return cs('Kesim zamanlarını düzelt.');const entries=caps.filter(c=>c.text.trim()&&c.end>start&&c.start<end).sort((a,b)=>a.start-b.start);if(!entries.length)return cs('Seçili kesimde altyazı yok.');const content=entries.map((c,i)=>(i+1)+'\n'+stamp(Math.max(start,c.start)-start)+' --> '+stamp(Math.min(end,c.end)-start)+'\n'+c.text.trim()).join('\n\n')+'\n';const url=URL.createObjectURL(new Blob([content],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='zavix-altyazi.srt';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);};
+$('ecancel').onclick=''')
+CAP_JS=CAP_JS.replace('const total=clips.reduce((a,c)=>a+c.end-c.start,0);','if(!validCaps())return say(\'Altyazı zamanlarını düzelt.\');const total=clips.reduce((a,c)=>a+c.end-c.start,0);')
+
+@app.get('/admin/studio/captions')
+def studio_captions_page():
+    denied=authorize()
+    if denied is not None: return denied
+    nonce=secrets.token_urlsafe(24)
+    html='<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZAVIX Altyazı</title><style>'+CSS+'</style></head><body>'+CAP_BODY+'<script nonce="'+nonce+'">'+CAP_JS+'</script></body></html>'
+    response=private_response(html)
+    response.headers['Content-Security-Policy']="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-"+nonce+"'; img-src blob:; media-src blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+    return response
