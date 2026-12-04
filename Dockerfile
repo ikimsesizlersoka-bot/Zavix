@@ -3,8 +3,8 @@ ENV PYTHONUNBUFFERED=1 PORT=10000
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg ca-certificates && rm -rf /var/lib/apt/lists/*
 RUN pip install --no-cache-dir 'Flask>=3.1,<4' 'gunicorn>=23,<26' 'yt-dlp[default]'
 WORKDIR /app
-COPY server.py index.html pwa.py ./
+COPY server.py index.html pwa.py stats.py ./
 RUN useradd --create-home zavix
 USER zavix
 EXPOSE 10000
-CMD ["sh", "-c", "exec gunicorn --workers 1 --threads 4 --timeout 150 --bind 0.0.0.0:${PORT:-10000} pwa:app"]
+CMD ["sh", "-c", "exec gunicorn --workers 1 --threads 4 --timeout 150 --bind 0.0.0.0:${PORT:-10000} stats:app"]
