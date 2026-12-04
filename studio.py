@@ -2397,3 +2397,53 @@ _V32_JS=r"""
  const original=b.onclick;b.onclick=async function(e){if(busy||b.disabled)return;busy=true;if(by('imprompt').value.trim()&&by('imconsent').checked){last=fields.map(id=>by(id).value);by('imrepeat').disabled=false;}try{await original.call(this,e);}finally{busy=false;b.disabled=true;await refresh();}};refresh();
 })();
 """
+
+# V36: isolated administrator-only Replicate pilot.
+import urllib.request as _v36_http
+import urllib.error as _v36_err
+from urllib.parse import urlsplit as _v36_url
+_V36_PATH='/admin/studio-ai-video'
+def _v36_call(path, payload=None):
+    token=os.getenv('REPLICATE_API_TOKEN','').strip()
+    req=_v36_http.Request('https://api.replicate.com/v1/'+path, data=None if payload is None else json.dumps(payload).encode(), headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'})
+    with _v36_http.build_opener(_V36NoRedirect()).open(req,timeout=20) as response:
+        return json.loads(response.read(1000000))
+class _V36NoRedirect(_v36_http.HTTPRedirectHandler):
+    def redirect_request(self,*args,**kwargs): return None
+_V36_JS=r'''(()=>{const e=id=>document.getElementById(id),s=e('v36status'),b=e('v36go');let id='';async function call(action){const r=await fetch('/admin/studio-ai-video',{method:'POST',headers:{'Content-Type':'application/json','X-Zavix-CSRF':e('v36csrf').value},body:JSON.stringify({action,id,prompt:e('v36prompt').value,consent:e('v36consent').checked})});const d=await r.json();if(!r.ok)throw Error(d.error||d.message||'İşlem başarısız');return d;}e('v36check').onclick=async()=>{try{await call('check');s.textContent='API kimlik doğrulaması başarılı. Üretim kredisi doğrulanmadı.';}catch(x){s.textContent=x.message;}};b.onclick=async()=>{if(!e('v36consent').checked||!e('v36prompt').value.trim())return;b.disabled=true;try{let d=await call('start');id=d.id;s.textContent='Üretim başlatıldı.';for(let i=0;i<120;i++){await new Promise(r=>setTimeout(r,5000));d=await call('status');s.textContent=d.status;if(d.status==='succeeded'){if(d.url){e('v36video').src=d.url;e('v36video').hidden=false;e('v36download').href=d.url;e('v36download').hidden=false;}break;}if(['failed','canceled'].includes(d.status))break;}}catch(x){s.textContent=x.message;}finally{b.disabled=false;}};})();'''
+@app.route(_V36_PATH,methods=['GET','POST'])
+def studio_ai_video_v36():
+    denied=authorize()
+    if denied is not None:return denied
+    if request.method=='GET':
+        csrf=_beta_csrf();r=_beta_page('<main><a href="/admin">Yönetim</a><h1>V36 · AI video yönetici testi</h1><section class="panel"><p>MiniMax video-01 · 6 saniye · günde 1 deneme (UTC). Replicate ücret alabilir. Başarısız denemeler de kotadan düşer.</p><input type="hidden" id="v36csrf" value="'+csrf+'"><button id="v36check">API bağlantısını test et</button><textarea id="v36prompt" maxlength="500" placeholder="Video tarifi"></textarea><label><input type="checkbox" id="v36consent" style="width:auto"> Tarifin Replicate ile paylaşılmasını ve olası üretim ücretini kabul ediyorum.</label><button id="v36go">Video oluştur</button><p id="v36status" role="status"></p><video id="v36video" controls hidden></video><a id="v36download" hidden target="_blank" rel="noopener noreferrer">Videoyu aç / indir</a></section></main>',script=_V36_JS,csrf=csrf)
+        r.headers['Content-Security-Policy']=r.headers['Content-Security-Policy'].replace('media-src blob:','media-src blob: https://replicate.delivery https://*.replicate.delivery');return r
+    if not _beta_csrf_ok(request.headers.get('X-Zavix-CSRF','')):return voice_error('Güvenlik doğrulaması başarısız.',403)
+    if not request.is_json or not request.content_length or request.content_length>4096:return voice_error('Geçersiz istek.',400)
+    d=request.get_json(silent=True)
+    if not isinstance(d,dict) or not os.getenv('REPLICATE_API_TOKEN','').strip():return voice_error('API anahtarı eksik veya istek geçersiz.',400)
+    try:
+        action=d.get('action')
+        if action=='check':_v36_call('account');return {'ok':True}
+        if not _acct_persistent():return voice_error('Redis gerekli.',503)
+        if action=='start':
+            if os.getenv('ZAVIX_AI_VIDEO_ENABLED','0')!='1':return voice_error('Üretim kapalı; önce API testi yapılmalı.',503)
+            p=d.get('prompt');
+            if d.get('consent') is not True or not isinstance(p,str) or not 1<=len(p.strip())<=500:return voice_error('Tarif ve onay gerekli.',400)
+            if not _acct_redis('SET','zavix:video36:day:'+str(int(time.time())//86400),'1','NX','EX',172800):return voice_error('Günlük deneme hakkı doldu.',429)
+            out=_v36_call('models/minimax/video-01/predictions',{'input':{'prompt':p.strip()}});pid=out['id']
+            _acct_redis('SET','zavix:video36:job:'+pid,'1','EX',86400);return {'id':pid}
+        if action=='status':
+            pid=d.get('id','')
+            if not isinstance(pid,str) or not re.fullmatch('[a-zA-Z0-9_-]{1,100}',pid) or not _acct_redis('GET','zavix:video36:job:'+pid):return voice_error('İşlem bulunamadı.',404)
+            out=_v36_call('predictions/'+pid);url=out.get('output');url=url if isinstance(url,str) and _v36_url(url).scheme=='https' and ((_v36_url(url).hostname or '')=='replicate.delivery' or (_v36_url(url).hostname or '').endswith('.replicate.delivery')) else None
+            return {'status':out.get('status','unknown'),'url':url}
+        return voice_error('Geçersiz işlem.',400)
+    except _v36_err.HTTPError as exc:return voice_error('Replicate HTTP '+str(exc.code)+'; API yetkisi veya kredi durumunu kontrol et.',502)
+    except Exception:return voice_error('Bağlantı veya kota hatası. Tekrar üretim başlatmadan kontrol et.',502)
+_v36_admin_old=app.view_functions['admin']
+def _v36_admin_link():
+    r=make_response(_v36_admin_old())
+    if r.status_code==200 and r.mimetype=='text/html':r.set_data(r.get_data(as_text=True).replace('</main>','<p><a href="'+_V36_PATH+'">V36 · AI video yönetici testi</a></p></main>',1))
+    return r
+app.view_functions['admin']=_v36_admin_link
