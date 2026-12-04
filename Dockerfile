@@ -7,4 +7,4 @@ COPY server.py index.html pwa.py stats.py preview.py progress.py analytics.py se
 RUN useradd --create-home zavix
 USER zavix
 EXPOSE 10000
-CMD ["sh", "-c", "exec gunicorn --workers 1 --threads 4 --timeout 150 --bind 0.0.0.0:${PORT:-10000} legal:app"]
+CMD ["sh", "-c", "exec gunicorn --workers 1 --threads 4 --timeout 150 --bind 0.0.0.0:${PORT:-10000} security:app"]
