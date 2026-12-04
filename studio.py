@@ -1029,3 +1029,100 @@ for _name in ('JS','EDIT_JS','CAP_JS','DUB_JS'):
     globals()[_name]=_replace_once(globals()[_name],_old_show,_new_show)
 for _name in ('BODY','EDIT_BODY','CAP_BODY','DUB_BODY'):
     globals()[_name]=globals()[_name].replace('V21 · Video kullanım hakkı','V22 · Video kullanım hakkı',1).replace('V21 ALFA','V22 ALFA',1).replace(_PLAN_LINK,'<p><a href="/admin/studio/plan-live-test">PRO / ek kredi · gerçek video testi →</a></p>'+_PLAN_LINK,1).replace('Gerçek çıktı kotası, deneme düğmesinden ayrıdır. Başarılı tarayıcı çıktıları sayılır. Ücret alınmaz.','PRO aktifken önce PRO, sonra ek kredi kullanılır; FREE ile PRO toplanmaz. Başarılı tarayıcı çıktıları sayılır. Ücret alınmaz.',1)
+
+# V23: internal order lifecycle rehearsal only. No payment provider or entitlement writes.
+_ORDER_PATH='/admin/studio/payment-test'
+_ORDER_PRODUCTS={'pro':('ZAVIX PRO · aylık 100 video',14990),'credit5':('5 ek video',1990),'credit10':('10 ek video',3490),'credit25':('25 ek video',6990),'credit50':('50 ek video',11990)}
+_ORDER_LUA=r'''
+local k=KEYS[1]
+local action,id,sku,price,now=ARGV[1],ARGV[2],ARGV[3],ARGV[4],tonumber(ARGV[5])
+local state=redis.call('HGET',k,'state') or ''
+local current=redis.call('HGET',k,'id') or ''
+local created=tonumber(redis.call('HGET',k,'created') or '0')
+if state=='pending' and now-created>=1800 then
+  state='expired'; redis.call('HSET',k,'state',state)
+end
+local code=1
+if action=='create' then
+  if state=='pending' then code=-1
+  else
+    redis.call('HSET',k,'id',id,'sku',sku,'price',price,'state','pending','created',now)
+    redis.call('EXPIRE',k,604800)
+  end
+elseif action=='success' or action=='failure' or action=='cancel' then
+  local target=({success='test_success',failure='test_failed',cancel='cancelled'})[action]
+  if current~=id or current=='' then code=-2
+  elseif state==target then code=2
+  elseif state~='pending' then code=-3
+  else redis.call('HSET',k,'state',target) end
+elseif action~='status' then code=-9 end
+return {code,redis.call('HGET',k,'id') or '',redis.call('HGET',k,'sku') or '',redis.call('HGET',k,'price') or '0',redis.call('HGET',k,'state') or '',redis.call('HGET',k,'created') or '0'}
+'''
+
+
+def _order_state(user,action='status',order_id='',sku=''):
+    price=_ORDER_PRODUCTS[sku][1] if sku in _ORDER_PRODUCTS else 0
+    return _acct_redis('EVAL',_ORDER_LUA,1,_ACCT_PREFIX+'order-test-v23:'+user,action,order_id,sku,price,int(time.time()))
+
+
+def _order_page(user=None,order=None,msg='',status=200):
+    csrf=request.cookies.get(_ACCT_CSRF_COOKIE,'')
+    if not _acct_csrf_valid(csrf): csrf=secrets.token_urlsafe(32)
+    hidden='<input type="hidden" name="csrf" value="'+csrf+'">'
+    esc=_acct_escape
+    panel='<section class="panel"><p role="status">'+esc(msg)+'</p>'
+    if user is None:
+        panel+='<a href="/admin/studio/account-test">Test hesabına giriş</a></section>'
+    else:
+        panel+='<p>Test hesabı: <strong>'+esc(user)+'</strong></p></section>'
+        if order and order[1]:
+            _,oid,sku,price,state,created=order
+            labels={'pending':'Ödeme bekleniyor (test)','test_success':'Başarılı (simülasyon)','test_failed':'Başarısız (simülasyon)','cancelled':'İptal edildi','expired':'Süresi doldu'}
+            panel+='<section class="panel"><h2>Son test siparişi</h2><p>Sipariş: <strong>'+esc(str(oid))+'</strong></p><p>'+esc(_ORDER_PRODUCTS.get(sku,('Bilinmeyen paket',0))[0])+'</p><p>Taslak tutar: <strong>'+_plan_money(int(price))+'</strong></p><p>Durum: <strong>'+esc(labels.get(state,'Bilinmiyor'))+'</strong></p>'
+            if state=='pending':
+                panel+='<form method="post">'+hidden+'<input type="hidden" name="order_id" value="'+esc(str(oid),quote=True)+'"><button name="action" value="success">Başarılı ödemeyi simüle et</button><button class="secondary" name="action" value="failure">Başarısız ödemeyi simüle et</button><button class="secondary" name="action" value="cancel">Siparişi iptal et</button></form>'
+            panel+='</section>'
+        if not order or order[4]!='pending':
+            panel+='<section class="panel"><h2>Test paketi seç</h2><form method="post">'+hidden+'<input type="hidden" name="action" value="create">'
+            for sku,(label,price) in _ORDER_PRODUCTS.items():
+                panel+='<button name="sku" value="'+sku+'">'+esc(label)+' · '+_plan_money(price)+'</button><br>'
+            panel+='</form></section>'
+    body='<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZAVIX V23 Ödeme testi</title><style>'+CSS+'</style></head><body><main><a href="/admin/studio">← Studio</a><h1>V23 · Sipariş ve ödeme testi</h1><p class="muted">Yalnızca yöneticiye açık simülasyon. Ödeme sağlayıcısı bağlı değildir. Kart veya banka bilgisi girilmez, ücret alınmaz, gerçek video hakkı değişmez. Son test siparişi en fazla 7 gün saklanır; bekleyen sipariş 30 dakikada sona erer.</p>'+panel+'</main></body></html>'
+    r=private_response(body,status)
+    r.headers['Content-Security-Policy']="default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+    r.headers['Referrer-Policy']='same-origin'
+    r.set_cookie(_ACCT_CSRF_COOKIE,csrf,max_age=3600,path='/',secure=True,httponly=True,samesite='Strict')
+    return r
+
+
+@app.route(_ORDER_PATH,methods=['GET','POST'])
+def studio_payment_test():
+    denied=authorize()
+    if denied is not None: return denied
+    if request.method=='POST':
+        if (request.headers.get('Origin') not in (None,'null','https://zavix.onrender.com') or request.headers.get('Sec-Fetch-Site') in ('cross-site','same-site') or not request.content_length or request.content_length>4096 or request.mimetype!='application/x-www-form-urlencoded'):
+            return _order_page(msg='Geçersiz istek.',status=403)
+        cookie=request.cookies.get(_ACCT_CSRF_COOKIE,''); supplied=request.form.get('csrf','')
+        if not (_acct_csrf_valid(cookie) and _acct_csrf_valid(supplied) and _acct_hmac.compare_digest(cookie,supplied)):
+            return _order_page(msg='Güvenlik doğrulaması başarısız. Sayfayı yeniden aç.',status=403)
+    if not _acct_persistent(): return _order_page(msg='Kalıcı Redis bağlantısı gerekli.',status=503)
+    try:
+        user=_acct_user(request.cookies.get(_ACCT_COOKIE,''))
+        if not user: return _order_page(msg='Önce test hesabına giriş yap.',status=403)
+        if request.method=='POST':
+            action=request.form.get('action',''); sku=request.form.get('sku',''); oid=request.form.get('order_id','')
+            if action=='create' and sku in _ORDER_PRODUCTS: oid=secrets.token_hex(12)
+            elif action in ('success','failure','cancel') and re.fullmatch(r'[0-9a-f]{24}',oid): sku=''
+            else: return _order_page(user,_order_state(user),'Geçersiz test işlemi.',400)
+            state=_order_state(user,action,oid,sku)
+            result={1:'ok',2:'duplicate',-1:'pending',-2:'old',-3:'closed'}.get(int(state[0]),'invalid')
+            r=_acct_redirect(_ORDER_PATH+'?result='+result,303); r.headers['Cache-Control']='no-store, private'; return r
+        messages={'ok':'Test işlemi kaydedildi. Ücret alınmadı.','duplicate':'Bu sonuç zaten kaydedilmiş.','pending':'Önce bekleyen test siparişini sonuçlandır.','old':'Sipariş artık geçerli değil.','closed':'Sonuçlandırılmış sipariş değiştirilemez.','invalid':'Geçersiz işlem.'}
+        return _order_page(user,_order_state(user),messages.get(request.args.get('result',''),''))
+    except Exception:
+        app.logger.warning('Studio V23 order test unavailable')
+        return _order_page(msg='Sipariş testine ulaşılamıyor. Tekrar dene.',status=503)
+
+
+for _name in ('BODY','EDIT_BODY','CAP_BODY','DUB_BODY'):
+    globals()[_name]=globals()[_name].replace('V22 · Video kullanım hakkı','V23 · Video kullanım hakkı',1).replace('V22 ALFA','V23 ALFA',1).replace(_PLAN_LINK,'<p><a href="/admin/studio/payment-test">Sipariş / ödeme testi →</a></p>'+_PLAN_LINK,1)
