@@ -439,3 +439,48 @@ def studio_dub_page():
     response=private_response(html)
     response.headers['Content-Security-Policy']="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-"+nonce+"'; img-src blob:; media-src blob:; connect-src 'self' https://api.mymemory.translated.net; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
     return response
+
+# V18: opt-in high resolution export, retaining V17.1 behavior and admin access.
+_4K_NOTE = '<p class="muted">4K deneysel: en fazla 15 saniye; fotoğraf aracında en fazla 3 fotoğraf. Dikey/yatay 2160 × 3840 / 3840 × 2160; kare 2160 × 2160. Cihaz desteklemiyorsa 1080p seç. Düşük çözünürlüklü kaynakta yeni detay üretmez.</p>'
+_4K_OPTION = '<option value="2160">4K · Deneysel (2160p)</option>'
+_4K_CHECK = r'''async function verify4k(blob,w,h){
+ const v=document.createElement('video'),u=URL.createObjectURL(blob);
+ try{await new Promise((resolve,reject)=>{const t=setTimeout(()=>done(Error('4K çıktı doğrulanamadı. 1080p ile tekrar dene.')),10000);function done(e){clearTimeout(t);v.onloadedmetadata=v.onerror=null;e?reject(e):resolve();}v.onloadedmetadata=()=>done();v.onerror=()=>done(Error('4K çıktı açılamadı. 1080p ile tekrar dene.'));v.preload='metadata';v.src=u;});
+ if(v.videoWidth!==w||v.videoHeight!==h)throw Error('Cihaz seçilen 4K boyutunu üretmedi ('+v.videoWidth+' × '+v.videoHeight+'). 1080p ile tekrar dene.');
+ }finally{v.removeAttribute('src');v.load();URL.revokeObjectURL(u);}
+}'''
+
+def _quality_body(body,photo=False):
+    import re
+    body=re.sub(r'V\d+(?:\.\d+)? ALFA','V18 ALFA',body)
+    marker='<option value="720">720p · HD (daha hafif)</option></select>' if photo else '<option value="1080">1080p · Full HD</option></select>'
+    return _replace_once(body,marker,marker[:-len('</select>')]+_4K_OPTION+'</select>'+_4K_NOTE)
+
+BODY=_quality_body(BODY,True)
+JS=_replace_once(JS,"const $=id=>document.getElementById(id), canvas=$('canvas'), ctx=canvas.getContext('2d');","const $=id=>document.getElementById(id), canvas=$('canvas'), ctx=canvas.getContext('2d');\n"+_4K_CHECK)
+JS=_replace_once(JS,"const music=$('music').files[0];", "const high=$('quality').value==='2160';if(high&&(files.length>3||files.length*Number($('duration').value)>15))return status('4K için en fazla 3 fotoğraf ve toplam 15 saniye seç.');const music=$('music').files[0];")
+JS=_replace_once(JS,"const q=$('quality').value==='1080'?1080:720,long=q===1080?1920:1280;","const q=Number($('quality').value),long=q===2160?3840:q===1080?1920:1280;")
+JS=_replace_once(JS,'videoBitsPerSecond:q===1080?10000000:5000000','videoBitsPerSecond:q===2160?25000000:q===1080?10000000:5000000')
+JS=_replace_once(JS,'j.rec.onstop=()=>{','j.rec.onstop=async()=>{')
+JS=_replace_once(JS,"finish(j,blob.size?'Video hazır. Ön izle veya kaydet.':'Video oluşturulamadı.',blob);", "if(high){try{await verify4k(blob,w,h);}catch(e){if(job===j)abort(e.message);return;}}finish(j,blob.size?'Video hazır. '+w+' × '+h+' · Ön izle veya kaydet.':'Video oluşturulamadı.',blob);")
+# Use generic container negotiation for UHD rather than an explicitly low H.264 level.
+JS=_replace_once(JS,"const mime=formats.find(t=>MediaRecorder.isTypeSupported(t));", "const mime=(high?(music?['video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm']:['video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm']):formats).find(t=>MediaRecorder.isTypeSupported(t));")
+JS=_replace_once(JS,"j.rec.onerror=()=>abort('Video kaydı başarısız. Daha az fotoğrafla tekrar dene.');", "j.rec.onerror=()=>abort(high?'4K video kaydı başarısız. 1080p ile tekrar dene.':'Video kaydı başarısız. Daha az fotoğrafla tekrar dene.');")
+
+def _quality_editor(body,js):
+    body=_quality_body(body)
+    js=_replace_once(js,"const $=id=>document.getElementById(id),cv=$('ecanvas'),cx=cv.getContext('2d');", "const $=id=>document.getElementById(id),cv=$('ecanvas'),cx=cv.getContext('2d');\n"+_4K_CHECK)
+    js=_replace_once(js,'const total=clips.reduce((a,c)=>a+c.end-c.start,0);',"const total=clips.reduce((a,c)=>a+c.end-c.start,0);const high=$('eq').value==='2160';if(high&&total>15.001)return say('4K için toplam çıktı süresi en fazla 15 saniye.');")
+    old="const mime=['video/mp4;codecs=avc1.42001f'+(keep?',mp4a.40.2':''),'video/mp4','video/webm;codecs=vp8'+(keep?',opus':''),'video/webm'].find(m=>MediaRecorder.isTypeSupported(m));"
+    new="const mime=(high?['video/mp4','video/webm;codecs=vp9'+(keep?',opus':''),'video/webm;codecs=vp8'+(keep?',opus':''),'video/webm']:['video/mp4;codecs=avc1.42001f'+(keep?',mp4a.40.2':''),'video/mp4','video/webm;codecs=vp8'+(keep?',opus':''),'video/webm']).find(m=>MediaRecorder.isTypeSupported(m));"
+    js=_replace_once(js,old,new)
+    js=_replace_once(js,"const q=Number($('eq').value),long=q===1080?1920:1280;", "const q=Number($('eq').value),long=q===2160?3840:q===1080?1920:1280;")
+    js=_replace_once(js,'videoBitsPerSecond:q===1080?10000000:5000000','videoBitsPerSecond:q===2160?25000000:q===1080?10000000:5000000')
+    js=_replace_once(js,"if(!blob.size)throw Error('Video kaydı boş.');", "if(!blob.size)throw Error('Video kaydı boş.');if(high)await verify4k(blob,cv.width,cv.height);if(signal.aborted)throw Error('İşlem iptal edildi.');")
+    js=_replace_once(js,"saved=true;say('Video hazır. Ön izle veya kaydet.');", "saved=true;say('Video hazır. '+cv.width+' × '+cv.height+' · Ön izle veya kaydet.');")
+    js=_replace_once(js,"catch(e){say(e.message||'Video oluşturulamadı.');}","catch(e){say((e.message||'Video oluşturulamadı.')+(high?' Gerekirse 1080p ile tekrar dene.':''));}")
+    return body,js
+
+EDIT_BODY,EDIT_JS=_quality_editor(EDIT_BODY,EDIT_JS)
+CAP_BODY,CAP_JS=_quality_editor(CAP_BODY,CAP_JS)
+DUB_BODY,DUB_JS=_quality_editor(DUB_BODY,DUB_JS)
