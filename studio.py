@@ -274,3 +274,54 @@ def studio_captions_page():
     response=private_response(html)
     response.headers['Content-Security-Policy']="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-"+nonce+"'; img-src blob:; media-src blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
     return response
+
+# V16: client-side visual effects, without additional server dependencies.
+_EFFECT_CONTROLS = '''<div class="grid"><div><label for="fxfilter">Renk filtresi</label><select id="fxfilter"><option value="none">Orijinal</option><option value="mono">Siyah beyaz</option><option value="warm">Sıcak</option><option value="cool">Soğuk</option><option value="cinema">Sinematik</option><option value="vivid">Canlı renkler</option><option value="retro">Retro</option></select></div><div><label for="fxlook">Görsel efekt</label><select id="fxlook"><option value="none">Yok</option><option value="vignette">Kenar karartma</option><option value="zoom">Yumuşak yakınlaşma</option></select></div></div><label for="fxtransition">Geçiş</label><select id="fxtransition"><option value="none">Normal kesim</option><option value="black">Siyaha yumuşak geçiş</option><option value="white">Beyaza yumuşak geçiş</option></select><p class="muted">Efektler çıktı videosuna uygulanır. Geçişler görüntüyü etkiler; ses ve seçilen süre korunur. Yavaş cihazlarda 720p seç.</p>'''
+_EFFECT_JS = r'''
+const fxIds=['fxfilter','fxlook','fxtransition'];
+const fxFilters={none:'none',mono:'grayscale(1)',warm:'sepia(.24) saturate(1.18)',cool:'sepia(.13) hue-rotate(165deg) saturate(.85)',cinema:'contrast(1.18) saturate(.78) brightness(.95)',vivid:'saturate(1.5) contrast(1.08)',retro:'sepia(.65) contrast(.92)'};
+function fxReady(context){return $('fxfilter').value==='none'||(context&&'filter' in context);}
+function fxImage(context,source,w,h,iw,ih,t,d){
+ const p=Math.max(0,Math.min(1,t/Math.max(.001,d)));
+ const zoom=$('fxlook').value==='zoom'?1+.14*p:1;
+ iw*=zoom;ih*=zoom;
+ context.save();try{
+ if('filter' in context)context.filter=fxFilters[$('fxfilter').value]||'none';
+ context.drawImage(source,(w-iw)/2,(h-ih)/2,iw,ih);
+ }finally{context.restore();}
+ if($('fxlook').value==='vignette'){
+ const r=Math.hypot(w,h)/2,g=context.createRadialGradient(w/2,h/2,Math.min(w,h)*.27,w/2,h/2,r);
+ g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.7)');context.fillStyle=g;context.fillRect(0,0,w,h);
+ }
+ const mode=$('fxtransition').value;if(mode!=='none'){
+ const edge=Math.min(.35,d/3),a=edge>0?Math.max(0,1-Math.min(t,d-t)/edge):0;
+ if(a>0){context.save();context.globalAlpha=Math.min(1,a);context.fillStyle=mode==='white'?'#fff':'#000';context.fillRect(0,0,w,h);context.restore();}
+ }
+}
+'''
+
+def _replace_once(s,old,new):
+    if s.count(old)!=1: raise RuntimeError('V16 patch anchor mismatch: '+old[:100])
+    return s.replace(old,new,1)
+
+BODY=BODY.replace('V15.1 ALFA','V16 ALFA')
+BODY=_replace_once(BODY,'<label for="caption">',_EFFECT_CONTROLS+'<label for="caption">')
+JS=_replace_once(JS,'let job=null, resultURL=null, aiURL=null, aiBlob=null;', 'let job=null, resultURL=null, aiURL=null, aiBlob=null;'+_EFFECT_JS)
+JS=_replace_once(JS,"['music','volume','repeat','aiuse']", "['music','volume','repeat','aiuse',...fxIds]")
+JS=_replace_once(JS,'function draw(im,caption){','function draw(im,caption,t=0,d=3){')
+JS=_replace_once(JS,'ctx.drawImage(im,(w-iw)/2,(h-ih)/2,iw,ih);','fxImage(ctx,im,w,h,iw,ih,t,d);')
+JS=_replace_once(JS,"if(job)return;const files=Array.from($('photos').files);", "if(job)return;if(!fxReady(ctx))return status('Bu tarayıcı renk filtrelerini desteklemiyor. Orijinal filtresini seç.');const files=Array.from($('photos').files);")
+JS=_replace_once(JS,'draw(j.photos[0],caption);','draw(j.photos[0],caption,0,seconds);')
+JS=_replace_once(JS,'draw(j.photos[Math.min(j.photos.length-1,Math.floor(elapsed/seconds))],caption);','draw(j.photos[Math.min(j.photos.length-1,Math.floor(elapsed/seconds))],caption,elapsed%seconds,seconds);')
+
+# Both editors share the same rendering function, with captions drawn after effects.
+def _fx_editor(body,js):
+    body=body.replace('V14 ALFA','V16 ALFA').replace('V15.1 ALFA','V16 ALFA')
+    body=_replace_once(body,'<label for="fit">',_EFFECT_CONTROLS+'<label for="fit">')
+    js=_replace_once(js,"const $=id=>document.getElementById(id),cv=$('ecanvas'),cx=cv.getContext('2d');", "const $=id=>document.getElementById(id),cv=$('ecanvas'),cx=cv.getContext('2d');"+_EFFECT_JS)
+    js=_replace_once(js,"['clips','eratio','eq','fit','keepaudio']", "['clips','eratio','eq','fit','keepaudio',...fxIds]")
+    js=_replace_once(js,'cx.drawImage(v,(w-iw)/2,(h-ih)/2,iw,ih);',"const c=clips.find(x=>x.v===v);fxImage(cx,v,w,h,iw,ih,c?Math.max(0,v.currentTime-c.start):0,c?c.end-c.start:1);")
+    js=_replace_once(js,"if(!cx||!cv.captureStream||!window.MediaRecorder)return say('Güncel Chrome kullan.');", "if(!cx||!cv.captureStream||!window.MediaRecorder)return say('Güncel Chrome kullan.');if(!fxReady(cx))return say('Bu tarayıcı renk filtrelerini desteklemiyor. Orijinal filtresini seç.');")
+    return body,js
+EDIT_BODY,EDIT_JS=_fx_editor(EDIT_BODY,EDIT_JS)
+CAP_BODY,CAP_JS=_fx_editor(CAP_BODY,CAP_JS)
