@@ -82,11 +82,14 @@ def studio_voice():
     if not isinstance(data, dict):
         return voice_error('Geçersiz metin isteği.', 400)
     text, rate = data.get('text'), data.get('rate', 1)
+    language = data.get('language', 'tr')
+    if language not in ('tr', 'en'): return voice_error('Geçersiz dil.', 400)
+    model = _voice_model if language == 'tr' else Path('/app/voices/en_US-ljspeech-medium.onnx')
     if not isinstance(text, str) or not 1 <= len(text.strip()) <= 250 or not any(c.isalpha() for c in text):
         return voice_error('1–250 karakterlik okunabilir metin yaz.', 400)
     if not isinstance(rate, (int, float)) or isinstance(rate, bool) or rate not in (0.85, 1, 1.15):
         return voice_error('Geçersiz okuma hızı.', 400)
-    if not _voice_model.is_file():
+    if not model.is_file():
         return voice_error('Piper modeli henüz kurulmadı.', 503)
     if not _voice_lock.acquire(blocking=False):
         return voice_error('Başka bir ses hazırlanıyor.', 429)
@@ -100,10 +103,10 @@ def studio_voice():
             env = dict(os.environ, OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1', MKL_NUM_THREADS='1')
             # Keep Piper and the normalizer outside the web worker. No shell or user-controlled filenames.
             child = "from trnorm import normalize; import sys; print(normalize(sys.stdin.read()))"
-            normalized = subprocess.run([sys.executable, '-c', child], input=text.strip(), text=True, encoding='utf-8', stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=8, check=True, env=env).stdout.strip()
+            normalized = subprocess.run([sys.executable, '-c', child], input=text.strip(), text=True, encoding='utf-8', stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=8, check=True, env=env).stdout.strip() if language == 'tr' else ' '.join(text.split())
             if not normalized or len(normalized) > 1500:
                 return voice_error('Metin seslendirme için uygun değil.', 400)
-            subprocess.run([sys.executable, '-m', 'piper', '--model', str(_voice_model), '--output_file', str(wav), '--length_scale', str(1/rate)], input=normalized+'\n', text=True, encoding='utf-8', stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=75, check=True, env=env)
+            subprocess.run([sys.executable, '-m', 'piper', '--model', str(model), '--output_file', str(wav), '--length_scale', str(1/rate)], input=normalized+'\n', text=True, encoding='utf-8', stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=75, check=True, env=env)
             subprocess.run(['ffmpeg','-nostdin','-v','error','-y','-i',str(wav),'-t','90','-codec:a','libmp3lame','-b:a','96k',str(mp3)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=12, check=True)
             audio = mp3.read_bytes()
             if not audio or len(audio) > 2*1024*1024:
@@ -325,3 +328,84 @@ def _fx_editor(body,js):
     return body,js
 EDIT_BODY,EDIT_JS=_fx_editor(EDIT_BODY,EDIT_JS)
 CAP_BODY,CAP_JS=_fx_editor(CAP_BODY,CAP_JS)
+
+# V17: admin-only Turkish to English translation and synthetic narration.
+# Translation is explicitly opt-in; never send raw audio to the translation provider.
+from urllib.parse import urlencode
+from urllib.request import urlopen, Request
+from html import unescape
+_translate_lock=threading.Lock()
+_translate_last=0.0
+
+@app.post('/admin/studio/translate')
+def studio_translate():
+    global _translate_last
+    denied=authorize()
+    if denied is not None: return denied
+    if (request.headers.get('X-Zavix-Studio')!='1' or request.headers.get('Sec-Fetch-Site')=='cross-site' or request.headers.get('Origin') not in (None,'https://zavix.onrender.com')):
+        return voice_error('İstek reddedildi.',403)
+    if not request.is_json or request.content_length is None or request.content_length>4096:
+        return voice_error('Geçersiz istek.',400)
+    data=request.get_json(silent=True)
+    if not isinstance(data,dict) or data.get('consent') is not True: return voice_error('Çeviri servisine metin gönderimi için onay gerekiyor.',400)
+    text=data.get('text')
+    if not isinstance(text,str) or not text.strip() or len(text.encode('utf-8'))>500: return voice_error('Metin 500 UTF-8 baytını geçemez. Kısaltıp tekrar dene.',400)
+    if not _translate_lock.acquire(blocking=False): return voice_error('Başka bir çeviri sürüyor.',429)
+    try:
+        now=time.monotonic()
+        if _translate_last and now-_translate_last<5: return voice_error('5 saniye sonra tekrar dene.',429)
+        _translate_last=now
+        url='https://api.mymemory.translated.net/get?'+urlencode({'q':text.strip(),'langpair':'tr|en'})
+        with urlopen(Request(url,headers={'Accept':'application/json','User-Agent':'ZAVIX-Studio-Alpha/1.0'}),timeout=15) as r:
+            raw=r.read(65537)
+        if len(raw)>65536: raise ValueError('response too large')
+        payload=json.loads(raw)
+        if str(payload.get('responseStatus'))!='200' or payload.get('quotaFinished'):
+            return voice_error('Çeviri servisi kullanılamıyor veya ücretsiz kota doldu. Elle İngilizce metin girebilirsin.',503)
+        translated=unescape(payload['responseData']['translatedText']).strip()
+        if not translated or len(translated)>2000: raise ValueError('invalid translation')
+        result=app.json.response({'text':translated})
+        result.headers['Cache-Control']='no-store, private'
+        return result
+    except (OSError,ValueError,KeyError,TypeError,AttributeError):
+        return voice_error('Çeviri servisine ulaşılamadı. Elle İngilizce metin girebilirsin.',503)
+    finally: _translate_lock.release()
+
+BODY=BODY.replace('V16 ALFA','V17 ALFA')
+BODY=_replace_once(BODY,'<section class="panel"><h2>Sonraki geliştirmeler','<section class="panel"><h2>Türkçeden İngilizceye dublaj</h2><p class="muted">Konuşmayı yazıya çevir, İngilizce metni düzenle ve yapay sesle videoyu yeniden oluştur.</p><a class="download" href="/admin/studio/dub">Dublaj aracını aç →</a></section><section class="panel"><h2>Sonraki geliştirmeler')
+_DUB_CONTROLS='''<h2>3. İngilizce çeviri ve dublaj</h2><p class="muted">Önce Türkçe altyazıyı oluştur ve hataları düzelt. Bu araç tüm videoyu tek bir İngilizce kadın anlatımıyla yeniden seslendirir. Dudak veya cümle eşlemesi yoktur. Orijinal ses kaldırılır.</p><label for="dubsource">Türkçe kaynak metin (düzenlenebilir)</label><textarea id="dubsource" rows="3" maxlength="500"></textarea><button id="dubcopy" class="secondary">Altyazı metnini al</button><label style="display:flex;gap:8px;align-items:center"><input id="dubconsent" type="checkbox" style="width:auto"> Metnin MyMemory dış çeviri servisine gönderilmesini kabul ediyorum. Özel veya kişisel bilgi gönderme.</label><button id="dubtranslate">İngilizceye çevir</button><label for="dubtext">İngilizce seslendirme (en fazla 250 karakter; elle de yazabilirsin)</label><textarea id="dubtext" rows="3" maxlength="250"></textarea><button id="dubvoice">İngilizce ses oluştur</button><p id="dubstatus" role="status" class="muted"></p><audio id="dubaudio" controls hidden></audio><a id="dubsave" class="download" hidden>MP3 indir</a><label style="display:flex;gap:8px;align-items:center"><input id="dubcaps" type="checkbox" style="width:auto"> Türkçe altyazıyı da göster</label><h2 style="margin-top:20px">4. Çıktı ayarları</h2>'''
+DUB_BODY=CAP_BODY.replace('V16 ALFA','V17 ALFA').replace('Otomatik altyazı</h1>','İngilizce dublaj</h1>').replace('<h2 style="margin-top:20px">3. Çıktı ayarları</h2>',_DUB_CONTROLS).replace('<input id="keepaudio" style="width:auto" type="checkbox" checked> Orijinal sesi koru','<input id="keepaudio" style="width:auto" type="checkbox" hidden> İngilizce yapay ses kullanılacak').replace('Videoyu oluştur</button>','Dublajlı videoyu oluştur</button>')
+DUB_JS=CAP_JS
+DUB_JS=DUB_JS.replace('busy||loading||asrBusy','busy||loading||asrBusy||dubBusy')
+DUB_JS=_replace_once(DUB_JS,'let caps=[],asrBusy=false;', 'let caps=[],asrBusy=false; let dubBusy=false,dubBlob=null,dubURL=null;')
+DUB_JS=_replace_once(DUB_JS,"$('export').disabled=busy||loading||asrBusy||dubBusy||!clips.length;", "$('export').disabled=busy||loading||asrBusy||dubBusy||!clips.length||!dubBlob; ['dubsource','dubcopy','dubconsent','dubtranslate','dubtext','dubvoice','dubcaps'].forEach(id=>$(id).disabled=busy||loading||asrBusy||dubBusy); if(dubBusy){$('clips').disabled=true;$('transcribe').disabled=true;}")
+# Clear a stale voice when the input video or target text changes.
+DUB_JS=_replace_once(DUB_JS,'function clearClips(){caps=[];',"function clearClips(){clearDub();$('dubsource').value='';$('dubtext').value='';caps=[];")
+DUB_JS=_replace_once(DUB_JS,'paintCaption(cx,w,h,v.currentTime);',"if($('dubcaps').checked)paintCaption(cx,w,h,v.currentTime);")
+DUB_JS=_replace_once(DUB_JS,"const keep=$('keepaudio').checked;", "if(dubBusy||!dubBlob)return say('Önce İngilizce sesi oluştur.');if(clips.length!==1||Math.abs(clips[0].start)>.01||Math.abs(clips[0].end-clips[0].v.duration)>.06)return say('Bu dublaj testinde tüm videoyu seç; önce düzenleyicide kesebilirsin.');const keep=true;")
+DUB_JS=_replace_once(DUB_JS,"const dest=ac?.createMediaStreamDestination();if(ac){for(const c of clips){if(!c.node){c.node=ac.createMediaElementSource(c.v);c.node.connect(dest);}sources.push(c.node);}}else for(const c of clips)c.v.muted=true;", "const dest=ac.createMediaStreamDestination();const dub=ac.createBufferSource();dub.buffer=await ac.decodeAudioData(await dubBlob.arrayBuffer());const rate=Math.max(1,dub.buffer.duration/Math.max(.1,total-.15));if(rate>1.35)throw Error('İngilizce ses videodan çok uzun. Metni kısalt ve yeniden ses oluştur.');dub.playbackRate.value=rate;dub.connect(dest);sources.push(dub);for(const c of clips)c.v.muted=true;")
+DUB_JS=_replace_once(DUB_JS,'rec.start(250);say(', 'rec.start(250);dub.start();say(')
+DUB_JS=_replace_once(DUB_JS,"if(keep){for(const c of clips){const v=document.createElement('video');", "if(false){for(const c of clips){const v=document.createElement('video');")
+# Insert handlers before the final controls() invocation.
+_DUB_JS=r'''
+const ds=t=>$('dubstatus').textContent=t;
+function clearDub(){dubBlob=null;if(dubURL)URL.revokeObjectURL(dubURL);dubURL=null;$('dubaudio').pause();$('dubaudio').removeAttribute('src');$('dubaudio').load();$('dubaudio').hidden=$('dubsave').hidden=true;}
+$('dubtext').oninput=()=>{clearDub();controls();};
+$('dubcopy').onclick=()=>{$('dubsource').value=caps.map(c=>c.text.trim()).filter(Boolean).join(' ');ds('Türkçe metin hazır. Kontrol et.');};
+async function dubRequest(url,body){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Zavix-Studio':'1'},body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(110000)});if(!r.ok){let data;try{data=await r.json();}catch{}throw Error(data?.error||'İşlem başarısız.');}return r;}
+$('dubtranslate').onclick=async()=>{if(dubBusy||busy||asrBusy||loading)return;const text=$('dubsource').value.trim();if(!text||new TextEncoder().encode(text).length>500)return ds('Türkçe metni 500 bayttan kısa tut.');if(!$('dubconsent').checked)return ds('Önce dış servis onayını işaretle.');dubBusy=true;controls();ds('Çeviri hazırlanıyor…');try{const data=await (await dubRequest('/admin/studio/translate',{text,consent:true})).json();clearDub();$('dubtext').value=data.text;ds(data.text.length>250?'Çeviri hazır. Ses için İngilizce metni 250 karaktere kısalt.':'Çeviri hazır. Kontrol et ve sesi oluştur.');}catch(e){ds(e.message);}finally{dubBusy=false;controls();}};
+$('dubvoice').onclick=async()=>{if(dubBusy||busy||asrBusy||loading)return;const text=$('dubtext').value.trim();if(!text||text.length>250)return ds('1–250 karakter İngilizce metin yaz.');dubBusy=true;clearDub();controls();ds('İngilizce ses hazırlanıyor…');try{const r=await dubRequest('/admin/studio/voice',{text,rate:1,language:'en'});if(!r.headers.get('Content-Type')?.includes('audio/mpeg'))throw Error('Geçersiz ses yanıtı.');dubBlob=await r.blob();if(!dubBlob.size)throw Error('Ses boş.');dubURL=URL.createObjectURL(dubBlob);$('dubaudio').src=dubURL;$('dubaudio').hidden=false;$('dubsave').href=dubURL;$('dubsave').download='zavix-english.mp3';$('dubsave').hidden=false;ds('Ses hazır. Ön izle, indir veya videoyu oluştur.');}catch(e){clearDub();ds(e.message);}finally{dubBusy=false;controls();}};
+window.addEventListener('pagehide',()=>{if(dubURL)URL.revokeObjectURL(dubURL);});
+'''
+assert DUB_JS.endswith('controls();\n})();')
+DUB_JS=DUB_JS[:-len('controls();\n})();')]+_DUB_JS+'controls();\n})();'
+
+@app.get('/admin/studio/dub')
+def studio_dub_page():
+    denied=authorize()
+    if denied is not None: return denied
+    nonce=secrets.token_urlsafe(24)
+    html='<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZAVIX Dublaj</title><style>'+CSS+'</style></head><body>'+DUB_BODY+'<script nonce="'+nonce+'">'+DUB_JS+'</script></body></html>'
+    response=private_response(html)
+    response.headers['Content-Security-Policy']="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-"+nonce+"'; img-src blob:; media-src blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+    return response
