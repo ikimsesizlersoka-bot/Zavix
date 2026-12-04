@@ -2084,3 +2084,74 @@ def _b28_admin_link():
     if r.status_code==200 and r.mimetype=='text/html':r.set_data(r.get_data(as_text=True).replace('</main>','<p><a href="'+_B28_ADMIN+'">V28 · BETA kullanıcı yönetimi →</a></p></main>',1))
     return r
 app.view_functions['admin']=_b28_admin_link
+
+
+# V28.1: local media-element audio extraction fallback, plus optional local audio file.
+_B281_AUDIO_UI = '<label for="asraudio">Alternatif ses dosyası (isteğe bağlı)</label><input id="asraudio" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.webm"><p class="muted">Aynı videonun baştan başlayan sesini seç. Boş bırakırsan video sesi kullanılır. Video sunucuya gönderilmez.</p><button id="asrplay" class="secondary" type="button" disabled>Oynatarak sesi çıkar ve altyazı oluştur</button><p class="muted">Doğrudan ses çözme başarısız olursa bu yöntemi dene. Ekranı açık tut; video sessiz olarak cihazında oynatılır.</p>'
+_B281_JS = r"""
+function b281PCM(audio,limit){
+ const n=Math.min(480000,Math.round(limit*16000),audio.length),pcm=new ArrayBuffer(n*2),view=new DataView(pcm);
+ const channels=Array.from({length:audio.numberOfChannels},(_,i)=>audio.getChannelData(i));let peak=0;
+ for(let i=0;i<n;i++){let sample=0;for(const ch of channels)sample+=ch[i];sample=Math.max(-1,Math.min(1,sample/channels.length));peak=Math.max(peak,Math.abs(sample));view.setInt16(i*2,sample<0?sample*32768:sample*32767,true);}
+ if(n<1600||peak<0.0001)throw Error('Ses bulunamadı veya ses çok düşük. Konuşma içeren bir video ya da aynı videonun ses dosyasını seç.');return pcm;
+}
+async function b281Playback(file,limit){
+ const AC=window.AudioContext||window.webkitAudioContext,OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+ if(!AC||!OC)throw Error('Bu cihazda alternatif ses çıkarma desteklenmiyor. MP3 veya WAV dosyası seç.');
+ const ac=new AC(),v=document.createElement('video'),url=URL.createObjectURL(file);let source,processor,mute,timer,frame=0,finish;const chunks=[];
+ v.playsInline=true;v.preload='auto';v.volume=1;v.muted=false;v.src=url;
+ const maxFrames=Math.ceil((limit+0.3)*ac.sampleRate);
+ try{
+  source=ac.createMediaElementSource(v);processor=ac.createScriptProcessor(2048,2,1);mute=ac.createGain();mute.gain.value=0;
+  source.connect(processor);processor.connect(mute);mute.connect(ac.destination);
+  const ended=new Promise((resolve,reject)=>{
+   let done=false;finish=(error)=>{if(done)return;done=true;clearTimeout(timer);error?reject(error):resolve();};
+   processor.onaudioprocess=e=>{if(v.paused||v.seeking||v.readyState<2||frame>=maxFrames)return;const n=Math.min(e.inputBuffer.length,maxFrames-frame),a=e.inputBuffer.getChannelData(0),b=e.inputBuffer.numberOfChannels>1?e.inputBuffer.getChannelData(1):a,out=new Float32Array(n);for(let i=0;i<n;i++)out[i]=(a[i]+b[i])*0.5;chunks.push(out);frame+=n;};
+   v.onended=()=>finish();v.onerror=()=>finish(Error('Video sesi oynatılamadı. Aynı videonun MP3 veya WAV sesini seç.'));
+   v.ontimeupdate=()=>{if(v.currentTime>=limit){v.pause();finish();}};
+   timer=setTimeout(()=>finish(Error('Ses çıkarma zaman aşımına uğradı. Ekranı açık tut veya ses dosyası seç.')),(limit+15)*1000);
+  });
+  // Initiate resume and play directly inside the explicit button gesture.
+  await Promise.all([ac.resume(),v.play(),ended]);
+  if(frame<ac.sampleRate*.1)throw Error('Oynatma sırasında ses alınamadı. MP3 veya WAV ses dosyası seç.');
+  const buffer=ac.createBuffer(1,frame,ac.sampleRate),target=buffer.getChannelData(0);let offset=0;for(const chunk of chunks){target.set(chunk,offset);offset+=chunk.length;}
+  const oc=new OC(1,Math.max(1,Math.min(480000,Math.round(frame*16000/ac.sampleRate))),16000),node=oc.createBufferSource();node.buffer=buffer;node.connect(oc.destination);node.start();return await oc.startRendering();
+ }finally{if(finish)finish();clearTimeout(timer);v.pause();v.removeAttribute('src');v.load();URL.revokeObjectURL(url);if(processor){processor.onaudioprocess=null;processor.disconnect();}if(source)source.disconnect();if(mute)mute.disconnect();await ac.close().catch(()=>{});}
+}
+async function b281Transcribe(playback){
+ if(!$('asrconsent').checked)return cs('Önce ses işleme onayını işaretle.');
+ if(asrBusy||busy||loading||!clips.length||('dubvoice' in {}))return;
+ const video=$('clips').files[0],audioFile=$('asraudio').files[0],limit=Math.min(30,clips[0].v.duration);
+ if(!video)return cs('Önce video seç.');if(audioFile&&audioFile.size>12*1024*1024)return cs('Alternatif ses en fazla 12 MB olabilir.');
+ asrBusy=true;controls();cs(playback?'Video sesi cihazda çıkarılıyor. Ekranı açık tut…':'Ses çıkarılıyor…');
+ try{
+  let audio;const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  if(!OC)throw Error('Güncel Chrome kullan.');
+  if(playback&&!audioFile){audio=await b281Playback(video,limit);}else{
+   try{audio=await new OC(1,1,16000).decodeAudioData(await (audioFile||video).arrayBuffer());}
+   catch{throw Error(audioFile?'Ses dosyası çözülemedi. MP3 veya WAV dene.':'Video sesi doğrudan çözülemedi. Oynatarak sesi çıkar düğmesine bas veya aynı videonun MP3/WAV sesini seç.');}
+  }
+  const pcm=b281PCM(audio,limit);cs('Konuşma yazıya dönüştürülüyor…');await exportState();
+  const res=await fetch('/studio-beta/transcribe',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Zavix-Studio':'1','X-Zavix-CSRF':exportCSRF},body:pcm,cache:'no-store',signal:AbortSignal.timeout(110000)});
+  let data;try{data=await res.json();}catch{throw Error('Altyazı sunucusu geçerli yanıt vermedi ('+res.status+').');}if(!res.ok)throw Error(data.error||'Altyazı oluşturulamadı.');
+  caps=data.captions||[];cs(caps.length?'Altyazı hazır. Metinleri kontrol et; dublaj için Altyazı metnini al düğmesini kullan.':'Konuşma algılanamadı. Elle altyazı ekleyebilir veya metni dublaj kutusuna yazabilirsin.');
+ }catch(e){cs(e.message||'Altyazı işlemi başarısız.');}finally{asrBusy=false;renderCaps();}
+}
+$('transcribe').onclick=()=>b281Transcribe(false);
+$('asrplay').onclick=()=>b281Transcribe(true);
+"""
+# Modify the already-generated public scripts only; no admin routes or payment changes.
+for _b281_tool in ('captions','dub'):
+    _body,_js=_B28_PAGES[_b281_tool]
+    _body=_replace_once(_body,'<p id="capstatus"',_B281_AUDIO_UI+'<p id="capstatus"')
+    _start=_js.index("$('transcribe').onclick=async()=>{")
+    _end=_js.index('function stamp(t)',_start)
+    _handler=_B281_JS.replace("||('dubvoice' in {})", '||dubBusy' if _b281_tool=='dub' else '')
+    _js=_js[:_start]+_handler+_js[_end:]
+    _js=_js.replace("$('transcribe').disabled=", "$('asraudio').disabled="+('busy||loading||asrBusy||dubBusy' if _b281_tool=='dub' else 'busy||loading||asrBusy')+"; $('asrplay').disabled="+('busy||loading||asrBusy||dubBusy||!clips.length' if _b281_tool=='dub' else 'busy||loading||asrBusy||!clips.length')+"; $('transcribe').disabled=",1)
+    # New video must never silently reuse a previous external audio file.
+    _js=_replace_once(_js,'function clearClips(){',"function clearClips(){$('asraudio').value='';")
+    _B28_PAGES[_b281_tool]=(_body,_js)
+_b281_old_header=_b28_header
+def _b28_header(name,csrf,tool):
+    return _b281_old_header(name,csrf,tool).replace('V28 BETA','V28.1 BETA',1)
