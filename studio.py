@@ -2300,12 +2300,12 @@ app.view_functions['admin']=_v30_admin_link
 
 
 # V31: opt-in public pilot, shared global cap with administrator image test.
-_V31_STYLES={'natural':'','realistic':'realistic photography','cinematic':'cinematic lighting','anime':'anime illustration','3d':'3D render'}
+_V31_STYLES={'natural':'','realistic':'realistic photography','cinematic':'cinematic lighting','anime':'anime illustration','3d':'3D render','portrait':'editorial portrait photography','product':'studio product photography','fantasy':'fantasy concept art','bw':'black and white photography'}
 _V31_LUA='''if redis.call('GET',KEYS[1])~=ARGV[1] then return -1 end
 local u=tonumber(redis.call('GET',KEYS[2]) or '0'); local g=tonumber(redis.call('GET',KEYS[3]) or '0'); if u>=2 or g>=5 then return 0 end
 if not redis.call('SET',KEYS[4],'1','NX','EX',60) then return 0 end
 redis.call('INCR',KEYS[2]); redis.call('EXPIRE',KEYS[2],172800); redis.call('INCR',KEYS[3]); redis.call('EXPIRE',KEYS[3],172800); return 1'''
-_V31_UI='''<section class="panel"><h2>AI görsel oluştur · V31</h2><p>Türkçe veya İngilizce tarif yaz. Hesap başına günde 2 deneme; yönetici dahil toplam 5 deneme (UTC). Başarısız istekler de sayılabilir. Video kotası ayrı kalır.</p><input id="imcsrf" type="hidden" value="CSRF_VALUE"><label for="imprompt">Görsel tarifi</label><textarea id="imprompt" maxlength="500" rows="4"></textarea><label for="imstyle">Stil</label><select id="imstyle"><option value="natural">Serbest</option><option value="realistic">Gerçekçi</option><option value="cinematic">Sinematik</option><option value="anime">Anime</option><option value="3d">3D</option></select><label><input id="imconsent" type="checkbox" style="width:auto"> Tarifimin Cloudflare tarafından işlenmesini kabul ediyorum. Gizli bilgi veya hak ihlali oluşturan içerik göndermeyeceğim.</label><button id="imgo">AI görsel oluştur</button><p id="imstatus" role="status"></p><img id="impreview" hidden alt="AI görsel" style="width:100%;max-height:420px;object-fit:contain"><p><a id="imdownload" class="download" hidden download>Görseli indir</a></p><button id="imuse" hidden>Görseli video aracına ekle</button><p>Çıktı boyutu model tarafından belirlenir. Video kadrajı aşağıdan seçilebilir.</p></section>'''
+_V31_UI='''<section class="panel"><h2>AI görsel oluştur · V32</h2><p id="imquota">Görsel kotası kontrol ediliyor…</p><p id="imhistory"></p><p>Türkçe veya İngilizce tarif yaz. Hesap başına günde 2 deneme; yönetici dahil toplam 5 deneme (UTC). Başarısız istekler de sayılabilir. Video kotası ayrı kalır.</p><input id="imcsrf" type="hidden" value="CSRF_VALUE"><label for="imprompt">Görsel tarifi</label><textarea id="imprompt" maxlength="500" rows="4"></textarea><label for="imstyle">Stil</label><select id="imstyle"><option value="natural">Serbest</option><option value="realistic">Gerçekçi</option><option value="cinematic">Sinematik</option><option value="anime">Anime</option><option value="3d">3D</option><option value="portrait">Portre</option><option value="product">Ürün fotoğrafı</option><option value="fantasy">Fantastik</option><option value="bw">Siyah beyaz</option></select><label><input id="imconsent" type="checkbox" style="width:auto"> Tarifimin Cloudflare tarafından işlenmesini kabul ediyorum. Gizli bilgi veya hak ihlali oluşturan içerik göndermeyeceğim.</label><button id="imgo">AI görsel oluştur</button><p id="imstatus" role="status"></p><img id="impreview" hidden alt="AI görsel" style="width:100%;max-height:420px;object-fit:contain"><p><a id="imdownload" class="download" hidden download>Görseli indir</a></p><button id="imuse" hidden>Görseli video aracına ekle</button><p>Çıktı boyutu model tarafından belirlenir. Video kadrajı aşağıdan seçilebilir.</p></section>'''
 _V31_JS=_V30_JS.replace('fetch(location.pathname,','fetch("/studio-beta/image",').replace('JSON.stringify({prompt,consent:true})','JSON.stringify({prompt,consent:true,style:$("imstyle").value})').replace('let current=null;','let current=null, imageBlob=null;').replace("$('imdownload').hidden=true;","$('imdownload').hidden=true;$('imuse').hidden=true;imageBlob=null;").replace('current=URL.createObjectURL(b);','imageBlob=b;$("imuse").hidden=false;current=URL.createObjectURL(b);').replace("say('Görsel hazır. İndir ve fotoğraftan video aracına ekle.');","say('Görsel hazır. Video aracına ekleyebilirsin.');").replace("};window.addEventListener('pagehide'", "};$('imuse').onclick=()=>{if(!imageBlob)return;try{const input=$('photos');if(input.disabled)return say('Video işleminin bitmesini bekle.');const dt=new DataTransfer();const files=Array.from(input.files);if(files.length>=5)return say('En fazla 5 fotoğraf eklenebilir.');for(const f of files)dt.items.add(f);dt.items.add(new File([imageBlob],imageBlob.type==='image/png'?'zavix-ai.png':'zavix-ai.jpg',{type:imageBlob.type}));input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));say('Görsel video aracına eklendi.');input.scrollIntoView({block:'center'});}catch(e){say('Bu tarayıcı doğrudan aktarımı desteklemiyor. Görseli indirip seç.');}};window.addEventListener('pagehide'")
 
 def _v31_enabled():
@@ -2334,7 +2334,7 @@ def studio_beta_image_v31():
 # V31.1: render a visible pilot status even when configuration is incomplete.
 _v31_old_header=_b28_header
 def _b28_header(name,csrf,tool):
-    html=_v31_old_header(name,csrf,tool).replace('V29 BETA','V31.1 BETA',1)
+    html=_v31_old_header(name,csrf,tool).replace('V29 BETA','V32 BETA',1)
     return html.replace('</nav>','<a href="/studio-beta/create#ai-image">AI görsel oluştur</a></nav>',1)
 
 _v31_old_workspace=_b28_workspace
@@ -2346,9 +2346,33 @@ def _b28_workspace(tool):
     if not match: return r
     if _v31_enabled() and 'id="photos"' in html and '</script>' in html:
         panel=_V31_UI.replace('CSRF_VALUE',match.group(1))
-        html=html.replace('</script>','\n'+_V31_JS+'\n</script>',1)
+        html=html.replace('</script>','\n'+_V31_JS+'\n'+_V32_JS+'\n</script>',1)
     else:
         checks=[('BETA',_beta_enabled()),('BETA görsel aktivasyonu',os.getenv('ZAVIX_BETA_IMAGE_ENABLED','0')=='1'),('Yönetici görsel aktivasyonu',os.getenv('ZAVIX_IMAGE_TEST_ENABLED','1')=='1'),('Cloudflare yapılandırması',bool(_v30_credentials())),('Redis yapılandırması',_acct_persistent())]
         panel='<section class="panel"><h2>AI görsel oluştur</h2><p>Görsel üretimi şu an kapalı.</p>'+''.join('<p>'+label+': '+('OK' if ok else 'HATA')+'</p>' for label,ok in checks)+'</section>'
     html=html.replace('</nav>','</nav><div id="ai-image">'+panel+'</div>',1)
     r.set_data(html); return r
+
+
+# V32: read-only quota and attempt history; no change to billing or limits.
+@app.get(_BETA+'/image-status')
+def studio_beta_image_status_v32():
+    try:
+        current=_beta_current()
+        if not current: return voice_error('Önce giriş yap.',403)
+        name,_,_=current
+        day=int(time.time())//86400
+        counts=[int(_acct_redis('GET',_BPRE+'image31:'+name+':'+str(day)) or 0)]
+        g=int(_acct_redis('GET','zavix:studio:image30:day:'+str(day)) or 0)
+        r=make_response(json.dumps({'remaining':max(0,2-counts[0]),'global_remaining':max(0,5-g),'today':counts[0]},ensure_ascii=False))
+        r.mimetype='application/json';r.headers['Cache-Control']='no-store, private';return r
+    except Exception: return voice_error('Görsel kotası okunamadı.',503)
+
+_V32_JS=r"""
+(()=>{
+ const q=document.getElementById('imquota'),h=document.getElementById('imhistory'),b=document.getElementById('imgo');
+ if(!q||!h||!b)return;
+ async function refresh(){try{const r=await fetch('/studio-beta/image-status',{cache:'no-store'});if(!r.ok)throw Error();const d=await r.json();q.textContent='Kalan kişisel görsel hakkı: '+d.remaining+'/2 · Ortak: '+d.global_remaining+'/5';h.textContent='Bugünkü deneme sayın: '+d.today+' (UTC).';}catch(e){q.textContent='Kota bilgisi alınamadı.';}}
+ const original=b.onclick;b.onclick=async function(e){try{await original.call(this,e);}finally{await refresh();}};refresh();
+})();
+"""
