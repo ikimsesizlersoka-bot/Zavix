@@ -72,9 +72,13 @@ def studio_voice():
     denied = authorize()
     if denied is not None:
         return denied
+    return _studio_voice_impl()
+
+def _studio_voice_impl(beta=False):
+    global _voice_last
     if (request.headers.get('X-Zavix-Studio') != '1' or
         request.headers.get('Sec-Fetch-Site') == 'cross-site' or
-        request.headers.get('Origin') not in (None, 'https://zavix.onrender.com')):
+        request.headers.get('Origin') not in ((None,'null','https://zavix.onrender.com') if beta else (None,'https://zavix.onrender.com'))):
         return voice_error('İstek reddedildi.', 403)
     if not request.is_json or request.content_length is None or request.content_length > 4096:
         return voice_error('Geçersiz metin isteği.', 400)
@@ -192,7 +196,11 @@ def studio_transcribe():
     global _asr_last
     denied=authorize()
     if denied is not None: return denied
-    if (request.headers.get('X-Zavix-Studio')!='1' or request.headers.get('Sec-Fetch-Site')=='cross-site' or request.headers.get('Origin') not in (None,'https://zavix.onrender.com')):
+    return _studio_transcribe_impl()
+
+def _studio_transcribe_impl(beta=False):
+    global _asr_last
+    if (request.headers.get('X-Zavix-Studio')!='1' or request.headers.get('Sec-Fetch-Site')=='cross-site' or request.headers.get('Origin') not in ((None,'null','https://zavix.onrender.com') if beta else (None,'https://zavix.onrender.com'))):
         return voice_error('İstek reddedildi.',403)
     length=request.content_length
     if request.mimetype!='application/octet-stream' or length is None or not 3200<=length<=960000 or length%2:
@@ -1759,19 +1767,19 @@ def _beta_current():
     raw=_acct_redis('GET',_beta_userkey(name))
     if not raw: return None
     data=json.loads(raw)
-    if data.get('version')!=version: return None
+    if data.get('version')!=version or data.get('blocked'): return None
     return name,raw,data
 
 def _beta_record(password,recovery):
     salt=secrets.token_hex(16)
     return json.dumps({'salt':salt,'hash':_acct_password(password,salt),'recovery':_acct_hash.sha256(recovery.encode('ascii')).hexdigest(),'version':secrets.token_hex(16)},separators=(',',':'))
 
-def _beta_page(panel,status=200,script=None,csrf=None):
+def _beta_page(panel,status=200,script=None,csrf=None,translate=False):
     nonce=secrets.token_urlsafe(24)
-    html='<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZAVIX Studio BETA</title><style>'+CSS+'</style></head><body>'+panel
+    html='<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZAVIX Studio BETA</title><style>'+CSS+globals().get('_B28_CSS','')+'</style></head><body>'+panel
     if script: html+='<script nonce="'+nonce+'">'+script+'</script>'
     r=private_response(html+'</body></html>',status)
-    r.headers['Content-Security-Policy']="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-"+nonce+"'; img-src blob:; media-src blob:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+    r.headers['Content-Security-Policy']="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-"+nonce+"'; img-src blob:; media-src blob:; connect-src 'self'"+(" https://api.mymemory.translated.net" if translate else "")+"; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
     r.headers['Referrer-Policy']='same-origin'
     if csrf: _beta_set_csrf(r,csrf)
     return r
@@ -1779,7 +1787,7 @@ def _beta_page(panel,status=200,script=None,csrf=None):
 def _beta_account_page(msg='',status=200,recovery=None):
     csrf=_beta_csrf(); h='<input type="hidden" name="csrf" value="'+csrf+'">'
     esc=_acct_escape
-    top='<main><a href="/">← Video indirici</a><h1>ZAVIX Studio · BETA</h1><p class="muted">Ücretsiz sınırlı deneme · Haftalık 5 video. E-posta veya gerçek ad gerekmez. Ödeme alınmaz.</p>'
+    top='<main><a href="/">← Video indirici</a><h1>ZAVIX Studio · BETA</h1><p class="muted">V28 · Ücretsiz BETA · Haftalık 5 video. E-posta veya gerçek ad gerekmez. Ödeme alınmaz.</p>'
     if recovery:
         return _beta_page(top+'<section class="panel"><h2>Hesabın oluşturuldu</h2><p>Şifreni unutursan bu kurtarma kodu gerekir. Güvenli bir yere kaydet; tekrar gösterilmeyecek.</p><p style="overflow-wrap:anywhere"><strong>'+esc(recovery)+'</strong></p><a class="download" href="'+_BETA+'/create">Studio’ya geç</a></section></main>',csrf=csrf)
     panel=top+'<section class="panel"><p role="status">'+esc(msg)+'</p><h2>Giriş yap veya hesap oluştur</h2><form method="post">'+h+'<label>Kullanıcı adı (3–24, a-z / 0-9 / _)</label><input name="username" autocomplete="username" maxlength="24" required><label>Şifre (12–128 karakter)</label><input type="password" name="password" minlength="12" maxlength="128" autocomplete="current-password" required><button name="action" value="login">Giriş yap</button><button class="secondary" name="action" value="register">Ücretsiz hesap oluştur</button></form></section><section class="panel"><h2>Şifremi unuttum</h2><form method="post">'+h+'<label>Kullanıcı adı</label><input name="username" maxlength="24" autocomplete="username" required><label>Kurtarma kodu</label><input name="recovery" maxlength="43" autocomplete="off" required><label>Yeni şifre (12–128 karakter)</label><input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required><button name="action" value="reset">Şifreyi yenile</button></form><p class="muted">Kurtarma kodu yoksa bu BETA sürümünde otomatik sıfırlama mümkün değil.</p></section><p class="muted">Kullanıcı adı, şifre özeti ve kullanım sayacı saklanır. BETA hesapları test hesaplarından ayrıdır. <a href="/privacy">Gizlilik</a> · <a href="/terms">Kullanım koşulları</a></p></main>'
@@ -1819,6 +1827,7 @@ def studio_beta_account():
             return _beta_login_response(name,json.loads(raw)['version'],recovery)
         raw=_acct_redis('GET',key)
         data=json.loads(raw) if raw else {'salt':'0'*32,'hash':'0'*64,'recovery':'0'*64}
+        if data.get('blocked'): return _beta_account_page('Hesap kullanılamıyor. Destek ile iletişime geç.',403)
         if action=='login':
             valid=_acct_hmac.compare_digest(_acct_password(password,data['salt']),data['hash'])
             if not raw or not valid: return _beta_account_page('Kullanıcı adı veya şifre yanlış.',403)
@@ -1893,6 +1902,185 @@ def _beta_home():
     if _beta_enabled() and r.status_code==200 and r.mimetype=='text/html':
         html=r.get_data(as_text=True)
         if '</main>' in html:
-            r.set_data(html.replace('</main>','<section style="margin:16px 0;padding:16px;border:1px solid #67558b;border-radius:16px"><h2>ZAVIX Studio · BETA</h2><p>Fotoğraflarından video oluştur. Haftalık 5 ücretsiz hak.</p><a href="/studio-beta" style="display:inline-block;padding:12px;border-radius:10px;background:#b69af9;color:#1b1034;font-weight:bold;text-decoration:none">Studio BETA’yı aç →</a></section></main>',1))
+            r.set_data(html.replace('</main>','<section style="margin:16px 0;padding:16px;border:1px solid #67558b;border-radius:16px"><h2>ZAVIX Studio · BETA</h2><p>Video oluştur, düzenle, altyazı ekle ve seslendir. Haftalık 5 ücretsiz hak.</p><a href="/studio-beta" style="display:inline-block;padding:12px;border-radius:10px;background:#b69af9;color:#1b1034;font-weight:bold;text-decoration:none">Studio BETA’yı aç →</a></section></main>',1))
     return r
 app.view_functions['home']=_beta_home
+
+# V28 public workspace. Reuse renderer code, not administrator access or billing.
+# Existing beta27 account, session and quota keys intentionally remain unchanged.
+_B28_CSS='''body{background:radial-gradient(ellipse at top,#241b3d 0,#100d20 55%);min-height:100vh}main{max-width:920px;padding:22px 16px 64px}h1{font-size:clamp(28px,5vw,42px);letter-spacing:-.035em}h2{letter-spacing:-.015em}.panel{background:#1c162e;border-color:#4a3b66;box-shadow:0 12px 28px #08051130;padding:18px}.b28brand{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.b28mark{font-size:20px;font-weight:900;letter-spacing:.13em;color:#c4adff}.b28nav{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}.b28nav a{font-size:14px;text-decoration:none;padding:9px 12px;border-radius:10px;border:1px solid #594774;background:#191329}.b28nav a[aria-current=page]{background:#b69af9;color:#1b1034;font-weight:800}.b28quota{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.b28quota p{margin:0}.b28tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}.b28tile{display:block;border:1px solid #51416d;background:#211932;border-radius:14px;padding:17px;text-decoration:none;color:#f2edff}.b28tile b{display:block;color:#dacaff;font-size:18px;margin-bottom:5px}.b28tile span{font-size:13px;color:#c7badb}.b28note{border-left:3px solid #b69af9;padding-left:12px;font-size:13px;color:#c7badb}.b28tile:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #e0cbff;outline-offset:3px}input[type=file]{padding:11px}input[type=checkbox]{accent-color:#b69af9}button:active,.download:active{transform:translateY(1px)}@media(max-width:420px){.b28tiles{grid-template-columns:1fr 1fr}.b28tile{padding:12px}.b28tile b{font-size:16px}.panel{padding:14px}.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}@media(max-width:330px){.b28tiles,.grid{grid-template-columns:1fr}}'''
+_B28_TOOLS=(('create','Fotoğraftan video','Slayt, müzik, filtre ve geçiş'),('edit','Video düzenleyici','Kes, birleştir, kadrajı değiştir'),('captions','Otomatik altyazı','Türkçe tanıma, hareketli yazı, SRT'),('dub','Çeviri ve dublaj','Türkçeden İngilizceye çeviri ve ses'),('plans','Paketler','FREE ve planlanan PRO seçenekleri'))
+_B28_AI_LUA='''if redis.call('GET',KEYS[1])~=ARGV[1] then return -1 end
+local a=tonumber(redis.call('GET',KEYS[2]) or '0'); local b=tonumber(redis.call('GET',KEYS[3]) or '0'); local c=tonumber(redis.call('GET',KEYS[4]) or '0')
+if a>=10 or b>=30 or c>=2 then return 0 end
+redis.call('INCR',KEYS[2]); redis.call('EXPIRE',KEYS[2],1209600)
+redis.call('INCR',KEYS[3]); redis.call('EXPIRE',KEYS[3],172800)
+redis.call('INCR',KEYS[4]); redis.call('EXPIRE',KEYS[4],120)
+return 1'''
+
+def _b28_ai_guard():
+    # Public authentication is independent of administrator Basic auth.
+    if not _beta_enabled() or os.getenv('ZAVIX_BETA_AI_ENABLED','1')!='1' or not _acct_persistent():
+        return voice_error('BETA AI araçları şu an kapalı.',503)
+    if request.headers.get('X-Zavix-Studio')!='1' or not _beta_csrf_ok(request.headers.get('X-Zavix-CSRF','')):
+        return voice_error('Güvenlik doğrulaması başarısız. Sayfayı yenile.',403)
+    try:
+        current=_beta_current()
+        if not current: return voice_error('Önce BETA hesabına giriş yap.',403)
+        name,raw,_=current
+        week=_studio_week().isoformat(); now=int(time.time()); day=str(now//86400); minute=str(now//60)
+        code=int(_acct_redis('EVAL',_B28_AI_LUA,4,_beta_userkey(name),_BPRE+'ai28:user:'+name+':'+week,_BPRE+'ai28:day:'+day,_BPRE+'ai28:minute:'+minute,raw))
+        if code==-1: return voice_error('Oturum değişti. Yeniden giriş yap.',403)
+        if code!=1: return voice_error('AI deneme sınırı doldu veya sunucu yoğun. Daha sonra tekrar dene.',429)
+    except Exception:
+        app.logger.warning('BETA AI authorization unavailable'); return voice_error('AI bağlantısı şu an kullanılamıyor.',503)
+    return None
+
+@app.post(_BETA+'/voice')
+def studio_beta_voice_v28():
+    if not request.is_json or not request.content_length or request.content_length>4096: return voice_error('Geçersiz metin isteği.',400)
+    denied=_b28_ai_guard()
+    if denied is not None: return denied
+    return _studio_voice_impl(beta=True)
+
+@app.post(_BETA+'/transcribe')
+def studio_beta_transcribe_v28():
+    length=request.content_length
+    if request.mimetype!='application/octet-stream' or length is None or not 3200<=length<=960000 or length%2: return voice_error('En fazla 30 saniye PCM ses gönderilebilir.',400)
+    denied=_b28_ai_guard()
+    if denied is not None: return denied
+    return _studio_transcribe_impl(beta=True)
+
+
+def _b28_script(js):
+    js=js.replace('/admin/studio/export-quota',_BETA+'/quota').replace(_new_show,_old_show).replace('Yönetici oturumu gerekli. Yönetim panelinden tekrar giriş yap.','Önce BETA hesabına giriş yap.').replace('Yönetim panelini kontrol et.','BETA sayfasını yenile.')
+    js=js.replace('/admin/studio/voice',_BETA+'/voice').replace('/admin/studio/transcribe',_BETA+'/transcribe')
+    # AI requests use the same CSRF token as quota POSTs. All media export paths already reserve/commit/release.
+    js=js.replace("const r=await fetch('/studio-beta/voice',", "await exportState();const r=await fetch('/studio-beta/voice',")
+    js=js.replace("const res=await fetch('/studio-beta/transcribe',", "await exportState();const res=await fetch('/studio-beta/transcribe',")
+    js=js.replace('async function dubRequest(url,body){const r=', 'async function dubRequest(url,body){await exportState();const r=')
+    js=js.replace("'X-Zavix-Studio':'1'},body:","'X-Zavix-Studio':'1','X-Zavix-CSRF':exportCSRF},body:")
+    js=js.replace("body:JSON.stringify({text,rate:Number($('airate').value)})", "body:JSON.stringify({text,rate:Number($('airate').value),language:$('ailanguage').value}),signal:AbortSignal.timeout(110000)")
+    # explicit opt-in before any server-bound text/audio
+    js=js.replace("$('aigen').onclick=async()=>{", "$('aigen').onclick=async()=>{if(!$('aiconsent').checked)return $('aistatus').textContent='Önce sunucu işleme onayını işaretle.';")
+    js=js.replace("$('transcribe').onclick=async()=>{", "$('transcribe').onclick=async()=>{if(!$('asrconsent').checked)return cs('Önce ses işleme onayını işaretle.');")
+    js=js.replace("$('dubvoice').onclick=async()=>{", "$('dubvoice').onclick=async()=>{if(!$('dubvoiceconsent').checked)return ds('Önce metin işleme onayını işaretle.');")
+    assert '/admin/' not in js and 'exportCommit' in js and "'/studio-beta/quota'" in js
+    return js
+
+_B28_PHOTO=BODY[BODY.index('<section class="panel"><h2>Fotoğraflardan video oluştur'):BODY.index('<section class="panel"><h2>Video düzenleyici')]
+_B28_PHOTO=_B28_PHOTO.replace('Türkçe kadın sesi (Antalia) · Yapay ses · Yönetici testi','Türkçe ve İngilizce yapay kadın sesi · BETA')
+_B28_PHOTO=_B28_PHOTO.replace('<label for="airate">', '<label for="ailanguage">Ses dili</label><select id="ailanguage"><option value="tr">Türkçe · Antalia</option><option value="en">İngilizce · LJSpeech</option></select><label><input id="aiconsent" type="checkbox" style="width:auto"> Metnin ses üretimi için ZAVIX sunucusuna gönderilmesini kabul ediyorum. Özel bilgi gönderme.</label><label for="airate">')
+_B28_PHOTO=_B28_PHOTO.replace('HD / Full HD · MP4','HD / Full HD / deneysel 4K · MP4').replace('Seslendirme ön izlemesi</h2>','Seslendirme ön izlemesi</h2><p class="muted">Cihazdaki sesler; bazı sesler işletim sisteminin çevrim içi hizmetini kullanabilir.</p>')
+
+def _b28_editor(body):
+    body=body[body.index('<section class="panel"><h2>1. '):body.rindex('</main>')]
+    body=body.replace('<button id="transcribe"','<label><input id="asrconsent" type="checkbox" style="width:auto"> Altyazı için çıkarılan sesin ZAVIX sunucusunda işlenmesini kabul ediyorum. Özel konuşma gönderme.</label><button id="transcribe"')
+    body=body.replace('<button id="dubvoice"','<label><input id="dubvoiceconsent" type="checkbox" style="width:auto"> İngilizce metnin ses üretimi için ZAVIX sunucusuna gönderilmesini kabul ediyorum.</label><button id="dubvoice"')
+    assert '/admin/' not in body
+    return body
+
+_B28_PAGES={'create':(_B28_PHOTO,_b28_script(JS)), 'edit':(_b28_editor(EDIT_BODY),_b28_script(EDIT_JS)), 'captions':(_b28_editor(CAP_BODY),_b28_script(CAP_JS)), 'dub':(_b28_editor(DUB_BODY),_b28_script(DUB_JS))}
+_B28_INTRO={'create':'Fotoğraflarından müzikli videolar hazırla. Seslendirme bölümünden Türkçe veya İngilizce yapay ses ekleyebilirsin.', 'edit':'En fazla 3 video, toplam 60 MB ve 30 saniye çıktı. Kesme, sıralama, birleştirme, filtre ve efektler cihazında çalışır.', 'captions':'En fazla 30 saniye ve 30 MB video. Görüntü cihazında kalır; onay verirsen çıkarılan ses Türkçe altyazı için sunucuda işlenir. Sonucu kontrol et.', 'dub':'En fazla 30 saniye ve 30 MB video. Türkçe konuşmayı yazıya çevir, İngilizceye aktar, sesi değiştir. Dudak senkronizasyonu yoktur.'}
+
+def _b28_header(name,csrf,tool):
+    nav=''.join('<a '+('aria-current="page" ' if k==tool else '')+'href="'+_BETA+'/'+k+'">'+_acct_escape(title)+'</a>' for k,title,_ in _B28_TOOLS)
+    return '<main><div class="b28brand"><a class="b28mark" href="'+_BETA+'">ZAVIX STUDIO</a><a href="/">Video indirici ↗</a></div><div class="tag">V28 BETA · '+_acct_escape(name)+'</div><nav class="b28nav" aria-label="Studio araçları">'+nav+'</nav><section class="panel"><div class="b28quota"><p id="exportQuotaStatus" role="status">Kota kontrol ediliyor…</p><form action="'+_BETA+'" method="post"><input type="hidden" name="csrf" value="'+csrf+'"><button class="secondary" name="action" value="logout">Çıkış yap</button></form></div><small>5 ortak video hakkı · Pazartesi 00.00 (Türkiye saati). Başarısız veya iptal edilen çıktılar sayılmaz.</small></section>'
+
+def _b28_workspace(tool):
+    if not _beta_enabled() or not _acct_persistent(): return _beta_account_page('BETA şu an kapalı.',503)
+    try:
+        current=_beta_current()
+        if not current: return _acct_redirect(_BETA,303)
+        csrf=_beta_csrf(); top=_b28_header(current[0],csrf,tool)
+        if tool=='plans':
+            panel=top+'<h1>Paketler</h1><section class="panel"><h2>FREE · Aktif</h2><p>Haftalık 5 ücretsiz video · HD, Full HD ve cihaz destekliyorsa deneysel 4K.</p></section><section class="panel"><h2>PRO · Planlanıyor</h2><p>Aylık 100 video · 149,90 TL (taslak).</p><h2>Ek kredi · Planlanıyor</h2><p>5 video 19,90 TL · 10 video 34,90 TL · 25 video 69,90 TL · 50 video 119,90 TL (taslak).</p><p>Satın alma henüz kapalı. Kart bilgisi istenmez ve ücret alınmaz.</p></section></main>'
+            js="(()=>{const $=id=>document.getElementById(id);"+_EXPORT_JS.replace('/admin/studio/export-quota',_BETA+'/quota').replace('Yönetici oturumu gerekli. Yönetim panelinden tekrar giriş yap.','Önce BETA hesabına giriş yap.').replace('Yönetim panelini kontrol et.','BETA sayfasını yenile.')+"})();"
+            return _beta_page(panel,script=js,csrf=csrf)
+        title=next(t for k,t,_ in _B28_TOOLS if k==tool)
+        tiles=''
+        if tool=='create':
+            tiles='<div class="b28tiles">'+''.join('<a class="b28tile" href="'+_BETA+'/'+k+'"><b>'+_acct_escape(t)+' →</b><span>'+_acct_escape(d)+'</span></a>' for k,t,d in _B28_TOOLS if k!='create')+'</div>'
+        body,js=_B28_PAGES[tool]
+        note='<p class="b28note">BETA: sunucu AI istekleri haftalık hesap başına 10 deneme, tüm BETA için UTC günü başına 30 deneme ve dakika başına 2 deneme ile sınırlıdır; başarısız istekler de bu ayrı AI limitine dahil olabilir. Video kotası ayrıdır. MyMemory çevirisi yalnızca açık onayla dış servise gider. Ticari ödeme yoktur.</p>'
+        footer='<p class="b28note">Tarayıcıda üretilen videoların kotası deneme amaçlıdır; kötü niyetli istemcilere karşı kesin ticari denetim değildir. Sadece kullanma hakkın olan medyaları işle.</p><p><a href="/">Video indirici</a> · <a href="/studio-beta/plans">Paketler</a></p></main>'
+        return _beta_page(top+'<h1>'+title+'</h1><p class="muted">'+_B28_INTRO[tool]+'</p>'+tiles+note+body+footer,script=js,csrf=csrf,translate=(tool=='dub'))
+    except Exception:
+        app.logger.warning('BETA workspace unavailable'); return _beta_account_page('BETA bağlantısı şu an kullanılamıyor.',503)
+
+# Replace the existing public create endpoint only; all original admin routes stay intact.
+def studio_beta_create_v28(): return _b28_workspace('create')
+app.view_functions['studio_beta_create']=studio_beta_create_v28
+@app.get(_BETA+'/edit')
+def studio_beta_edit_v28(): return _b28_workspace('edit')
+@app.get(_BETA+'/captions')
+def studio_beta_captions_v28(): return _b28_workspace('captions')
+@app.get(_BETA+'/dub')
+def studio_beta_dub_v28(): return _b28_workspace('dub')
+@app.get(_BETA+'/plans')
+def studio_beta_plans_v28(): return _b28_workspace('plans')
+
+# Separate public-beta administration. Never displays password/recovery hashes,
+# never grants paid entitlements and never touches V26 test accounts or sales.
+_B28_ADMIN='/admin/studio/beta-manage'
+_B28_ADMIN_READ='''local rows={} for i=1,#KEYS,3 do local raw=redis.call('GET',KEYS[i]); if raw then local used=0; local a=redis.call('HVALS',KEYS[i+1]); for _,v in ipairs(a) do if v=='done' then used=used+1 end end; local ai=tonumber(redis.call('GET',KEYS[i+2]) or '0'); rows[#rows+1]={ARGV[(i+2)/3],raw,used,ai} end end; return rows'''
+
+def _b28_admin_rows():
+    prefix=_BPRE+'user:'; names=set(); cursor='0'; complete=False
+    for _ in range(8):
+        result=_acct_redis('SCAN',cursor,'MATCH',prefix+'*','COUNT',100)
+        cursor=str(result[0]); names.update(k[len(prefix):] for k in result[1] if isinstance(k,str) and k.startswith(prefix) and re.fullmatch(r'[a-z0-9_]{3,24}',k[len(prefix):]))
+        if cursor=='0': complete=True; break
+    week=_studio_week().isoformat(); rows=[]; ordered=sorted(names)[:_BMAX]
+    if len(names)>_BMAX: complete=False
+    for start in range(0,len(ordered),10):
+        batch=ordered[start:start+10];keys=[]
+        for name in batch: keys.extend([_beta_userkey(name),_BPRE+'quota:'+name+':'+week,_BPRE+'ai28:user:'+name+':'+week])
+        for name,raw,used,ai in _acct_redis('EVAL',_B28_ADMIN_READ,len(keys),*keys,*batch):
+            rows.append((name,bool(json.loads(raw).get('blocked')),max(0,5-int(used)),int(ai)))
+    return rows,complete
+
+def _b28_admin_page(rows=None,complete=False,msg='',status=200):
+    csrf=request.cookies.get(_ACCT_CSRF_COOKIE,'')
+    if not _acct_csrf_valid(csrf): csrf=secrets.token_urlsafe(32)
+    esc=_acct_escape
+    panel='<main><a href="/admin">← Yönetim paneli</a> · <a href="/admin/studio">Studio Alfa</a><h1>V28 · BETA kullanıcı yönetimi</h1><p class="muted">Yalnız yönetici. BETA hesapları, haftalık video ve AI denemeleri. Ödeme ve PRO kapalı; V26 test hesapları ayrıdır.</p><p role="status">'+esc(msg)+'</p><a class="download" href="'+_B28_ADMIN+'">Verileri yenile</a>'
+    if rows is not None:
+        blocked=sum(1 for row in rows if row[1]);panel+=f'<section class="panel"><h2>{len(rows)} kayıt · {blocked} engelli</h2><p>{"Tam" if complete else "Kısmi"} tarama · anlık yaklaşık görünüm. Kayıt kapasitesi: {_BMAX}.</p><p>AI erişimi: {"açık" if os.getenv("ZAVIX_BETA_AI_ENABLED","1")=="1" else "kapalı"} · gerçek tahsilat 0 TL.</p></section>'
+        for name,is_blocked,remaining,ai in rows:
+            name=esc(name); action='unblock' if is_blocked else 'block'; label='Engeli kaldır' if is_blocked else 'Hesabı engelle'
+            panel+=f'<section class="panel"><h2>{name} · {"Engelli" if is_blocked else "FREE"}</h2><p>Video hakkı: {remaining}/5 · AI denemesi: {ai}/10</p><form method="post"><input type="hidden" name="csrf" value="{csrf}"><input type="hidden" name="user" value="{name}"><button class="secondary" name="action" value="{action}">{label}</button></form></section>'
+        if not rows: panel+='<p>Henüz BETA hesabı yok.</p>'
+    panel+='<p class="muted">Engelleme yeni işlemleri ve girişleri durdurur; daha önce başlamış işlemler tamamlanabilir. Engel kaldırıldıktan sonra yeniden giriş gerekir.</p></main>'
+    r=private_response('<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZAVIX BETA Yönetim</title><style>'+CSS+_B28_CSS+'</style></head><body>'+panel+'</body></html>',status)
+    r.headers['Content-Security-Policy']="default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";r.headers['Referrer-Policy']='same-origin';r.set_cookie(_ACCT_CSRF_COOKIE,csrf,max_age=3600,path='/',secure=True,httponly=True,samesite='Strict');return r
+
+@app.route(_B28_ADMIN,methods=['GET','POST'])
+def studio_beta_manage_v28():
+    denied=authorize()
+    if denied is not None: return denied
+    if not _acct_persistent(): return _b28_admin_page(msg='Redis bağlantısı gerekli.',status=503)
+    try:
+        if request.method=='POST':
+            if not _beta_origin() or not request.content_length or request.content_length>2048 or request.mimetype!='application/x-www-form-urlencoded': return _b28_admin_page(msg='Geçersiz istek.',status=403)
+            cookie=request.cookies.get(_ACCT_CSRF_COOKIE,''); csrf=request.form.get('csrf','')
+            if not (_acct_csrf_valid(cookie) and _acct_csrf_valid(csrf) and _acct_hmac.compare_digest(cookie,csrf)): return _b28_admin_page(msg='Güvenlik doğrulaması başarısız.',status=403)
+            name=request.form.get('user','');action=request.form.get('action','')
+            if not re.fullmatch(r'[a-z0-9_]{3,24}',name) or action not in ('block','unblock'): return _b28_admin_page(msg='Geçersiz işlem.',status=400)
+            key=_beta_userkey(name); raw=_acct_redis('GET',key)
+            if not raw: return _b28_admin_page(msg='Hesap bulunamadı.',status=404)
+            data=json.loads(raw);desired=action=='block'
+            if bool(data.get('blocked'))!=desired:
+                data['blocked']=desired;data['version']=secrets.token_hex(16)
+                if int(_acct_redis('EVAL',_BRESET,1,key,raw,json.dumps(data,separators=(',',':'))))!=1: return _b28_admin_page(msg='Hesap değişti. Tekrar kontrol et.',status=409)
+            r=_acct_redirect(_B28_ADMIN+'?updated=1',303);r.headers['Cache-Control']='no-store, private';return r
+        rows,complete=_b28_admin_rows();return _b28_admin_page(rows,complete,'Hesap güncellendi.' if request.args.get('updated')=='1' else '')
+    except Exception:
+        app.logger.warning('Public beta management unavailable');return _b28_admin_page(msg='BETA yönetim verileri alınamadı.',status=503)
+
+_b28_previous_admin=app.view_functions['admin']
+def _b28_admin_link():
+    r=make_response(_b28_previous_admin())
+    if r.status_code==200 and r.mimetype=='text/html':r.set_data(r.get_data(as_text=True).replace('</main>','<p><a href="'+_B28_ADMIN+'">V28 · BETA kullanıcı yönetimi →</a></p></main>',1))
+    return r
+app.view_functions['admin']=_b28_admin_link
