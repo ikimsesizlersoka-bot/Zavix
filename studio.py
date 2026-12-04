@@ -598,6 +598,8 @@ def studio_account_test():
                     valid=_acct_hmac.compare_digest(_acct_password(password,record['salt']),record['hash'])
                     if not raw or not valid:
                         return _acct_render(msg='Kullanıcı adı veya test şifresi yanlış. Yönetici şifresini burada kullanma.',status=403)
+                if _v26_blocked(name,_v25_account(name)):
+                    return _acct_render(msg='Bu test hesabı yönetici tarafından engellendi.',status=403)
                 newtoken=secrets.token_urlsafe(32)
                 if _acct_redis('SET',_acct_session_key(newtoken),name,'EX',3600)!='OK':
                     raise RuntimeError('session creation failed')
@@ -1525,3 +1527,176 @@ def studio_iyzico_auto_return():
 
 for _name in ('BODY','EDIT_BODY','CAP_BODY','DUB_BODY'):
     globals()[_name]=globals()[_name].replace('V24 · Video kullanım hakkı','V25 · Video kullanım hakkı',1).replace('V24 ALFA','V25 ALFA',1).replace('<p><a href="/admin/studio/iyzico-test">iyzico Sandbox ödeme testi →</a></p>','<p><a href="'+_V25_PATH+'">V25 · Otomatik iyzico ödeme testi →</a></p><p><a href="/admin/studio/iyzico-test">V24 · Eski Sandbox bağlantı testi →</a></p>',1)
+
+# V26: bounded, administrator-only management of temporary TEST accounts.
+# No live payment, permanent customer registry, or production billing.
+_V26_PATH='/admin/studio/manage-test'
+_V26_BLOCK_PREFIX=_ACCT_PREFIX+'blocked-v26:'
+_V26_ACTION_PREFIX=_ACCT_PREFIX+'admin-action-v26:'
+_V26_USER_RE=re.compile(r'[a-z0-9_]{3,24}')
+
+
+def _v26_blocked(name, account):
+    return bool(account and _acct_redis('GET',_V26_BLOCK_PREFIX+name)==_v25_digest(account))
+
+
+def _acct_user(token):
+    # Existing membership routes resolve this function at request time.
+    if not token or not re.fullmatch(r'[A-Za-z0-9_-]{43}',token): return None
+    user=_acct_redis('GET',_acct_session_key(token))
+    if not isinstance(user,str) or not _V26_USER_RE.fullmatch(user): return None
+    account=_v25_account(user)
+    return user if account and not _v26_blocked(user,account) else None
+
+
+def _v26_pairs(raw):
+    if isinstance(raw,dict): return raw
+    return dict(zip(raw[::2],raw[1::2])) if isinstance(raw,list) else {}
+
+
+# A bounded read-only batch avoids refreshing or creating account balances merely
+# by viewing the management page. Never return hashes, salts, tokens or secrets
+# in the HTML response.
+_V26_READ_LUA=r'''
+local result={}
+for i=1,#KEYS,4 do
+  local account=redis.call('GET',KEYS[i])
+  if account then
+    result[#result+1]={ARGV[(i+3)/4],account,redis.call('GET',KEYS[i+1]) or '',redis.call('HGETALL',KEYS[i+2]),redis.call('HGETALL',KEYS[i+3])}
+  end
+end
+return result
+'''
+
+
+def _v26_read_accounts():
+    prefix=_ACCT_PREFIX+'user:'; names=set(); cursor='0'; complete=False
+    for _ in range(8):
+        result=_acct_redis('SCAN',cursor,'MATCH',prefix+'*','COUNT',100)
+        cursor=str(result[0]); names.update(k[len(prefix):] for k in result[1] if isinstance(k,str) and k.startswith(prefix) and _V26_USER_RE.fullmatch(k[len(prefix):]))
+        if cursor=='0': complete=True; break
+        if len(names)>=100: break
+    if len(names)>100: complete=False
+    names=sorted(names)[:100]; week,month=_plan_periods(); rows=[]; sales=[]
+    for start in range(0,len(names),10):
+        batch=names[start:start+10]; keys=[]
+        for user in batch:
+            keys.extend([prefix+user,_V26_BLOCK_PREFIX+user,_ACCT_PREFIX+'exports-v22:'+user,_ACCT_PREFIX+'exports-week:'+user+':'+week])
+        for name,account,blocked,raw,old in _acct_redis('EVAL',_V26_READ_LUA,len(keys),*keys,*batch):
+            data=_v26_pairs(raw); legacy=_v26_pairs(old)
+            def n(key,default=0): return int(data.get(key,default))
+            used=n('free') if data.get('week')==week else min(5,sum(v=='done' for v in legacy.values()))
+            active=data.get('month')==month and n('active')==1
+            limit=n('limit',100); pro=n('pro') if data.get('month')==month else 0
+            rows.append(dict(name=name,blocked=blocked==_v25_digest(account),active=active,free=max(0,5-used),pro=max(0,limit-pro),limit=limit,credits=n('credit')))
+            for k,v in data.items():
+                if not isinstance(k,str) or not re.fullmatch(r'pay25:[a-f0-9]{32}',k): continue
+                try:
+                    sku,cents,stamp=str(v).split(':'); cents=int(cents); stamp=int(stamp)
+                    if sku in _ORDER_PRODUCTS and cents==_ORDER_PRODUCTS[sku][1] and 0<stamp<=int(time.time())+60:
+                        sales.append((stamp,k[6:],name,sku,cents))
+                except (ValueError,TypeError): continue
+    # SCAN is not a transactional snapshot. Counts apply only to returned rows.
+    return sorted(rows,key=lambda x:x['name']), sorted(sales,reverse=True), complete
+
+
+_V26_MUTATE_LUA=r'''
+local account=redis.call('GET',KEYS[3])
+if not account or account~=ARGV[7] then return -10 end
+if redis.call('EXISTS',KEYS[4])==1 then return -11 end
+local action=ARGV[1]
+if action=='block' or action=='unblock' then
+  if action=='block' then
+    local ttl=redis.call('TTL',KEYS[3]); if ttl<=0 then return -10 end
+    redis.call('SET',KEYS[5],ARGV[8],'EX',ttl)
+  else
+    if redis.call('GET',KEYS[5])==ARGV[8] then redis.call('DEL',KEYS[5]) end
+  end
+  redis.call('SET',KEYS[4],'1','EX',3600); return 1
+end
+if redis.call('GET',KEYS[5])==ARGV[8] and action=='credit' then return -12 end
+local function change()
+'''+_LIVE_LUA+r'''
+end
+local result=change()
+if result[1]==1 then redis.call('SET',KEYS[4],'1','EX',3600) end
+return result[1]
+'''
+
+
+def _v26_change(user,action,nonce):
+    if not _V26_USER_RE.fullmatch(user) or not re.fullmatch(r'[a-f0-9]{32}',nonce): return -9
+    account=_v25_account(user)
+    if not account: return -10
+    amount=0
+    if action in ('credit5','credit10','credit25','credit50'):
+        amount=int(action[6:]); action='credit'
+    elif action not in ('cancel','block','unblock'): return -9
+    week,month=_plan_periods()
+    return int(_acct_redis('EVAL',_V26_MUTATE_LUA,5,_ACCT_PREFIX+'exports-v22:'+user,_ACCT_PREFIX+'exports-week:'+user+':'+week,_ACCT_PREFIX+'user:'+user,_V26_ACTION_PREFIX+nonce,_V26_BLOCK_PREFIX+user,action,week,month,'',int(time.time()),amount,account,_v25_digest(account)))
+
+
+_V26_MSG={'1':'Test hesabı güncellendi.','-3':'Aktif video işlemi var. Önce tamamlanmasını bekle.','-4':'Test kredi sınırı 1000.','-9':'Geçersiz işlem.','-10':'Test hesabı bulunamadı veya süresi doldu.','-11':'Bu yönetici işlemi zaten işlendi.','-12':'Engelli hesaba kredi eklenmedi.'}
+
+
+def _v26_page(rows=None,sales=None,complete=False,message='',status=200):
+    esc=_acct_escape; csrf=request.cookies.get(_ACCT_CSRF_COOKIE,'')
+    if not _acct_csrf_valid(csrf): csrf=secrets.token_urlsafe(32)
+    panel='<p role="status">'+esc(message)+'</p>'
+    if rows is not None:
+        zone=_acct_tz(_acct_delta(hours=3)); now=_acct_dt.now(zone); day=now.date(); month=now.strftime('%Y-%m')
+        pro=sum(r['active'] and not r['blocked'] for r in rows); blocked=sum(r['blocked'] for r in rows); free=len(rows)-pro-blocked
+        today=sum(s[4] for s in sales if _acct_dt.fromtimestamp(s[0],zone).date()==day)
+        monthly=sum(s[4] for s in sales if _acct_dt.fromtimestamp(s[0],zone).strftime('%Y-%m')==month)
+        scope='Taranan mevcut test hesapları' if complete else 'Kısmi tarama · en fazla 100 hesap, 8 tarama adımı'
+        panel+=f'<section class="panel"><h2>Üye özeti</h2><p class="muted">{scope}. Anlık, yaklaşık görünüm.</p><div class="grid"><div class="future"><b>Toplam</b>{len(rows)}</div><div class="future"><b>FREE</b>{free}</div><div class="future"><b>PRO</b>{pro}</div><div class="future"><b>Engelli</b>{blocked}</div></div></section>'
+        panel+=f'<section class="panel"><h2>Sandbox satış özeti</h2><p>Bugün: <strong>{_plan_money(today)}</strong></p><p>Bu takvim ayı: <strong>{_plan_money(monthly)}</strong></p><p>Mevcut kayıtlarda toplam: <strong>{_plan_money(sum(s[4] for s in sales))}</strong> · {len(sales)} işlem</p><p>Gerçek tahsilat: <strong>0 TL</strong> (bu test sistemi)</p><p class="muted">Türkiye saati. Yalnızca V25 doğrulanmış ve hak yüklenmiş Sandbox kayıtları. V23 simülasyonu, V24 ve süresi dolmuş hesaplar dahil değildir. Geçici kayıtlar nedeniyle günlük/aylık toplamlar geçmişin tamamı değildir.</p></section>'
+        panel+='<section class="panel"><h2>Test kullanıcıları</h2><p class="muted">Hesap engelleme üyelik ve video kotası oturumunu durdurur; yönetici erişimini veya bekleyen Sandbox ödemesini iptal etmez. PRO kapatma iade değildir.</p>'
+        for r in rows:
+            user=esc(r['name']); label='Engelli' if r['blocked'] else ('PRO TEST' if r['active'] else 'FREE TEST')
+            nonce=secrets.token_hex(16)
+            panel+=f'<div class="future" style="margin:10px 0"><h2>{user} · {label}</h2><p>FREE: {r["free"]}/5 · PRO: {r["pro"]}/{r["limit"]} ({"aktif" if r["active"] else "kapalı"}) · Ek kredi: <strong>{r["credits"]}</strong></p><form method="post"><input type="hidden" name="csrf" value="{csrf}"><input type="hidden" name="user" value="{user}"><input type="hidden" name="nonce" value="{nonce}">'
+            if not r['blocked']:
+                for amount in (5,10,25,50): panel+=f'<button name="action" value="credit{amount}">+{amount} test kredi</button>'
+            if r['active']: panel+='<button class="secondary" name="action" value="cancel">PRO testini kapat</button>'
+            panel+=('<button class="secondary" name="action" value="unblock">Engeli kaldır</button>' if r['blocked'] else '<button class="secondary" name="action" value="block">Test hesabını engelle</button>')+'</form></div>'
+        if not rows: panel+='<p>Aktif test hesabı bulunamadı.</p>'
+        panel+='</section><section class="panel"><h2>Son doğrulanmış test satışları</h2>'
+        for stamp,oid,name,sku,cents in sales[:30]:
+            when=_acct_dt.fromtimestamp(stamp,zone).strftime('%d.%m.%Y %H:%M')
+            panel+='<p class="status">'+esc(when+' · '+name+' · '+_ORDER_PRODUCTS[sku][0]+' · '+_plan_money(cents))+'<br><small>'+esc(oid)+'</small></p>'
+        if not sales: panel+='<p>Doğrulanmış Sandbox kaydı bulunamadı.</p>'
+        panel+='<p class="muted">En fazla son 30 kayıt listelenir.</p></section>'
+    body='<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZAVIX V26 Yönetim</title><style>'+CSS+'</style></head><body><main><a href="/admin">← Yönetim paneli</a> · <a href="/admin/studio?v=26">Studio</a><h1>V26 · Kullanıcı ve satış yönetimi</h1><p class="muted">Yalnız yöneticiye açık. Geçici test üyeleri ve Sandbox satışları; gerçek tahsilat veya kalıcı muhasebe yok.</p><a class="download" href="'+_V26_PATH+'">Verileri yenile</a>'+panel+'</main></body></html>'
+    r=private_response(body,status);r.headers['Content-Security-Policy']="default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";r.headers['Referrer-Policy']='same-origin';r.set_cookie(_ACCT_CSRF_COOKIE,csrf,max_age=3600,path='/',secure=True,httponly=True,samesite='Strict');return r
+
+
+@app.route(_V26_PATH,methods=['GET','POST'])
+def studio_manage_test_v26():
+    denied=authorize()
+    if denied is not None: return denied
+    if not _acct_persistent(): return _v26_page(message='Kalıcı Redis bağlantısı gerekli.',status=503)
+    try:
+        if request.method=='POST':
+            if (request.headers.get('Origin') not in (None,'null','https://zavix.onrender.com') or request.headers.get('Sec-Fetch-Site') in ('cross-site','same-site') or not request.content_length or request.content_length>2048 or request.mimetype!='application/x-www-form-urlencoded'):
+                return _v26_page(message='Geçersiz istek.',status=403)
+            c=request.cookies.get(_ACCT_CSRF_COOKIE,''); f=request.form.get('csrf','')
+            if not (_acct_csrf_valid(c) and _acct_csrf_valid(f) and _acct_hmac.compare_digest(c,f)): return _v26_page(message='Güvenlik doğrulaması başarısız. Sayfayı yenile.',status=403)
+            code=_v26_change(request.form.get('user',''),request.form.get('action',''),request.form.get('nonce',''))
+            r=_acct_redirect(_V26_PATH+'?result='+str(code),303);r.headers['Cache-Control']='no-store, private';return r
+        rows,sales,complete=_v26_read_accounts()
+        return _v26_page(rows,sales,complete,_V26_MSG.get(request.args.get('result',''),''))
+    except Exception:
+        app.logger.warning('Studio V26 test management unavailable')
+        return _v26_page(message='Yönetim verileri alınamadı. Redis bağlantısını kontrol et. İşlem tekrarlanacaksa önce bakiyeyi kontrol et.',status=503)
+
+
+_v26_prev_admin=app.view_functions['admin']
+def _v26_admin():
+    r=make_response(_v26_prev_admin())
+    if r.status_code==200 and r.mimetype=='text/html':
+        r.set_data(r.get_data(as_text=True).replace('</main>','<p><a href="'+_V26_PATH+'">V26 · Kullanıcı ve satış yönetimi →</a></p></main>',1))
+    return r
+app.view_functions['admin']=_v26_admin
+for _name in ('BODY','EDIT_BODY','CAP_BODY','DUB_BODY'):
+    globals()[_name]=globals()[_name].replace('V25 · Video kullanım hakkı','V26 · Video kullanım hakkı',1).replace('V25 ALFA','V26 ALFA',1).replace('<p><a href="'+_V25_PATH+'">','<p><a href="'+_V26_PATH+'">V26 · Kullanıcı ve satış yönetimi →</a></p><p><a href="'+_V25_PATH+'">',1)
