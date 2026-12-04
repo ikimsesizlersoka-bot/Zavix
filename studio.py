@@ -2447,3 +2447,45 @@ def _v36_admin_link():
     if r.status_code==200 and r.mimetype=='text/html':r.set_data(r.get_data(as_text=True).replace('</main>','<p><a href="'+_V36_PATH+'">V36 · AI video yönetici testi</a></p></main>',1))
     return r
 app.view_functions['admin']=_v36_admin_link
+
+# V37: administrator-only Hugging Face video pilot; no automatic paid requests.
+_V37_PATH='/admin/studio-hf-video'
+_V37_MODEL='Wan-AI/Wan2.2-TI2V-5B'
+_V37_JS=r'''(()=>{const e=id=>document.getElementById(id),s=e('v37status'),b=e('v37go');let url;async function call(action){const r=await fetch('/admin/studio-hf-video',{method:'POST',headers:{'Content-Type':'application/json','X-Zavix-CSRF':e('v37csrf').value},body:JSON.stringify({action,prompt:e('v37prompt').value,consent:e('v37consent').checked})});if(!r.ok){let d=await r.json();throw Error(d.error||d.message||'İstek başarısız');}return r;}e('v37check').onclick=async()=>{try{await call('check');s.textContent='HF kimlik doğrulaması başarılı. Üretim yetkisi ve ücret doğrulanmadı.';}catch(x){s.textContent=x.message;}};b.onclick=async()=>{if(!e('v37consent').checked||!e('v37prompt').value.trim())return;b.disabled=true;s.textContent='Üretim bekleniyor; tekrar göndermeyin.';try{const r=await call('start');if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(await r.blob());e('v37video').src=url;e('v37video').hidden=false;e('v37download').href=url;e('v37download').hidden=false;s.textContent='Video hazır.';}catch(x){s.textContent=x.message;}finally{b.disabled=false;}};})();'''
+@app.route(_V37_PATH,methods=['GET','POST'])
+def studio_hf_video_v37():
+    denied=authorize()
+    if denied is not None:return denied
+    if request.method=='GET':
+        csrf=_beta_csrf()
+        return _beta_page('<main><a href="/admin">Yönetim</a><h1>V37 · Hugging Face AI video testi</h1><section class="panel"><p>Wan 2.2 · fal-ai · günde 1 deneme (UTC). Üretim ücretli olabilir; başarısız denemeler de sayılır.</p><input type="hidden" id="v37csrf" value="'+csrf+'"><button id="v37check">API bağlantısını test et</button><textarea id="v37prompt" maxlength="500" placeholder="Video tarifi"></textarea><label><input type="checkbox" id="v37consent" style="width:auto"> Tarifin Hugging Face ve fal-ai ile paylaşılmasını ve olası ücreti kabul ediyorum.</label><button id="v37go">Video oluştur</button><p id="v37status" role="status"></p><video id="v37video" controls hidden></video><a id="v37download" download="zavix-video.mp4" hidden>Videoyu indir</a></section></main>',script=_V37_JS,csrf=csrf)
+    if not _beta_csrf_ok(request.headers.get('X-Zavix-CSRF','')):return voice_error('Güvenlik doğrulaması başarısız.',403)
+    if not request.is_json or not request.content_length or request.content_length>4096:return voice_error('Geçersiz istek.',400)
+    d=request.get_json(silent=True);token=os.getenv('HF_TOKEN','').strip()
+    if not isinstance(d,dict) or not token:return voice_error('HF_TOKEN eksik veya istek geçersiz.',400)
+    try:
+        if d.get('action')=='check':
+            req=_v36_http.Request('https://huggingface.co/api/whoami-v2',headers={'Authorization':'Bearer '+token})
+            with _v36_http.build_opener(_V36NoRedirect()).open(req,timeout=15) as r: json.loads(r.read(1000000))
+            return {'ok':True}
+        if d.get('action')!='start':return voice_error('Geçersiz işlem.',400)
+        if os.getenv('ZAVIX_HF_VIDEO_ENABLED','0')!='1':return voice_error('Üretim kapalı. Önce API ve ücret kontrolü gerekli.',503)
+        p=d.get('prompt')
+        if d.get('consent') is not True or not isinstance(p,str) or not 1<=len(p.strip())<=500:return voice_error('Tarif ve onay gerekli.',400)
+        if not _acct_persistent():return voice_error('Redis gerekli.',503)
+        try:from huggingface_hub import InferenceClient
+        except ImportError:return voice_error('huggingface_hub paketi eksik.',503)
+        if not _acct_redis('SET','zavix:video37:day:'+str(int(time.time())//86400),'1','NX','EX',172800):return voice_error('Günlük deneme hakkı doldu.',429)
+        video=InferenceClient(provider='fal-ai',api_key=token,timeout=180).text_to_video(p.strip(),model=_V37_MODEL)
+        if not isinstance(video,bytes) or len(video)>40*1024*1024:return voice_error('Video çıktısı geçersiz veya çok büyük.',502)
+        return app.response_class(video,mimetype='video/mp4',headers={'Cache-Control':'no-store'})
+    except _v36_err.HTTPError as exc:return voice_error('Hugging Face HTTP '+str(exc.code)+'; yetki veya hesap durumunu kontrol et.',502)
+    except Exception as exc:
+        code=getattr(getattr(exc,'response',None),'status_code',None)
+        return voice_error('HF üretim/bağlantı hatası'+(' HTTP '+str(code) if isinstance(code,int) else '')+'. Yeniden üretim başlatmadan kontrol et.',502)
+_v37_admin_old=app.view_functions['admin']
+def _v37_admin_link():
+    r=make_response(_v37_admin_old())
+    if r.status_code==200 and r.mimetype=='text/html':r.set_data(r.get_data(as_text=True).replace('</main>','<p><a href="'+_V37_PATH+'">V37 · Hugging Face AI video testi</a></p></main>',1))
+    return r
+app.view_functions['admin']=_v37_admin_link
