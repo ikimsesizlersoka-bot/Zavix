@@ -10,7 +10,7 @@ CSS = '''*{box-sizing:border-box}body{margin:0;background:#100d20;color:#f2edff;
 BODY = '''<main><a href="/admin">← Yönetim paneli</a><div class="tag">ZAVIX / STUDIO · V14 ALFA</div><h1>Yaratıcılığını videoya dönüştür.</h1><p class="muted">Yöneticiye özel test sürümü. Fotoğrafların ve seçtiğin ses dosyaları cihazında işlenir. AI seslendirme metni ZAVIX sunucusuna gönderilir. Genel kullanıma henüz açılmadı.</p>
 <section class="panel"><h2>Fotoğraflardan video oluştur</h2><label for="photos">1–5 fotoğraf seç</label><input id="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple><div class="grid"><div><label for="ratio">Video boyutu</label><select id="ratio"><option value="portrait">9:16 · Reels / TikTok</option><option value="landscape">16:9 · Yatay</option><option value="square">1:1 · Kare</option></select></div><div><label for="duration">Fotoğraf başına</label><select id="duration"><option value="2">2 saniye</option><option value="3" selected>3 saniye</option><option value="5">5 saniye</option></select></div></div><label for="quality">Video kalitesi</label><select id="quality"><option value="1080" selected>1080p · Full HD</option><option value="720">720p · HD (daha hafif)</option></select><label for="caption">Video yazısı (isteğe bağlı)</label><input id="caption" maxlength="65" placeholder="Kısa bir başlık yaz"><label for="music">Müzik veya ses kaydı (isteğe bağlı)</label><input id="music" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.webm"><label for="volume">Ses seviyesi: <span id="volumevalue">80%</span></label><input id="volume" type="range" min="0" max="100" value="80"><label style="display:flex;align-items:center;gap:8px"><input id="repeat" type="checkbox" style="width:auto" checked> Ses kısa kalırsa tekrarla</label><p class="muted">HD / Full HD · MP4 veya WebM · İsteğe bağlı ses, en fazla 12 MB ve 3 dakika. Kullanım hakkın olan müzikleri seç.</p><button id="create">Video oluştur</button><button id="cancel" class="secondary" disabled>İptal</button><p id="status" class="status" role="status" aria-live="polite">Fotoğraflarını seçerek başla.</p><progress id="progress" max="1" value="0" hidden></progress><canvas id="canvas" hidden></canvas><video id="result" controls playsinline hidden></video><a id="save" class="download" hidden>Videoyu kaydet</a></section>
 <section class="panel"><h2>AI seslendirme · Piper</h2><p class="muted">Türkçe kadın sesi (Antalia) · Yapay ses · Yönetici testi</p><label for="aitext">Seslendirilecek metin (en fazla 250 karakter)</label><textarea id="aitext" rows="3" maxlength="250" placeholder="Merhaba, ZAVIX Studio’ya hoş geldin."></textarea><label for="airate">Okuma hızı</label><select id="airate"><option value="0.85">Yavaş</option><option value="1" selected>Normal</option><option value="1.15">Hızlı</option></select><button id="aigen">Ses oluştur</button><p id="aistatus" class="muted" role="status">Metin sunucuda işlenir. Ses yapaydır; gerçek kişileri taklit etmek için kullanma.</p><audio id="aiaudio" controls hidden style="width:100%"></audio><a id="aisave" class="download" hidden>MP3 indir</a><button id="aiuse" class="secondary" hidden>Videoda kullan</button><p class="muted">Ses modeli: Antalia (Patientdesk.ai) / Özgür Güler, <a href="https://huggingface.co/ozgurguler/piper-tr-antalia-medium" target="_blank" rel="noopener noreferrer">model ve atıflar</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Motor: <a href="https://github.com/OHF-Voice/piper1-gpl" target="_blank" rel="noopener noreferrer">Piper (GPL-3.0)</a>. Hız ayarı ve MP3 dönüşümü ZAVIX tarafından uygulanır. Yanıltıcı olabilecek videolarda sesin yapay olduğunu belirt.</p></section><section class="panel"><h2>Seslendirme ön izlemesi</h2><label for="speech">Seslendirilecek metin</label><textarea id="speech" rows="3" maxlength="500" placeholder="Metnini yaz..."></textarea><label for="voice">Cihazdaki sesler</label><select id="voice"><option value="">Varsayılan Türkçe ses</option></select><label for="rate">Okuma hızı</label><select id="rate"><option value="0.85">Yavaş</option><option value="1" selected>Normal</option><option value="1.15">Hızlı</option></select><button id="speak">Dinle</button><button id="stopvoice" class="secondary">Durdur</button><p id="speechstatus" class="muted" role="status">Tarayıcının ses motorunu kullanır. Bu cihaz ön izlemesi kaydedilemez. MP3 için AI seslendirme bölümünü kullan. Bazı cihaz sesleri çevrim içi çalışabilir.</p></section>
-<section class="panel"><h2>Video düzenleyici</h2><p class="muted">Videoları kes, birleştir ve kadrajla. Dosyalar cihazında kalır.</p><a class="download" href="/admin/studio/edit">Video düzenleyiciyi aç →</a></section><section class="panel"><h2>Sonraki geliştirmeler</h2><div class="grid"><div class="future"><b>Üyelik ve günlük kota</b>5 ücretsiz video / gün</div><div class="future"><b>ZAVIX PRO</b>Ücretli ek üretim</div><div class="future"><b>Ses ve müzik</b>Gelişmiş ses miksajı</div><div class="future"><b>Altyazı ve dublaj</b>Konuşmayı metne dönüştürme</div><div class="future"><b>AI video</b>Metinden ve görselden üretim</div></div><p class="muted">Bu özellikler henüz etkin değil. Ödeme alınmıyor.</p></section><a href="/">← Video indiriciye dön</a></main>'''
+<section class="panel"><h2>Video düzenleyici</h2><p class="muted">Videoları kes, birleştir ve kadrajla. Dosyalar cihazında kalır.</p><a class="download" href="/admin/studio/edit">Video düzenleyiciyi aç →</a></section><section class="panel"><h2>Sonraki geliştirmeler</h2><div class="grid"><div class="future"><b>Üyelik ve haftalık kota</b>5 ücretsiz video / hafta</div><div class="future"><b>ZAVIX PRO</b>Ücretli ek üretim</div><div class="future"><b>Ses ve müzik</b>Gelişmiş ses miksajı</div><div class="future"><b>Altyazı ve dublaj</b>Konuşmayı metne dönüştürme</div><div class="future"><b>AI video</b>Metinden ve görselden üretim</div></div><p class="muted">Bu özellikler henüz etkin değil. Ödeme alınmıyor.</p></section><a href="/">← Video indiriciye dön</a></main>'''
 
 JS = r'''(()=>{
 const $=id=>document.getElementById(id), canvas=$('canvas'), ctx=canvas.getContext('2d');
@@ -504,17 +504,21 @@ def _acct_csrf_valid(value):
     return isinstance(value, str) and re.fullmatch(r'[A-Za-z0-9_-]{43}', value) is not None
 
 _ACCT_LIMIT = 5
-_ACCT_LUA = """local n=tonumber(redis.call('GET',KEYS[1]) or '0'); if n>=5 then return -1 end; n=redis.call('INCR',KEYS[1]); redis.call('EXPIRE',KEYS[1],172800); return n"""
+_ACCT_LUA = """local n=tonumber(redis.call('GET',KEYS[1]) or '0'); if n>=5 then return -1 end; n=redis.call('INCR',KEYS[1]); redis.call('EXPIRE',KEYS[1],777600); return n"""
 
 
 def _acct_password(password, salt):
     return _acct_hash.pbkdf2_hmac('sha256', password.encode('utf-8'), bytes.fromhex(salt), 600000).hex()
 
 
-def _acct_day_key(user, now=None):
-    # Turkey uses UTC+3 year-round. The date is chosen on the server.
-    day = (now or _acct_dt.now(_acct_tz.utc)).astimezone(_acct_tz(_acct_delta(hours=3))).date().isoformat()
-    return _ACCT_PREFIX+'quota:'+user+':'+day
+def _studio_week(now=None):
+    # Calendar week starts Monday 00:00 in Turkey (UTC+3 year-round).
+    day = (now or _acct_dt.now(_acct_tz.utc)).astimezone(_acct_tz(_acct_delta(hours=3))).date()
+    return day - _acct_delta(days=day.weekday())
+
+
+def _acct_week_key(user, now=None):
+    return _ACCT_PREFIX+'quota-week:'+user+':'+_studio_week(now).isoformat()
 
 
 def _acct_session_key(token):
@@ -536,11 +540,11 @@ def _acct_render(user=None, used=0, msg='', status=200):
     if not _acct_csrf_valid(csrf):
         csrf=secrets.token_urlsafe(32)
     if user:
-        panel=f'''<h2>Test hesabı: {esc(user)}</h2><p>Kalan günlük deneme hakkı: <strong>{max(0,5-used)} / 5</strong></p><progress max="5" value="{min(5,used)}"></progress><p>Gece 00.00 (Türkiye saati) yenilenir.</p><form method="post"><button name="action" value="consume">Bir video hakkını test et</button><button class="secondary" name="action" value="logout">Çıkış yap</button></form>'''
+        panel=f'''<h2>Test hesabı: {esc(user)}</h2><p>Kalan haftalık deneme hakkı: <strong>{max(0,5-used)} / 5</strong></p><progress max="5" value="{min(5,used)}"></progress><p>Her pazartesi 00.00 (Türkiye saati) yenilenir. Kullanılmayan haklar devretmez.</p><form method="post"><button name="action" value="consume">Bir video hakkını test et</button><button class="secondary" name="action" value="logout">Çıkış yap</button></form>'''
     else:
         panel='''<h2>Test hesabı oluştur veya giriş yap</h2><form method="post"><label for="username">Kullanıcı adı (3–24, a-z / 0-9 / _)</label><input id="username" name="username" minlength="3" maxlength="24" autocomplete="username" required><label for="password">Test şifresi (12–128 karakter)</label><input id="password" name="password" type="password" minlength="12" maxlength="128" autocomplete="off" required><button name="action" value="register">Test hesabı oluştur</button><button class="secondary" name="action" value="login">Giriş yap</button></form>'''
     panel=panel.replace('<form method="post">', '<form method="post"><input type="hidden" name="csrf" value="'+csrf+'">')
-    body='<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZAVIX V19.1 Üyelik testi</title><style>'+CSS+'</style></head><body><main><a href="/admin/studio">← Studio</a><h1>V20.1 · Üyelik ve kota</h1><p class="muted">Yalnızca yöneticiye açık test. Gerçek e-posta veya kullandığın şifreyi girme. Test hesabı 7 gün sonra silinir. Kota düğmesi gerçek video üretmez veya ücret almaz. Gerçek video araçlarının kotası ayrıdır; aşağıdaki düğme yalnızca simülasyonu test eder.</p><section class="panel">'+panel+'<p role="status">'+esc(msg)+'</p></section></main></body></html>'
+    body='<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZAVIX V20.2 Üyelik testi</title><style>'+CSS+'</style></head><body><main><a href="/admin/studio">← Studio</a><h1>V20.2 · Üyelik ve kota</h1><p class="muted">Yalnızca yöneticiye açık test. Gerçek e-posta veya kullandığın şifreyi girme. Test hesabı 7 gün sonra silinir. Kota düğmesi gerçek video üretmez veya ücret almaz. Gerçek video araçlarının kotası ayrıdır; aşağıdaki düğme yalnızca simülasyonu test eder.</p><section class="panel">'+panel+'<p role="status">'+esc(msg)+'</p></section></main></body></html>'
     r=private_response(body,status)
     r.headers['Content-Security-Policy']="default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
     r.headers['Referrer-Policy']='same-origin'
@@ -577,7 +581,7 @@ def studio_account_test():
                 r.headers['Cache-Control']='no-store, private'
                 return r
             if action in ('register','login'):
-                if user: return _acct_render(user,int(_acct_redis('GET',_acct_day_key(user)) or 0),'Önce çıkış yap.',409)
+                if user: return _acct_render(user,int(_acct_redis('GET',_acct_week_key(user)) or 0),'Önce çıkış yap.',409)
                 name=request.form.get('username','').strip().lower()
                 password=request.form.get('password','')
                 if not re.fullmatch(r'[a-z0-9_]{3,24}',name) or not 12<=len(password)<=128:
@@ -603,11 +607,11 @@ def studio_account_test():
                 return r
             if action=='consume':
                 if not user: return _acct_render(msg='Önce test hesabına giriş yap.',status=403)
-                n=int(_acct_redis('EVAL',_ACCT_LUA,1,_acct_day_key(user)))
-                if n<0: return _acct_render(user,5,'Günlük 5 hak doldu. PRO / ek kredi daha sonra eklenecek. Ücret alınmadı.',429)
+                n=int(_acct_redis('EVAL',_ACCT_LUA,1,_acct_week_key(user)))
+                if n<0: return _acct_render(user,5,'Haftalık 5 hak doldu. PRO / ek kredi daha sonra eklenecek. Ücret alınmadı.',429)
                 return _acct_render(user,n,'Deneme hakkı kullanıldı. Gerçek video üretilmedi.')
             return _acct_render(msg='Geçersiz işlem.',status=400)
-        return _acct_render(user,int(_acct_redis('GET',_acct_day_key(user)) or 0) if user else 0)
+        return _acct_render(user,int(_acct_redis('GET',_acct_week_key(user)) or 0) if user else 0)
     except Exception:
         app.logger.warning('Studio account test: storage or processing unavailable')
         return _acct_render(msg='Üyelik test hizmeti şu an kullanılamıyor. Tekrar dene.',status=503)
@@ -637,12 +641,12 @@ elseif action=='commit' then
 elseif action=='release' then
   if state and state~='done' then redis.call('HDEL',KEYS[1],ticket); pending=pending-1 end
 end
-redis.call('EXPIRE',KEYS[1],172800)
+redis.call('EXPIRE',KEYS[1],777600)
 return {1,done,pending}
 '''
 
-def _export_day():
-    return _acct_dt.now(_acct_tz.utc).astimezone(_acct_tz(_acct_delta(hours=3))).date()
+def _export_week():
+    return _studio_week()
 
 def _export_response(data,status=200):
     r=app.json.response(data); r.status_code=status
@@ -657,7 +661,7 @@ def studio_export_quota():
     try:
         user=_acct_user(request.cookies.get(_ACCT_COOKIE,''))
         if not user: return _export_response({'error':'Önce üyelik test ekranından giriş yap.'},403)
-        day=_export_day(); action='status'; ticket=''; csrf=request.cookies.get(_ACCT_CSRF_COOKIE,'')
+        current_week=_export_week(); day=current_week; action='status'; ticket=''; csrf=request.cookies.get(_ACCT_CSRF_COOKIE,'')
         if request.method=='POST':
             if (request.headers.get('Origin') not in (None,'null','https://zavix.onrender.com') or request.headers.get('Sec-Fetch-Site') in ('cross-site','same-site') or request.headers.get('X-Zavix-Studio')!='1' or not _acct_csrf_valid(csrf) or not _acct_hmac.compare_digest(csrf,request.headers.get('X-Zavix-CSRF',''))):
                 return _export_response({'error':'Güvenlik doğrulaması başarısız. Sayfayı yenile.'},403)
@@ -670,15 +674,19 @@ def studio_export_quota():
                 full=data.get('ticket','')
                 if not isinstance(full,str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}:[A-Za-z0-9_-]{32}',full): return _export_response({'error':'Geçersiz video işlemi.'},400)
                 datepart,ticket=full.split(':',1)
-                if datepart not in (day.isoformat(),(day-_acct_delta(days=1)).isoformat()): return _export_response({'error':'Video işleminin süresi doldu.'},409)
+                if datepart not in (day.isoformat(),(day-_acct_delta(days=7)).isoformat()): return _export_response({'error':'Video işleminin süresi doldu.'},409)
                 day=_acct_dt.fromisoformat(datepart).date()
             else: return _export_response({'error':'Geçersiz işlem.'},400)
-        key=_ACCT_PREFIX+'exports:'+user+':'+day.isoformat()
+        key=_ACCT_PREFIX+'exports-week:'+user+':'+day.isoformat()
         code,done,pending=map(int,_acct_redis('EVAL',_EXPORT_LUA,1,key,action,ticket,int(time.time())))
         result={'remaining':max(0,5-done),'available':max(0,5-done-pending),'used':done}
-        if code==-1: return _export_response({**result,'error':'Günlük hak doldu veya diğer işlemlerde ayrıldı. PRO henüz açık değil.'},429)
+        if code==-1: return _export_response({**result,'error':'Haftalık hak doldu veya diğer işlemlerde ayrıldı. PRO henüz açık değil.'},429)
         if code==-2: return _export_response({**result,'error':'Video işleminin süresi doldu. Yeniden dene.'},409)
         if action=='reserve': result['ticket']=day.isoformat()+':'+ticket
+        if day!=current_week:
+            current_key=_ACCT_PREFIX+'exports-week:'+user+':'+current_week.isoformat()
+            _,current_done,current_pending=map(int,_acct_redis('EVAL',_EXPORT_LUA,1,current_key,'status','',int(time.time())))
+            result.update(remaining=max(0,5-current_done),available=max(0,5-current_done-current_pending),used=current_done)
         if request.method=='GET':
             if not _acct_csrf_valid(csrf): csrf=secrets.token_urlsafe(32)
             result['csrf']=csrf
@@ -690,10 +698,10 @@ def studio_export_quota():
         app.logger.warning('Studio export quota unavailable')
         return _export_response({'error':'Kota bağlantısı başarısız. Tekrar dene.'},503)
 
-_EXPORT_PANEL='''<section class="panel"><h2>V20.1 · Video kullanım hakkı</h2><p id="exportQuotaStatus" role="status">Kota kontrol ediliyor…</p><a href="/admin/studio/account-test">Test hesabına giriş / hesap yönetimi</a><p class="muted">Gerçek çıktı kotası, deneme düğmesinden ayrıdır. Başarılı tarayıcı çıktıları sayılır. Ücret alınmaz.</p></section>'''
+_EXPORT_PANEL='''<section class="panel"><h2>V20.2 · Video kullanım hakkı</h2><p id="exportQuotaStatus" role="status">Kota kontrol ediliyor…</p><a href="/admin/studio/account-test">Test hesabına giriş / hesap yönetimi</a><p class="muted">Her pazartesi 00.00 (Türkiye saati) 5 hak yenilenir; kullanılmayan haklar devretmez. Gerçek çıktı kotası, deneme düğmesinden ayrıdır. Başarılı tarayıcı çıktıları sayılır. Ücret alınmaz.</p></section>'''
 _EXPORT_JS=r'''
 let exportCSRF=null, exportStatePending=null;
-function exportShow(data){const el=$('exportQuotaStatus');if(el)el.textContent=data.error||('Kalan günlük video hakkı: '+data.remaining+' / 5'+(data.available<data.remaining?' · Ayrılmış hak: '+(data.remaining-data.available):''));}
+function exportShow(data){const el=$('exportQuotaStatus');if(el)el.textContent=data.error||('Kalan haftalık video hakkı: '+data.remaining+' / 5'+(data.available<data.remaining?' · Ayrılmış hak: '+(data.remaining-data.available):''));}
 async function exportRequest(options){let r;try{r=await fetch('/admin/studio/export-quota',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(40000),...options});}catch(e){throw Error('Kota bağlantısı zamanında yanıt vermedi. Sayfayı yenileyip yeniden dene.');}if(r.status===401)throw Error('Yönetici oturumu gerekli. Yönetim panelinden tekrar giriş yap.');if(!r.headers.get('content-type')?.includes('application/json'))throw Error('Sunucudan beklenmeyen yanıt geldi. Yönetim panelini kontrol et.');return r;}
 async function exportState(){if(exportStatePending)return exportStatePending;exportStatePending=(async()=>{const r=await exportRequest({});const data=await r.json();exportShow(data);if(!r.ok)throw Error(data.error||'Kota kontrol edilemedi.');exportCSRF=data.csrf;return data;})();try{return await exportStatePending;}finally{exportStatePending=null;}}
 async function exportAction(action,ticket){if(!exportCSRF)await exportState();const r=await exportRequest({method:'POST',headers:{'Content-Type':'application/json','X-Zavix-Studio':'1','X-Zavix-CSRF':exportCSRF},body:JSON.stringify({action,ticket}),keepalive:action==='release'});const data=await r.json();exportShow(data);if(!r.ok)throw Error(data.error||'Kota işlemi başarısız.');return data;}
@@ -722,7 +730,7 @@ def _v20_js(js,photo=False):
         js=_replace_once(js,"finally{if(rec&&rec.state!=='inactive')", "finally{if(!committed)exportRelease(ticket);if(rec&&rec.state!=='inactive')")
     return js
 
-BODY=_v20_body(BODY.replace('V19.1 ALFA','V20.1 ALFA').replace('Gerçek video üretimi henüz kotaya bağlı değil.','Deneme hesabı ve ayrı gerçek video kotası.'))
+BODY=_v20_body(BODY.replace('V19.1 ALFA','V20.2 ALFA').replace('Gerçek video üretimi henüz kotaya bağlı değil.','Deneme hesabı ve ayrı gerçek video kotası.'))
 JS=_v20_js(JS,True)
 EDIT_BODY,EDIT_JS=_v20_body(EDIT_BODY),_v20_js(EDIT_JS)
 CAP_BODY,CAP_JS=_v20_body(CAP_BODY),_v20_js(CAP_JS)
