@@ -77,7 +77,7 @@ def video_preview():
                '--retries', '0', '--extractor-retries', '0', '--no-warnings', '--', url]
         try:
             with tempfile.TemporaryFile() as output:
-                result = subprocess.run(cmd, stdout=output, stderr=subprocess.DEVNULL, timeout=30, check=False)
+                result = subprocess.run(cmd, stdout=output, stderr=None, timeout=30, check=False)
                 if result.returncode or output.tell() > 4 * 1024 * 1024:
                     return error('unavailable', 422)
                 output.seek(0)
