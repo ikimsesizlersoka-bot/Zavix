@@ -1700,3 +1700,199 @@ def _v26_admin():
 app.view_functions['admin']=_v26_admin
 for _name in ('BODY','EDIT_BODY','CAP_BODY','DUB_BODY'):
     globals()[_name]=globals()[_name].replace('V25 · Video kullanım hakkı','V26 · Video kullanım hakkı',1).replace('V25 ALFA','V26 ALFA',1).replace('<p><a href="'+_V25_PATH+'">','<p><a href="'+_V26_PATH+'">V26 · Kullanıcı ve satış yönetimi →</a></p><p><a href="'+_V25_PATH+'">',1)
+
+# V27: public free beta, isolated accounts and quotas; no public admin/AI/payment routes.
+_BETA='/studio-beta'
+_BPRE='zavix:studio:beta27:'
+_BSESSION='__Secure-zavix_beta_session'
+_BCSRF='__Host-zavix_beta_csrf'
+_BMAX=50
+_BWEEK=5
+_BREGISTER="""if redis.call('EXISTS',KEYS[1])==1 then return -1 end; if tonumber(redis.call('GET',KEYS[2]) or '0')>=tonumber(ARGV[2]) then return -2 end; redis.call('SET',KEYS[1],ARGV[1]); redis.call('INCR',KEYS[2]); return 1"""
+_BRESET="""if redis.call('GET',KEYS[1])~=ARGV[1] then return 0 end; redis.call('SET',KEYS[1],ARGV[2]); return 1"""
+_BRATE="""local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],ARGV[1]) end; return n"""
+_BQUOTA="""
+if redis.call('GET',KEYS[2])~=ARGV[4] then return {-3,0,0} end
+local action,ticket,now=ARGV[1],ARGV[2],tonumber(ARGV[3]); local done,pending=0,0
+local entries=redis.call('HGETALL',KEYS[1]);
+for i=1,#entries,2 do
+  if entries[i+1]=='done' then done=done+1
+  elseif tonumber(entries[i+1])<=now then redis.call('HDEL',KEYS[1],entries[i])
+  else pending=pending+1 end
+end
+local state=redis.call('HGET',KEYS[1],ticket)
+if action=='reserve' then
+  if done+pending>=5 then return {-1,done,pending} end
+  if state then return {-2,done,pending} end
+  redis.call('HSET',KEYS[1],ticket,now+300); pending=pending+1
+elseif action=='commit' then
+  if state=='done' then return {1,done,pending} end
+  if not state or done>=5 then return {-2,done,pending} end
+  redis.call('HSET',KEYS[1],ticket,'done'); done=done+1; pending=pending-1
+elseif action=='release' then
+  if state and state~='done' then redis.call('HDEL',KEYS[1],ticket); pending=pending-1 end
+end
+redis.call('EXPIRE',KEYS[1],1209600); return {1,done,pending}
+"""
+
+def _beta_enabled(): return os.getenv('ZAVIX_BETA_ENABLED','1')=='1'
+def _beta_userkey(name): return _BPRE+'user:'+name
+def _beta_sessionkey(token): return _BPRE+'session:'+_acct_hash.sha256(token.encode('ascii')).hexdigest()
+def _beta_csrf():
+    c=request.cookies.get(_BCSRF,'')
+    return c if _acct_csrf_valid(c) else secrets.token_urlsafe(32)
+def _beta_origin():
+    return request.headers.get('Origin') in (None,'null','https://zavix.onrender.com') and request.headers.get('Sec-Fetch-Site') not in ('cross-site','same-site')
+def _beta_csrf_ok(value):
+    c=request.cookies.get(_BCSRF,'')
+    return _beta_origin() and _acct_csrf_valid(c) and _acct_csrf_valid(value) and _acct_hmac.compare_digest(c,value)
+def _beta_set_csrf(r,c):
+    r.set_cookie(_BCSRF,c,max_age=3600,path='/',secure=True,httponly=True,samesite='Strict'); return r
+
+def _beta_current():
+    token=request.cookies.get(_BSESSION,'')
+    if not _acct_csrf_valid(token): return None
+    session=_acct_redis('GET',_beta_sessionkey(token))
+    if not session: return None
+    name,version=session.split(':',1)
+    if not re.fullmatch(r'[a-z0-9_]{3,24}',name): return None
+    raw=_acct_redis('GET',_beta_userkey(name))
+    if not raw: return None
+    data=json.loads(raw)
+    if data.get('version')!=version: return None
+    return name,raw,data
+
+def _beta_record(password,recovery):
+    salt=secrets.token_hex(16)
+    return json.dumps({'salt':salt,'hash':_acct_password(password,salt),'recovery':_acct_hash.sha256(recovery.encode('ascii')).hexdigest(),'version':secrets.token_hex(16)},separators=(',',':'))
+
+def _beta_page(panel,status=200,script=None,csrf=None):
+    nonce=secrets.token_urlsafe(24)
+    html='<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZAVIX Studio BETA</title><style>'+CSS+'</style></head><body>'+panel
+    if script: html+='<script nonce="'+nonce+'">'+script+'</script>'
+    r=private_response(html+'</body></html>',status)
+    r.headers['Content-Security-Policy']="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-"+nonce+"'; img-src blob:; media-src blob:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+    r.headers['Referrer-Policy']='same-origin'
+    if csrf: _beta_set_csrf(r,csrf)
+    return r
+
+def _beta_account_page(msg='',status=200,recovery=None):
+    csrf=_beta_csrf(); h='<input type="hidden" name="csrf" value="'+csrf+'">'
+    esc=_acct_escape
+    top='<main><a href="/">← Video indirici</a><h1>ZAVIX Studio · BETA</h1><p class="muted">Ücretsiz sınırlı deneme · Haftalık 5 video. E-posta veya gerçek ad gerekmez. Ödeme alınmaz.</p>'
+    if recovery:
+        return _beta_page(top+'<section class="panel"><h2>Hesabın oluşturuldu</h2><p>Şifreni unutursan bu kurtarma kodu gerekir. Güvenli bir yere kaydet; tekrar gösterilmeyecek.</p><p style="overflow-wrap:anywhere"><strong>'+esc(recovery)+'</strong></p><a class="download" href="'+_BETA+'/create">Studio’ya geç</a></section></main>',csrf=csrf)
+    panel=top+'<section class="panel"><p role="status">'+esc(msg)+'</p><h2>Giriş yap veya hesap oluştur</h2><form method="post">'+h+'<label>Kullanıcı adı (3–24, a-z / 0-9 / _)</label><input name="username" autocomplete="username" maxlength="24" required><label>Şifre (12–128 karakter)</label><input type="password" name="password" minlength="12" maxlength="128" autocomplete="current-password" required><button name="action" value="login">Giriş yap</button><button class="secondary" name="action" value="register">Ücretsiz hesap oluştur</button></form></section><section class="panel"><h2>Şifremi unuttum</h2><form method="post">'+h+'<label>Kullanıcı adı</label><input name="username" maxlength="24" autocomplete="username" required><label>Kurtarma kodu</label><input name="recovery" maxlength="43" autocomplete="off" required><label>Yeni şifre (12–128 karakter)</label><input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required><button name="action" value="reset">Şifreyi yenile</button></form><p class="muted">Kurtarma kodu yoksa bu BETA sürümünde otomatik sıfırlama mümkün değil.</p></section><p class="muted">Kullanıcı adı, şifre özeti ve kullanım sayacı saklanır. BETA hesapları test hesaplarından ayrıdır. <a href="/privacy">Gizlilik</a> · <a href="/terms">Kullanım koşulları</a></p></main>'
+    return _beta_page(panel,status,csrf=csrf)
+
+def _beta_login_response(name,version,recovery=None):
+    token=secrets.token_urlsafe(32)
+    if _acct_redis('SET',_beta_sessionkey(token),name+':'+version,'EX',604800)!='OK': raise RuntimeError('session')
+    r=_beta_account_page(recovery=recovery) if recovery else _acct_redirect(_BETA+'/create',303)
+    r.set_cookie(_BSESSION,token,max_age=604800,path=_BETA,secure=True,httponly=True,samesite='Strict'); r.headers['Cache-Control']='no-store, private'; return r
+
+@app.route(_BETA,methods=['GET','POST'])
+def studio_beta_account():
+    if not _beta_enabled() or not _acct_persistent(): return _beta_page('<main><h1>BETA şu an kapalı.</h1><a href="/">Ana sayfa</a></main>',503)
+    try:
+        if request.method=='GET':
+            if _beta_current(): return _acct_redirect(_BETA+'/create',303)
+            return _beta_account_page()
+        if not request.content_length or request.content_length>4096 or request.mimetype!='application/x-www-form-urlencoded': return _beta_account_page('Geçersiz istek.',400)
+        if not _beta_csrf_ok(request.form.get('csrf','')): return _beta_account_page('Güvenlik doğrulaması yenilendi. Tekrar dene.',403)
+        action=request.form.get('action','')
+        if action=='logout':
+            token=request.cookies.get(_BSESSION,'')
+            if _acct_csrf_valid(token): _acct_redis('DEL',_beta_sessionkey(token))
+            r=_acct_redirect(_BETA,303);r.delete_cookie(_BSESSION,path=_BETA,secure=True,httponly=True,samesite='Strict');return r
+        if action not in ('register','login','reset'): return _beta_account_page('Geçersiz işlem.',400)
+        if _beta_current(): return _acct_redirect(_BETA+'/create',303)
+        name=request.form.get('username','').strip().lower(); password=request.form.get('password','')
+        if not re.fullmatch(r'[a-z0-9_]{3,24}',name) or not 12<=len(password)<=128: return _beta_account_page('Kullanıcı adı veya şifre geçersiz.',400)
+        if int(_acct_redis('EVAL',_BRATE,1,_BPRE+'auth-global',60))>30: return _beta_account_page('Sistem yoğun. Daha sonra tekrar dene.',429)
+        if int(_acct_redis('EVAL',_BRATE,1,_BPRE+'auth:'+name,600))>8: return _beta_account_page('Çok fazla deneme. Daha sonra tekrar dene.',429)
+        key=_beta_userkey(name)
+        if action=='register':
+            recovery=secrets.token_urlsafe(32); raw=_beta_record(password,recovery)
+            result=int(_acct_redis('EVAL',_BREGISTER,2,key,_BPRE+'count',raw,_BMAX))
+            if result!=1: return _beta_account_page('Kullanıcı adı kullanılıyor.' if result==-1 else 'BETA kayıt kapasitesi doldu.',409)
+            return _beta_login_response(name,json.loads(raw)['version'],recovery)
+        raw=_acct_redis('GET',key)
+        data=json.loads(raw) if raw else {'salt':'0'*32,'hash':'0'*64,'recovery':'0'*64}
+        if action=='login':
+            valid=_acct_hmac.compare_digest(_acct_password(password,data['salt']),data['hash'])
+            if not raw or not valid: return _beta_account_page('Kullanıcı adı veya şifre yanlış.',403)
+            return _beta_login_response(name,data['version'])
+        recovery=request.form.get('recovery','').strip()
+        if not _acct_csrf_valid(recovery) or not raw or not _acct_hmac.compare_digest(_acct_hash.sha256(recovery.encode('ascii')).hexdigest(),data['recovery']): return _beta_account_page('Kullanıcı adı veya kurtarma kodu yanlış.',403)
+        new_recovery=secrets.token_urlsafe(32); newraw=_beta_record(password,new_recovery)
+        if int(_acct_redis('EVAL',_BRESET,1,key,raw,newraw))!=1: return _beta_account_page('Hesap değişti. Tekrar dene.',409)
+        return _beta_login_response(name,json.loads(newraw)['version'],new_recovery)
+    except Exception:
+        app.logger.warning('Public beta account unavailable');return _beta_account_page('Üyelik bağlantısı şu an kullanılamıyor.',503)
+
+# Reuse only local slideshow and its filters. Never expose admin URLs, AI tools or payments.
+_BPHOTO=BODY[BODY.index('<section class="panel"><h2>Fotoğraflardan video oluştur'):BODY.index('<section class="panel"><h2>AI seslendirme')]
+_BPHOTO=re.sub(r'<option value="2160"[^>]*>.*?</option>','',_BPHOTO).replace(_4K_NOTE,'')
+_BJS=JS[:JS.index("$('aigen').onclick=")]+"window.addEventListener('pagehide',()=>{abort('İşlem iptal edildi.');if(resultURL)URL.revokeObjectURL(resultURL);});\n})();"
+_BJS=_BJS.replace("'aiuse',",'').replace(",'aiuse'",'').replace('/admin/studio/export-quota',_BETA+'/quota').replace(_new_show,_old_show).replace('Yönetici oturumu gerekli. Yönetim panelinden tekrar giriş yap.','Önce BETA hesabına giriş yap.')
+assert '/admin/' not in _BJS and 'aigen' not in _BJS and 'exportCommit' in _BJS
+
+@app.get(_BETA+'/create')
+def studio_beta_create():
+    if not _beta_enabled() or not _acct_persistent(): return _beta_account_page('BETA kapalı.',503)
+    try:
+        current=_beta_current()
+        if not current: return _acct_redirect(_BETA,303)
+        csrf=_beta_csrf(); name=_acct_escape(current[0]); panel='<main><a href="/">← Video indirici</a><h1>ZAVIX Studio · V27 BETA</h1><p>Merhaba, '+name+'</p><section class="panel"><h2>Haftalık video hakkı</h2><p id="exportQuotaStatus" role="status">Kota kontrol ediliyor…</p><p>Her pazartesi 00.00 (Türkiye saati) yenilenir. Başarısız veya iptal edilen işlemler haktan düşmez.</p><form action="'+_BETA+'" method="post"><input type="hidden" name="csrf" value="'+csrf+'"><button class="secondary" name="action" value="logout">Çıkış yap</button></form></section><p class="muted">Fotoğraflar ve ses dosyaları cihazında işlenir. 720p/1080p. Ödeme ve sunucu tabanlı AI araçları BETA’da kapalıdır.</p>'+_BPHOTO+'<p class="muted">Tarayıcı tabanlı deneme kotasıdır; ticari kullanım için kesin sunucu denetimi henüz yoktur.</p></main>'
+        return _beta_page(panel,script=_BJS,csrf=csrf)
+    except Exception:
+        app.logger.warning('Public beta page unavailable');return _beta_account_page('BETA bağlantısı şu an kullanılamıyor.',503)
+
+@app.route(_BETA+'/quota',methods=['GET','POST'])
+def studio_beta_quota():
+    if not _beta_enabled() or not _acct_persistent(): return _export_response({'error':'BETA şu an kapalı.'},503)
+    try:
+        current=_beta_current()
+        if not current: return _export_response({'error':'Önce BETA hesabına giriş yap.'},403)
+        name,raw,_=current; week=_studio_week(); day=week; action='status'; ticket=''; csrf=_beta_csrf()
+        if request.method=='POST':
+            if request.headers.get('X-Zavix-Studio')!='1' or not _beta_csrf_ok(request.headers.get('X-Zavix-CSRF','')): return _export_response({'error':'Güvenlik doğrulaması başarısız. Sayfayı yenile.'},403)
+            if not request.is_json or not request.content_length or request.content_length>2048: return _export_response({'error':'Geçersiz istek.'},400)
+            data=request.get_json(silent=True)
+            if not isinstance(data,dict): return _export_response({'error':'Geçersiz istek.'},400)
+            action=data.get('action')
+            if action=='reserve': ticket=secrets.token_urlsafe(24)
+            elif action in ('commit','release'):
+                full=data.get('ticket','')
+                if not isinstance(full,str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}:[A-Za-z0-9_-]{32}',full): return _export_response({'error':'Geçersiz video işlemi.'},400)
+                part,ticket=full.split(':',1)
+                if part not in (week.isoformat(),(week-_acct_delta(days=7)).isoformat()): return _export_response({'error':'Video işleminin süresi doldu.'},409)
+                day=_acct_dt.fromisoformat(part).date()
+            else: return _export_response({'error':'Geçersiz işlem.'},400)
+        def run(d,a,t): return tuple(map(int,_acct_redis('EVAL',_BQUOTA,2,_BPRE+'quota:'+name+':'+d.isoformat(),_beta_userkey(name),a,t,int(time.time()),raw)))
+        code,done,pending=run(day,action,ticket)
+        if code==-3: return _export_response({'error':'Oturum değişti. Tekrar giriş yap.'},403)
+        result={'remaining':max(0,5-done),'available':max(0,5-done-pending),'used':done}
+        if code==-1:return _export_response({**result,'error':'Haftalık 5 hak doldu veya başka işlemde ayrıldı.'},429)
+        if code==-2:return _export_response({**result,'error':'Video işleminin süresi doldu.'},409)
+        if action=='reserve': result['ticket']=day.isoformat()+':'+ticket
+        if day!=week:
+            c,d,p=run(week,'status','')
+            if c==-3:return _export_response({'error':'Oturum değişti.'},403)
+            result.update(remaining=max(0,5-d),available=max(0,5-d-p),used=d)
+        if request.method=='GET':result['csrf']=csrf;return _beta_set_csrf(_export_response(result),csrf)
+        return _export_response(result)
+    except Exception:
+        app.logger.warning('Public beta quota unavailable');return _export_response({'error':'Kota bağlantısı başarısız.'},503)
+
+# Homepage only: no change to downloader/PWA or administrator pages.
+_beta_old_home=app.view_functions['home']
+def _beta_home():
+    r=make_response(_beta_old_home())
+    if _beta_enabled() and r.status_code==200 and r.mimetype=='text/html':
+        html=r.get_data(as_text=True)
+        if '</main>' in html:
+            r.set_data(html.replace('</main>','<section style="margin:16px 0;padding:16px;border:1px solid #67558b;border-radius:16px"><h2>ZAVIX Studio · BETA</h2><p>Fotoğraflarından video oluştur. Haftalık 5 ücretsiz hak.</p><a href="/studio-beta" style="display:inline-block;padding:12px;border-radius:10px;background:#b69af9;color:#1b1034;font-weight:bold;text-decoration:none">Studio BETA’yı aç →</a></section></main>',1))
+    return r
+app.view_functions['home']=_beta_home
