@@ -484,3 +484,116 @@ def _quality_editor(body,js):
 EDIT_BODY,EDIT_JS=_quality_editor(EDIT_BODY,EDIT_JS)
 CAP_BODY,CAP_JS=_quality_editor(CAP_BODY,CAP_JS)
 DUB_BODY,DUB_JS=_quality_editor(DUB_BODY,DUB_JS)
+
+# V19: isolated administrator-only membership/quota test. Existing production
+# tools remain unchanged; simulated credits are not linked to exports or billing.
+import hashlib as _acct_hash
+import re
+import hmac as _acct_hmac
+from datetime import datetime as _acct_dt, timezone as _acct_tz, timedelta as _acct_delta
+from html import escape as _acct_escape
+from flask import redirect as _acct_redirect
+from stats import redis as _acct_redis, persistent as _acct_persistent
+
+_ACCT_PATH = '/admin/studio/account-test'
+_ACCT_PREFIX = 'zavix:studio:alpha19:'
+_ACCT_COOKIE = 'zavix_studio_test_session'
+_ACCT_LIMIT = 5
+_ACCT_LUA = """local n=tonumber(redis.call('GET',KEYS[1]) or '0'); if n>=5 then return -1 end; n=redis.call('INCR',KEYS[1]); redis.call('EXPIRE',KEYS[1],172800); return n"""
+
+
+def _acct_password(password, salt):
+    return _acct_hash.pbkdf2_hmac('sha256', password.encode('utf-8'), bytes.fromhex(salt), 600000).hex()
+
+
+def _acct_day_key(user, now=None):
+    # Turkey uses UTC+3 year-round. The date is chosen on the server.
+    day = (now or _acct_dt.now(_acct_tz.utc)).astimezone(_acct_tz(_acct_delta(hours=3))).date().isoformat()
+    return _ACCT_PREFIX+'quota:'+user+':'+day
+
+
+def _acct_session_key(token):
+    return _ACCT_PREFIX+'session:'+_acct_hash.sha256(token.encode('ascii')).hexdigest()
+
+
+def _acct_user(token):
+    if not token or not re.fullmatch(r'[A-Za-z0-9_-]{43}', token):
+        return None
+    user = _acct_redis('GET', _acct_session_key(token))
+    if not isinstance(user,str) or not re.fullmatch(r'[a-z0-9_]{3,24}',user):
+        return None
+    return user if _acct_redis('EXISTS',_ACCT_PREFIX+'user:'+user) else None
+
+
+def _acct_render(user=None, used=0, msg='', status=200):
+    esc=_acct_escape
+    if user:
+        panel=f'''<h2>Test hesabı: {esc(user)}</h2><p>Kalan günlük deneme hakkı: <strong>{max(0,5-used)} / 5</strong></p><progress max="5" value="{min(5,used)}"></progress><p>Gece 00.00 (Türkiye saati) yenilenir.</p><form method="post"><button name="action" value="consume">Bir video hakkını test et</button><button class="secondary" name="action" value="logout">Çıkış yap</button></form>'''
+    else:
+        panel='''<h2>Test hesabı oluştur veya giriş yap</h2><form method="post"><label for="username">Kullanıcı adı (3–24, a-z / 0-9 / _)</label><input id="username" name="username" minlength="3" maxlength="24" autocomplete="username" required><label for="password">Test şifresi (12–128 karakter)</label><input id="password" name="password" type="password" minlength="12" maxlength="128" autocomplete="off" required><button name="action" value="register">Test hesabı oluştur</button><button class="secondary" name="action" value="login">Giriş yap</button></form>'''
+    body='<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZAVIX V19 Üyelik testi</title><style>'+CSS+'</style></head><body><main><a href="/admin/studio">← Studio</a><h1>V19 · Üyelik ve kota</h1><p class="muted">Yalnızca yöneticiye açık test. Gerçek e-posta veya kullandığın şifreyi girme. Test hesabı 7 gün sonra silinir. Kota düğmesi gerçek video üretmez veya ücret almaz. Mevcut video araçlarının kotası henüz bağlanmadı.</p><section class="panel">'+panel+'<p role="status">'+esc(msg)+'</p></section></main></body></html>'
+    r=private_response(body,status)
+    r.headers['Content-Security-Policy']="default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+    return r
+
+
+@app.route(_ACCT_PATH, methods=['GET','POST'])
+def studio_account_test():
+    denied=authorize()
+    if denied is not None:
+        return denied
+    if request.method=='POST':
+        if request.headers.get('Origin')!='https://zavix.onrender.com' or request.headers.get('Sec-Fetch-Site')=='cross-site':
+            return _acct_render(msg='İstek kaynağı doğrulanamadı.',status=403)
+        if not request.content_length or request.content_length>4096 or request.mimetype!='application/x-www-form-urlencoded':
+            return _acct_render(msg='Geçersiz istek.',status=400)
+    if not _acct_persistent():
+        return _acct_render(msg='Kalıcı Redis bağlantısı gerekli.',status=503)
+    try:
+        token=request.cookies.get(_ACCT_COOKIE,'')
+        user=_acct_user(token)
+        if request.method=='POST':
+            action=request.form.get('action','')
+            if action=='logout':
+                if user: _acct_redis('DEL',_acct_session_key(token))
+                r=_acct_redirect(_ACCT_PATH,303)
+                r.delete_cookie(_ACCT_COOKIE,path=_ACCT_PATH,secure=True,httponly=True,samesite='Strict')
+                r.headers['Cache-Control']='no-store, private'
+                return r
+            if action in ('register','login'):
+                if user: return _acct_render(user,int(_acct_redis('GET',_acct_day_key(user)) or 0),'Önce çıkış yap.',409)
+                name=request.form.get('username','').strip().lower()
+                password=request.form.get('password','')
+                if not re.fullmatch(r'[a-z0-9_]{3,24}',name) or not 12<=len(password)<=128:
+                    return _acct_render(msg='Kullanıcı adı veya test şifresi geçersiz.',status=400)
+                key=_ACCT_PREFIX+'user:'+name
+                if action=='register':
+                    salt=secrets.token_hex(16)
+                    record=json.dumps({'salt':salt,'hash':_acct_password(password,salt)})
+                    if _acct_redis('SET',key,record,'NX','EX',604800)!='OK':
+                        return _acct_render(msg='Bu test kullanıcı adı kullanılıyor.',status=409)
+                else:
+                    raw=_acct_redis('GET',key)
+                    record=json.loads(raw) if raw else {'salt':'0'*32,'hash':'0'*64}
+                    valid=_acct_hmac.compare_digest(_acct_password(password,record['salt']),record['hash'])
+                    if not raw or not valid:
+                        return _acct_render(msg='Kullanıcı adı veya şifre yanlış.',status=401)
+                newtoken=secrets.token_urlsafe(32)
+                if _acct_redis('SET',_acct_session_key(newtoken),name,'EX',3600)!='OK':
+                    raise RuntimeError('session creation failed')
+                r=_acct_redirect(_ACCT_PATH,303)
+                r.set_cookie(_ACCT_COOKIE,newtoken,max_age=3600,secure=True,httponly=True,samesite='Strict',path=_ACCT_PATH)
+                r.headers['Cache-Control']='no-store, private'
+                return r
+            if action=='consume':
+                if not user: return _acct_render(msg='Önce test hesabına giriş yap.',status=403)
+                n=int(_acct_redis('EVAL',_ACCT_LUA,1,_acct_day_key(user)))
+                if n<0: return _acct_render(user,5,'Günlük 5 hak doldu. PRO / ek kredi daha sonra eklenecek. Ücret alınmadı.',429)
+                return _acct_render(user,n,'Deneme hakkı kullanıldı. Gerçek video üretilmedi.')
+            return _acct_render(msg='Geçersiz işlem.',status=400)
+        return _acct_render(user,int(_acct_redis('GET',_acct_day_key(user)) or 0) if user else 0)
+    except Exception:
+        app.logger.warning('Studio account test: storage or processing unavailable')
+        return _acct_render(msg='Üyelik test hizmeti şu an kullanılamıyor. Tekrar dene.',status=503)
+
+BODY=BODY.replace('V18 ALFA','V19 ALFA',1).replace('<section class="panel"><h2>Sonraki geliştirmeler','<section class="panel"><h2>Üyelik ve kota testi · V19</h2><p class="muted">Yöneticiye özel deneme. Gerçek video üretimi henüz kotaya bağlı değil.</p><a class="download" href="/admin/studio/account-test">Üyelik testini aç →</a></section><section class="panel"><h2>Sonraki geliştirmeler',1)
