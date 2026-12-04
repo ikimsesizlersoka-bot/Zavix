@@ -60,7 +60,7 @@ def download_one():
     if not isinstance(url, str) or len(url) > 4000:
         return jsonify(error='Geçersiz bağlantı.'), 400
     try:
-        p = urlsplit(url.strip())
+        url = re.sub(r'^https://(?:www\.|mobile\.)?(?:x\.com|twitter\.com)(/[A-Za-z0-9_]+/status/[0-9]+)(?:/video/[0-9]+)?/?(?:[?#].*)?$', r'https://x.com\1', url.strip(), flags=re.I); p = urlsplit(url.strip())
         host = (p.hostname or '').lower()
         valid = p.scheme == 'https' and not p.username and not p.password and p.port in (None,443) and host in ROUTES and re.fullmatch(ROUTES[host], p.path) is not None
     except ValueError:
