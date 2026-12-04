@@ -367,7 +367,8 @@ def studio_translate():
         result=app.json.response({'text':translated})
         result.headers['Cache-Control']='no-store, private'
         return result
-    except (OSError,ValueError,KeyError,TypeError,AttributeError):
+    except (OSError,ValueError,KeyError,TypeError,AttributeError) as exc:
+        app.logger.warning('ZAVIX translation failed: %s (text omitted)', type(exc).__name__)
         return voice_error('Çeviri servisine ulaşılamadı. Elle İngilizce metin girebilirsin.',503)
     finally: _translate_lock.release()
 
@@ -400,6 +401,35 @@ window.addEventListener('pagehide',()=>{if(dubURL)URL.revokeObjectURL(dubURL);})
 assert DUB_JS.endswith('controls();\n})();')
 DUB_JS=DUB_JS[:-len('controls();\n})();')]+_DUB_JS+'controls();\n})();'
 
+# V17.1: explicit browser translation and visible mobile file-selection feedback.
+BODY=BODY.replace('V17 ALFA','V17.1 ALFA')
+DUB_BODY=DUB_BODY.replace('V17 ALFA','V17.1 ALFA')
+DUB_BODY=_replace_once(DUB_BODY,'accept="video/mp4,video/webm"','accept="video/*,.mp4,.webm"')
+DUB_BODY=_replace_once(DUB_BODY,'<div id="cliplist"></div>','<p id="pickstatus" role="status" class="muted">Tek MP4 veya WebM seç: en fazla 30 saniye ve 30 MB.</p><div id="cliplist"></div>')
+DUB_BODY=DUB_BODY.replace('Metnin MyMemory dış çeviri servisine gönderilmesini kabul ediyorum.','Metnin telefonumdan doğrudan MyMemory dış çeviri servisine gönderilmesini kabul ediyorum.')
+DUB_JS=_replace_once(DUB_JS,"const say=t=>$('estatus').textContent=t;", "const say=t=>{$('estatus').textContent=t;};const pick=t=>{$('pickstatus').textContent=t;say(t);};")
+start=DUB_JS.index("$('clips').onchange=async()=>")
+end=DUB_JS.index('function draw(v)',start)
+handler=DUB_JS[start:end]
+handler=handler.replace('say(', 'pick(').replace("(!f.type&&/\\.(mp4|webm)$/i.test(f.name))", "(/\\.(mp4|webm)$/i.test(f.name))")
+handler=handler.replace("event(v,'loadedmetadata',10000)","event(v,'loadedmetadata',25000)")
+handler=handler.replace("v.playsInline=true;v.preload='metadata';", "v.playsInline=true;v.muted=true;v.preload='metadata';")
+handler=handler.replace("pick('Kesilecek saniyeleri ve çıktı ayarlarını seç.');", "pick('Video seçildi: '+clips[0].name+' · '+clips[0].v.duration.toFixed(1)+' sn. Şimdi altyazı oluşturabilirsin.');")
+handler=handler.replace("if(!files.length)return pick('Önce video seç.');", "if(!files.length){controls();return pick('Video seçilmedi.');}")
+DUB_JS=DUB_JS[:start]+handler+DUB_JS[end:]
+_DUB_TRANSLATE_BROWSER=r"""async function translateInBrowser(text){
+ const url=new URL('https://api.mymemory.translated.net/get');url.searchParams.set('q',text);url.searchParams.set('langpair','tr|en');
+ let r;try{r=await fetch(url.toString(),{method:'GET',credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(20000)});}catch{throw Error('Chrome çeviri bağlantısı başarısız. İnternet bağlantısını kontrol et veya elle İngilizce metin gir.');}
+ if(!r.ok)throw Error('Çeviri servisi HTTP '+r.status+' yanıtı verdi. Elle İngilizce metin girebilirsin.');
+ let data;try{data=await r.json();}catch{throw Error('Çeviri servisinin yanıtı okunamadı.');}
+ if(data.quotaFinished||String(data.responseStatus)!=='200')throw Error('Çeviri servisi isteği reddetti veya kota doldu. Elle İngilizce metin girebilirsin.');
+ if(typeof data.responseData?.translatedText!=='string'||!data.responseData.translatedText.trim()||data.responseData.translatedText.length>2000)throw Error('Geçerli çeviri alınamadı.');
+ return {text:data.responseData.translatedText.trim()};
+}
+"""
+DUB_JS=_replace_once(DUB_JS,"$('dubtranslate').onclick=",_DUB_TRANSLATE_BROWSER+"$('dubtranslate').onclick=")
+DUB_JS=_replace_once(DUB_JS,"const data=await (await dubRequest('/admin/studio/translate',{text,consent:true})).json();","const data=await translateInBrowser(text);")
+
 @app.get('/admin/studio/dub')
 def studio_dub_page():
     denied=authorize()
@@ -407,5 +437,5 @@ def studio_dub_page():
     nonce=secrets.token_urlsafe(24)
     html='<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZAVIX Dublaj</title><style>'+CSS+'</style></head><body>'+DUB_BODY+'<script nonce="'+nonce+'">'+DUB_JS+'</script></body></html>'
     response=private_response(html)
-    response.headers['Content-Security-Policy']="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-"+nonce+"'; img-src blob:; media-src blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+    response.headers['Content-Security-Policy']="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-"+nonce+"'; img-src blob:; media-src blob:; connect-src 'self' https://api.mymemory.translated.net; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
     return response
