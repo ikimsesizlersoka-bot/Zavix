@@ -1836,7 +1836,7 @@ def studio_beta_account():
         if not _acct_csrf_valid(recovery) or not raw or not _acct_hmac.compare_digest(_acct_hash.sha256(recovery.encode('ascii')).hexdigest(),data['recovery']): return _beta_account_page('Kullanıcı adı veya kurtarma kodu yanlış.',403)
         new_recovery=secrets.token_urlsafe(32); newraw=_beta_record(password,new_recovery)
         if data.get('google_subject'):
-            updated=json.loads(newraw); updated['google_subject']=data['google_subject']; newraw=json.dumps(updated,separators=(',',':'))
+            updated=json.loads(newraw); updated['google_subject']=data['google_subject']; updated['google_profile']=data.get('google_profile',{}); newraw=json.dumps(updated,separators=(',',':'))
         if int(_acct_redis('EVAL',_BRESET,1,key,raw,newraw))!=1: return _beta_account_page('Hesap değişti. Tekrar dene.',409)
         return _beta_login_response(name,json.loads(newraw)['version'],new_recovery)
     except Exception:
@@ -2542,7 +2542,7 @@ _B28_CSS+=_DK_CSS
 _DK_LINKS=[('Hesap',[('/studio-beta/account','♙','Hesabım'),('/studio-beta/plans','◇','Paketler ve ek kredi')]),('İndirme araçları',[('/','⌂','Anasayfa'),('/?view=video','↓','Video indir'),('/?view=mp3','♫','MP3 indir'),('/?view=history','◷','Geçmiş')]),('DKVideo Studio',[('/studio-beta/create','▧','Fotoğraftan video'),('/studio-beta/story','▤','Metinden video'),('/studio-beta/voice','♩','Seslendirme'),('/studio-beta/captions','▣','Altyazı'),('/studio-beta/edit','✂','Video düzenleme'),('/studio-beta/dub','◎','Çeviri ve dublaj'),('/studio-beta/image','✧','AI görsel oluştur')]),('Bilgi',[('/privacy','○','Gizlilik'),('/terms','○','Kullanım koşulları')])]
 def _dk_shell():
     links=''.join('<h3>'+group+'</h3>'+''.join('<a href="'+url+'">'+icon+'　'+label+'</a>' for url,icon,label in rows) for group,rows in _DK_LINKS)
-    return '<header class="dkhead"><details class="dkmenu"><summary aria-label="Menü"><span>☰</span></summary><div class="dkdrawer"><strong>DKVideo</strong>'+links+'<p class="dkinfo">V40.2 BETA</p></div></details><a class="dklogo" href="/"><b>DK</b>Video</a><a class="dkaccount" href="/studio-beta/account" aria-label="Hesabım">♙</a></header>'
+    return '<header class="dkhead"><details class="dkmenu"><summary aria-label="Menü"><span>☰</span></summary><div class="dkdrawer"><strong>DKVideo</strong>'+links+'<p class="dkinfo">V40.3 BETA</p></div></details><a class="dklogo" href="/"><b>DK</b>Video</a><a class="dkaccount" href="/studio-beta/account" aria-label="Hesabım">♙</a></header>'
 def _dk_bottom():
     return '<nav class="dkbottom" aria-label="Alt navigasyon">'+''.join('<a href="'+u+'"><b>'+i+'</b>'+t+'</a>' for u,i,t in [('/','⌂','Anasayfa'),('/?view=history','◷','Geçmiş'),('/studio-beta/create','✧','Studio'),('/studio-beta/account','♙','Hesabım')])+'</nav>'
 _dk_old_workspace=_b28_workspace
@@ -2568,10 +2568,30 @@ def _b28_workspace(tool):
 @app.get(_BETA+'/account')
 def dk_account_view():
     if not _beta_enabled() or not _acct_persistent():return _acct_redirect(_BETA,303)
-    current=_beta_current()
-    if not current:return _acct_redirect(_BETA,303)
-    csrf=_beta_csrf()
-    return _beta_page('<main>'+_dk_shell()+'<h1>Hesabım</h1><section class="panel"><h2>'+_acct_escape(current[0])+'</h2><p>DKVideo BETA</p><a class="download" href="/studio-beta/plans">Paketler ve ek kredi</a><form action="/studio-beta" method="post"><input type="hidden" name="csrf" value="'+csrf+'"><button class="secondary" name="action" value="logout">Çıkış yap</button></form></section>'+_dk_bottom()+'</main>',csrf=csrf)
+    try:
+        current=_beta_current()
+        if not current:return _acct_redirect(_BETA,303)
+        name,raw,data=current; csrf=_beta_csrf(); esc=_acct_escape
+        profile=data.get('google_profile') or {}; google=bool(data.get('google_subject'))
+        display=profile.get('name') or ('Google hesabı' if google else name)
+        initials=''.join(x[0] for x in display.split()[:2]).upper()[:2] or 'DK'
+        email=profile.get('email',''); photo=profile.get('picture','')
+        avatar='<span class="dkavatar">'+esc(initials)+'</span>'
+        if photo: avatar='<img class="dkavatar" src="'+esc(photo)+'" alt="Profil fotoğrafı" referrerpolicy="no-referrer">'
+        detail='<p class="muted">'+esc(email)+'</p>' if email else ''
+        if google: detail+='<p class="dkverified">Google hesabıyla giriş'+(' · E-posta doğrulandı' if email else '')+'</p>'
+        if google and not email: detail+='<p><a href="/auth/google/start">Profil bilgilerini yenile</a></p>'
+        remaining='Kontrol edilemedi'
+        try:
+            code,done,pending=map(int,_acct_redis('EVAL',_BQUOTA,2,_BPRE+'quota:'+name+':'+_studio_week().isoformat(),_beta_userkey(name),'status','',int(time.time()),raw))
+            if code==1: remaining=str(max(0,5-done))+' / 5'
+        except Exception: app.logger.warning('DK account quota unavailable')
+        panel='<main>'+_dk_shell()+'<h1>Hesabım</h1><section class="panel dkprofile"><div class="dkprofilehead">'+avatar+'<div><h2>'+esc(display)+'</h2>'+detail+'</div></div><div class="dkprofilerow"><span>Mevcut paket</span><strong>FREE</strong></div><div class="dkprofilerow"><span>Haftalık video hakkı</span><strong>'+esc(remaining)+'</strong></div><a class="download" href="/studio-beta/plans">Paketler ve ek kredi</a><form action="/studio-beta" method="post"><input type="hidden" name="csrf" value="'+csrf+'"><button class="secondary" name="action" value="logout">Çıkış yap</button></form></section>'+_dk_bottom()+'</main>'
+        r=_beta_page(panel,csrf=csrf)
+        r.headers['Content-Security-Policy']=r.headers['Content-Security-Policy'].replace('img-src blob:;', 'img-src blob: https://*.googleusercontent.com;')
+        return r
+    except Exception:
+        app.logger.warning('DK account view unavailable');return _beta_account_page('Hesap bilgileri şu an kullanılamıyor.',503)
 
 # V40.2: compact public workspace and independent legacy account screens.
 _DK42_CSS = """.panel:has(.b28quota){padding:8px 12px}.b28quota p{font-size:12px;margin:4px 0}.b28quota .muted{display:none}.panel input[type=file]{padding:10px;width:100%;box-sizing:border-box}.panel input[type=file]::file-selector-button{background:#2563eb;color:white;border:0;border-radius:7px;padding:8px 12px;margin-right:8px}.dkinfo{font-size:12px}.dkdrawer a{padding:10px 6px}.dk42price{font-size:25px;font-weight:800}.dk42credit{display:flex;justify-content:space-between;padding:14px 0;border-bottom:1px solid #35465e}.dk42auth{max-width:440px;margin:24px auto}.dk42auth button{width:100%;margin-top:12px}.dk42auth label{display:block;margin-top:12px}.dk42auth input:not([type=hidden]){width:100%;box-sizing:border-box}.dk42auth .dklogo{display:block;text-align:center;font-size:32px;margin:24px 0}.dk42auth a{color:#93c5fd}"""
@@ -2685,11 +2705,22 @@ def dk_google_callback():
         stage="account_validation"
         data=json.loads(raw)
         if data.get('blocked') or data.get('google_subject')!=identity: raise ValueError()
+        stage="profile_save"
+        def profile_text(field,limit):
+            value=profile.get(field,''); return value.strip()[:limit] if isinstance(value,str) else ''
+        picture=profile_text('picture',2048)
+        parsed=_go_parse.urlsplit(picture)
+        if parsed.scheme!='https' or not (parsed.hostname or '').endswith('.googleusercontent.com') or parsed.username or parsed.password: picture=''
+        info={'name':profile_text('name',160),'email':profile_text('email',320),'picture':picture}
+        if data.get('google_profile')!=info:
+            data['google_profile']=info
+            updated=json.dumps(data,separators=(',',':'))
+            if int(_acct_redis('EVAL',_BRESET,1,key,raw,updated))!=1: raise RuntimeError('profile conflict')
         # Render an intermediate same-origin page so Strict session cookies work after OAuth.
         stage="session_creation"
         r=_beta_login_response(name,data['version'],recovery)
         if not recovery:
-            token_cookie=r.headers.getlist('Set-Cookie');r=_beta_page('<main><h1>Google girişi başarılı</h1><a class="download" href="/studio-beta/create">Studio’ya devam et</a></main>')
+            token_cookie=r.headers.getlist('Set-Cookie');r=_beta_page('<main><h1>Google girişi başarılı</h1><a class="download" href="/studio-beta/account">Hesabıma devam et</a></main>')
             for c in token_cookie:r.headers.add('Set-Cookie',c)
         return finish(r)
     except Exception as exc:
@@ -2703,3 +2734,5 @@ def _beta_account_page(msg='',status=200,recovery=None):
         h=r.get_data(as_text=True).replace('E-posta ve Google ile giriş henüz etkin değil. Kurtarma kodunu saklayın.','E-posta doğrulaması henüz etkin değil. Kurtarma kodunu saklayın.').replace('<p><a href="'+_BETA+'?mode=reset">','<p><a class="download" href="/auth/google/start">Google ile giriş yap</a></p><p><a href="'+_BETA+'?mode=reset">',1)
         r.set_data(h)
     return r
+
+_B28_CSS += """.dkprofilehead{display:flex;align-items:center;gap:14px;margin-bottom:20px}.dkprofilehead>div{min-width:0;overflow-wrap:anywhere}.dkprofilehead h2{margin:0 0 6px}.dkprofilehead p{margin:4px 0;font-size:14px}.dkavatar{width:58px;height:58px;flex:none;border-radius:50%;background:#2563eb;color:white;display:grid;place-items:center;font-weight:700;object-fit:cover}.dkverified{color:#86efac}.dkprofilerow{display:flex;justify-content:space-between;gap:10px;padding:14px 0;border-top:1px solid #35465e}.dkprofile .download{display:block;text-align:center;margin:16px 0}.dkprofile form button{color:#fca5a5}"""
