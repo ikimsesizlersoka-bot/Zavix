@@ -78,7 +78,7 @@ def _studio_voice_impl(beta=False):
     global _voice_last
     if (request.headers.get('X-Zavix-Studio') != '1' or
         request.headers.get('Sec-Fetch-Site') == 'cross-site' or
-        request.headers.get('Origin') not in ((None,'null','https://zavix.onrender.com') if beta else (None,'https://zavix.onrender.com'))):
+        request.headers.get('Origin') not in ((None,'null',_dk408_origin()) if beta else (None,_dk408_origin()))):
         return voice_error('İstek reddedildi.', 403)
     if not request.is_json or request.content_length is None or request.content_length > 4096:
         return voice_error('Geçersiz metin isteği.', 400)
@@ -200,7 +200,7 @@ def studio_transcribe():
 
 def _studio_transcribe_impl(beta=False):
     global _asr_last
-    if (request.headers.get('X-Zavix-Studio')!='1' or request.headers.get('Sec-Fetch-Site')=='cross-site' or request.headers.get('Origin') not in ((None,'null','https://zavix.onrender.com') if beta else (None,'https://zavix.onrender.com'))):
+    if (request.headers.get('X-Zavix-Studio')!='1' or request.headers.get('Sec-Fetch-Site')=='cross-site' or request.headers.get('Origin') not in ((None,'null',_dk408_origin()) if beta else (None,_dk408_origin()))):
         return voice_error('İstek reddedildi.',403)
     length=request.content_length
     if request.mimetype!='application/octet-stream' or length is None or not 3200<=length<=960000 or length%2:
@@ -350,7 +350,7 @@ def studio_translate():
     global _translate_last
     denied=authorize()
     if denied is not None: return denied
-    if (request.headers.get('X-Zavix-Studio')!='1' or request.headers.get('Sec-Fetch-Site')=='cross-site' or request.headers.get('Origin') not in (None,'https://zavix.onrender.com')):
+    if (request.headers.get('X-Zavix-Studio')!='1' or request.headers.get('Sec-Fetch-Site')=='cross-site' or request.headers.get('Origin') not in (None,_dk408_origin())):
         return voice_error('İstek reddedildi.',403)
     if not request.is_json or request.content_length is None or request.content_length>4096:
         return voice_error('Geçersiz istek.',400)
@@ -567,7 +567,7 @@ def studio_account_test():
         return denied
     if request.method=='POST':
         origin=request.headers.get('Origin')
-        if origin not in (None,'null','https://zavix.onrender.com') or request.headers.get('Sec-Fetch-Site') in ('cross-site','same-site'):
+        if origin not in (None,'null',_dk408_origin()) or request.headers.get('Sec-Fetch-Site') in ('cross-site','same-site'):
             return _acct_render(msg='İstek kaynağı doğrulanamadı.',status=403)
         if not request.content_length or request.content_length>4096 or request.mimetype!='application/x-www-form-urlencoded':
             return _acct_render(msg='Geçersiz istek.',status=400)
@@ -673,7 +673,7 @@ def studio_export_quota():
         if not user: return _export_response({'error':'Önce üyelik test ekranından giriş yap.'},403)
         current_week=_export_week(); day=current_week; action='status'; ticket=''; csrf=request.cookies.get(_ACCT_CSRF_COOKIE,'')
         if request.method=='POST':
-            if (request.headers.get('Origin') not in (None,'null','https://zavix.onrender.com') or request.headers.get('Sec-Fetch-Site') in ('cross-site','same-site') or request.headers.get('X-Zavix-Studio')!='1' or not _acct_csrf_valid(csrf) or not _acct_hmac.compare_digest(csrf,request.headers.get('X-Zavix-CSRF',''))):
+            if (request.headers.get('Origin') not in (None,'null',_dk408_origin()) or request.headers.get('Sec-Fetch-Site') in ('cross-site','same-site') or request.headers.get('X-Zavix-Studio')!='1' or not _acct_csrf_valid(csrf) or not _acct_hmac.compare_digest(csrf,request.headers.get('X-Zavix-CSRF',''))):
                 return _export_response({'error':'Güvenlik doğrulaması başarısız. Sayfayı yenile.'},403)
             if not request.content_length or request.content_length>2048 or not request.is_json: return _export_response({'error':'Geçersiz istek.'},400)
             data=request.get_json(silent=True)
@@ -815,7 +815,7 @@ def studio_plan_test():
     denied=authorize()
     if denied is not None: return denied
     if request.method=='POST':
-        if (request.headers.get('Origin') not in (None,'null','https://zavix.onrender.com') or request.headers.get('Sec-Fetch-Site') in ('cross-site','same-site') or not request.content_length or request.content_length>4096 or request.mimetype!='application/x-www-form-urlencoded'):
+        if (request.headers.get('Origin') not in (None,'null',_dk408_origin()) or request.headers.get('Sec-Fetch-Site') in ('cross-site','same-site') or not request.content_length or request.content_length>4096 or request.mimetype!='application/x-www-form-urlencoded'):
             return _plan_page(msg='Geçersiz istek.',status=403)
         cookie=request.cookies.get(_ACCT_CSRF_COOKIE,''); supplied=request.form.get('csrf','')
         if not (_acct_csrf_valid(cookie) and _acct_csrf_valid(supplied) and _acct_hmac.compare_digest(cookie,supplied)):
@@ -955,7 +955,7 @@ def studio_export_quota_v22():
         if not user: return _export_response({'error':'Önce üyelik test ekranından giriş yap.'},403)
         action='status'; ticket=''; csrf=request.cookies.get(_ACCT_CSRF_COOKIE,'')
         if request.method=='POST':
-            if (request.headers.get('Origin') not in (None,'null','https://zavix.onrender.com') or request.headers.get('Sec-Fetch-Site') in ('cross-site','same-site') or request.headers.get('X-Zavix-Studio')!='1' or not _acct_csrf_valid(csrf) or not _acct_hmac.compare_digest(csrf,request.headers.get('X-Zavix-CSRF',''))):
+            if (request.headers.get('Origin') not in (None,'null',_dk408_origin()) or request.headers.get('Sec-Fetch-Site') in ('cross-site','same-site') or request.headers.get('X-Zavix-Studio')!='1' or not _acct_csrf_valid(csrf) or not _acct_hmac.compare_digest(csrf,request.headers.get('X-Zavix-CSRF',''))):
                 return _export_response({'error':'Güvenlik doğrulaması başarısız. Sayfayı yenile.'},403)
             if not request.content_length or request.content_length>2048 or not request.is_json: return _export_response({'error':'Geçersiz istek.'},400)
             data=request.get_json(silent=True)
@@ -1007,7 +1007,7 @@ def studio_live_plan_test():
     denied=authorize()
     if denied is not None: return denied
     if request.method=='POST':
-        if (request.headers.get('Origin') not in (None,'null','https://zavix.onrender.com') or request.headers.get('Sec-Fetch-Site') in ('cross-site','same-site') or not request.content_length or request.content_length>4096 or request.mimetype!='application/x-www-form-urlencoded'):
+        if (request.headers.get('Origin') not in (None,'null',_dk408_origin()) or request.headers.get('Sec-Fetch-Site') in ('cross-site','same-site') or not request.content_length or request.content_length>4096 or request.mimetype!='application/x-www-form-urlencoded'):
             return _live_plan_page(msg='Geçersiz istek.',status=403)
         cookie=request.cookies.get(_ACCT_CSRF_COOKIE,''); supplied=request.form.get('csrf','')
         if not (_acct_csrf_valid(cookie) and _acct_csrf_valid(supplied) and _acct_hmac.compare_digest(cookie,supplied)):
@@ -1110,7 +1110,7 @@ def studio_payment_test():
     denied=authorize()
     if denied is not None: return denied
     if request.method=='POST':
-        if (request.headers.get('Origin') not in (None,'null','https://zavix.onrender.com') or request.headers.get('Sec-Fetch-Site') in ('cross-site','same-site') or not request.content_length or request.content_length>4096 or request.mimetype!='application/x-www-form-urlencoded'):
+        if (request.headers.get('Origin') not in (None,'null',_dk408_origin()) or request.headers.get('Sec-Fetch-Site') in ('cross-site','same-site') or not request.content_length or request.content_length>4096 or request.mimetype!='application/x-www-form-urlencoded'):
             return _order_page(msg='Geçersiz istek.',status=403)
         cookie=request.cookies.get(_ACCT_CSRF_COOKIE,''); supplied=request.form.get('csrf','')
         if not (_acct_csrf_valid(cookie) and _acct_csrf_valid(supplied) and _acct_hmac.compare_digest(cookie,supplied)):
@@ -1271,7 +1271,7 @@ def studio_iyzico_test():
         if request.method=='GET':
             raw=_acct_redis('GET',key)
             return _iyz_page(user,json.loads(raw) if raw else None)
-        if (request.headers.get('Origin') not in (None,'null','https://zavix.onrender.com') or request.headers.get('Sec-Fetch-Site') in ('cross-site','same-site') or not request.content_length or request.content_length>4096 or request.mimetype!='application/x-www-form-urlencoded'):
+        if (request.headers.get('Origin') not in (None,'null',_dk408_origin()) or request.headers.get('Sec-Fetch-Site') in ('cross-site','same-site') or not request.content_length or request.content_length>4096 or request.mimetype!='application/x-www-form-urlencoded'):
             return _iyz_page(user,msg='Geçersiz istek.',status=403)
         cookie=request.cookies.get(_ACCT_CSRF_COOKIE,''); supplied=request.form.get('csrf','')
         if not (_acct_csrf_valid(cookie) and _acct_csrf_valid(supplied) and _acct_hmac.compare_digest(cookie,supplied)):
@@ -1480,7 +1480,7 @@ def studio_iyzico_auto_test():
         oid=_acct_redis('GET',last); order,_=_v25_load(oid)
         if order and order.get('account')!=_v25_digest(account): order=None; oid=None
         if request.method=='GET': return _v25_page(user,order)
-        if (request.headers.get('Origin') not in (None,'null','https://zavix.onrender.com') or request.headers.get('Sec-Fetch-Site') in ('cross-site','same-site') or not request.content_length or request.content_length>4096 or request.mimetype!='application/x-www-form-urlencoded'):
+        if (request.headers.get('Origin') not in (None,'null',_dk408_origin()) or request.headers.get('Sec-Fetch-Site') in ('cross-site','same-site') or not request.content_length or request.content_length>4096 or request.mimetype!='application/x-www-form-urlencoded'):
             return _v25_page(user,order,'Geçersiz istek.',403)
         c=request.cookies.get(_ACCT_CSRF_COOKIE,''); f=request.form.get('csrf','')
         if not (_acct_csrf_valid(c) and _acct_csrf_valid(f) and _acct_hmac.compare_digest(c,f)): return _v25_page(user,order,'Güvenlik doğrulaması başarısız. Sayfayı yenile.',403)
@@ -1686,7 +1686,7 @@ def studio_manage_test_v26():
     if not _acct_persistent(): return _v26_page(message='Kalıcı Redis bağlantısı gerekli.',status=503)
     try:
         if request.method=='POST':
-            if (request.headers.get('Origin') not in (None,'null','https://zavix.onrender.com') or request.headers.get('Sec-Fetch-Site') in ('cross-site','same-site') or not request.content_length or request.content_length>2048 or request.mimetype!='application/x-www-form-urlencoded'):
+            if (request.headers.get('Origin') not in (None,'null',_dk408_origin()) or request.headers.get('Sec-Fetch-Site') in ('cross-site','same-site') or not request.content_length or request.content_length>2048 or request.mimetype!='application/x-www-form-urlencoded'):
                 return _v26_page(message='Geçersiz istek.',status=403)
             c=request.cookies.get(_ACCT_CSRF_COOKIE,''); f=request.form.get('csrf','')
             if not (_acct_csrf_valid(c) and _acct_csrf_valid(f) and _acct_hmac.compare_digest(c,f)): return _v26_page(message='Güvenlik doğrulaması başarısız. Sayfayı yenile.',status=403)
@@ -1750,7 +1750,7 @@ def _beta_csrf():
     c=request.cookies.get(_BCSRF,'')
     return c if _acct_csrf_valid(c) else secrets.token_urlsafe(32)
 def _beta_origin():
-    return request.headers.get('Origin') in (None,'null','https://zavix.onrender.com') and request.headers.get('Sec-Fetch-Site') not in ('cross-site','same-site')
+    return request.headers.get('Origin') in (None,'null',_dk408_origin()) and request.headers.get('Sec-Fetch-Site') not in ('cross-site','same-site')
 def _beta_csrf_ok(value):
     c=request.cookies.get(_BCSRF,'')
     return _beta_origin() and _acct_csrf_valid(c) and _acct_csrf_valid(value) and _acct_hmac.compare_digest(c,value)
@@ -1796,7 +1796,7 @@ def _beta_account_page(msg='',status=200,recovery=None):
 def _beta_login_response(name,version,recovery=None):
     token=secrets.token_urlsafe(32)
     if _acct_redis('SET',_beta_sessionkey(token),name+':'+version,'EX',604800)!='OK': raise RuntimeError('session')
-    r=_beta_account_page(recovery=recovery) if recovery else _acct_redirect(_BETA+'/create',303)
+    r=_beta_account_page(recovery=recovery) if recovery else _acct_redirect(_BETA+'/account' if request.form.get('action') in ('reset','email_reset_finish') else '/',303)
     r.set_cookie(_BSESSION,token,max_age=604800,path=_BETA,secure=True,httponly=True,samesite='Strict'); r.headers['Cache-Control']='no-store, private'; return r
 
 @app.route(_BETA,methods=['GET','POST'])
@@ -1804,7 +1804,7 @@ def studio_beta_account():
     if not _beta_enabled() or not _acct_persistent(): return _beta_page('<main><h1>BETA şu an kapalı.</h1><a href="/">Ana sayfa</a></main>',503)
     try:
         if request.method=='GET':
-            if _beta_current(): return _acct_redirect(_BETA+'/create',303)
+            if _beta_current(): return _acct_redirect(_BETA+'/account',303)
             return _beta_account_page()
         if not request.content_length or request.content_length>4096 or request.mimetype!='application/x-www-form-urlencoded': return _beta_account_page('Geçersiz istek.',400)
         if not _beta_csrf_ok(request.form.get('csrf','')): return _beta_account_page('Güvenlik doğrulaması yenilendi. Tekrar dene.',403)
@@ -1814,7 +1814,7 @@ def studio_beta_account():
             if _acct_csrf_valid(token): _acct_redis('DEL',_beta_sessionkey(token))
             r=_acct_redirect(_BETA,303);r.delete_cookie(_BSESSION,path=_BETA,secure=True,httponly=True,samesite='Strict');return r
         if action not in ('register','login','reset'): return _beta_account_page('Geçersiz işlem.',400)
-        if _beta_current(): return _acct_redirect(_BETA+'/create',303)
+        if _beta_current(): return _acct_redirect(_BETA+'/account',303)
         name=request.form.get('username','').strip().lower(); password=request.form.get('password','')
         if not re.fullmatch(r'[a-z0-9_]{3,24}',name) or not 12<=len(password)<=128: return _beta_account_page('Kullanıcı adı veya şifre geçersiz.',400)
         if int(_acct_redis('EVAL',_BRATE,1,_BPRE+'auth-global',60))>30: return _beta_account_page('Sistem yoğun. Daha sonra tekrar dene.',429)
@@ -1836,7 +1836,7 @@ def studio_beta_account():
         if not _acct_csrf_valid(recovery) or not raw or not _acct_hmac.compare_digest(_acct_hash.sha256(recovery.encode('ascii')).hexdigest(),data['recovery']): return _beta_account_page('Kullanıcı adı veya kurtarma kodu yanlış.',403)
         new_recovery=secrets.token_urlsafe(32); newraw=_beta_record(password,new_recovery)
         if data.get('email_verified'):
-            updated=json.loads(newraw); updated.update({k:data[k] for k in ('email','display_name','email_verified') if k in data}); newraw=json.dumps(updated,separators=(',',':'))
+            updated=json.loads(newraw); updated.update({k:data[k] for k in ('email','display_name','email_verified','terms_version','terms_accepted_at') if k in data}); newraw=json.dumps(updated,separators=(',',':'))
         if data.get('google_subject'):
             updated=json.loads(newraw); updated['google_subject']=data['google_subject']; updated['google_profile']=data.get('google_profile',{}); newraw=json.dumps(updated,separators=(',',':'))
         if int(_acct_redis('EVAL',_BRESET,1,key,raw,newraw))!=1: return _beta_account_page('Hesap değişti. Tekrar dene.',409)
@@ -2583,7 +2583,7 @@ def dk_account_view():
         detail='<p class="muted">'+esc(email)+'</p>' if email else ''
         if data.get('email_verified') and not google: detail+='<p class="dkverified">E-posta doğrulandı</p>'
         if google: detail+='<p class="dkverified">Google hesabıyla giriş'+(' · E-posta doğrulandı' if email else '')+'</p>'
-        if data.get('email_verified') and data.get('email') and not google: detail+='<p><a class="download" href="/auth/google/start?link=1">Google hesabını bağla</a></p>'
+        if data.get('email_verified') and data.get('email') and not google: detail+='<p><a class="download" href="/studio-beta/google-link?link=1">Google hesabını bağla</a></p>'
         if google and not email: detail+='<p><a href="/auth/google/start">Profil bilgilerini yenile</a></p>'
         remaining='Kontrol edilemedi'
         try:
@@ -2592,7 +2592,7 @@ def dk_account_view():
         except Exception: app.logger.warning('DK account quota unavailable')
         panel='<main>'+_dk_shell()+'<h1>Hesabım</h1><section class="panel dkprofile"><div class="dkprofilehead">'+avatar+'<div><h2>'+esc(display)+'</h2>'+detail+'</div></div><div class="dkprofilerow"><span>Mevcut paket</span><strong>FREE</strong></div><div class="dkprofilerow"><span>Haftalık video hakkı</span><strong>'+esc(remaining)+'</strong></div><a class="download" href="/studio-beta/plans">Paketler ve ek kredi</a><form action="/studio-beta" method="post"><input type="hidden" name="csrf" value="'+csrf+'"><button class="secondary" name="action" value="logout">Çıkış yap</button></form></section>'+_dk_bottom()+'</main>'
         r=_beta_page(panel,csrf=csrf)
-        r.headers['Content-Security-Policy']=r.headers['Content-Security-Policy'].replace('img-src blob:;', 'img-src blob: https://*.googleusercontent.com;')
+        r.headers['Content-Security-Policy']=r.headers['Content-Security-Policy'].replace("img-src blob: data: 'self';", "img-src blob: data: 'self' https://*.googleusercontent.com;").replace('img-src blob: data:;', 'img-src blob: data: https://*.googleusercontent.com;').replace('img-src blob:;', 'img-src blob: https://*.googleusercontent.com;')
         return r
     except Exception:
         app.logger.warning('DK account view unavailable');return _beta_account_page('Hesap bilgileri şu an kullanılamıyor.',503)
@@ -2639,13 +2639,13 @@ def dk42_guide(platform,topic):
         return _beta_page('<main><h1>Rehber bulunamadı</h1><a href="/">Anasayfa</a></main>',404)
     title,body=_DK_GUIDE_TOPICS[topic]
     extra={'tiktok':'TikTok analizlerinde video performansını inceleyin.','instagram':'Instagram Insights üzerinden Reels ve erişim verilerini inceleyin.','x':'X gönderilerinde gösterim ve yanıt verilerini karşılaştırın.'}[platform]
-    return _beta_page('<main>'+_dk_shell()+'<h1>'+_DK_GUIDE_PLATFORMS[platform]+' · '+title+'</h1><section class="panel"><p>'+body+'</p><p>'+extra+'</p><p>Sonuçlar garanti değildir; organik büyümeye odaklanın.</p></section>'+_dk_bottom()+'</main>')
+    return _beta_page('<main>'+_dk_shell()+'<h1>'+_DK_GUIDE_PLATFORMS[platform]+' · '+title+'</h1><section class="panel dksoon"><h2>Çok yakında</h2><p>Bu özellik üzerinde çalışmalarımız devam ediyor. Geliştirme süreci tamamlandığında kullanıma sunulacaktır.</p></section>'+_dk_bottom()+'</main>')
 
 # Google OIDC beta: separate accounts, existing Redis quota and session machinery.
 import urllib.parse as _go_parse
 import urllib.request as _go_http
 import urllib.error as _go_error
-_GO_CALLBACK='https://zavix.onrender.com/auth/google/callback'
+def _go_callback(): return _dk408_origin()+'/auth/google/callback'
 _GO_COOKIE='__Host-dk_google_state'
 
 def _go_config():
@@ -2659,7 +2659,8 @@ def _go_json(url, fields=None, token=None):
     with _go_http.urlopen(_go_http.Request(url,data=body,headers=headers),timeout=12) as res:
         return json.loads(res.read(65536))
 
-@app.get('/auth/google/start')
+@app.route('/auth/google/start',methods=['GET','POST'])
+@app.get(_BETA+'/google-link')
 def dk_google_start():
     cid,secret=_go_config()
     if not cid or not secret or not _beta_enabled() or not _acct_persistent(): return _beta_account_page('Google girişi şu an kullanılamıyor.',503)
@@ -2668,13 +2669,15 @@ def dk_google_start():
     challenge=base64.urlsafe_b64encode(_acct_hash.sha256(verifier.encode()).digest()).decode().rstrip('=')
     try:
         if int(_acct_redis('EVAL',_BRATE,1,_BPRE+'google-start',60))>30: return _beta_account_page('Daha sonra tekrar deneyin.',429)
+        consent=request.method=='POST' and request.form.get('terms')=='1' and _beta_csrf_ok(request.form.get('csrf',''))
+        if request.method=='POST' and not consent: return _beta_account_page('Kullanım koşullarını kabul edin.',400)
         link=None
         if request.args.get('link')=='1':
             current=_beta_current()
             if not current or current[2].get('email_verified') is not True: return _beta_account_page('Önce mevcut hesabınıza giriş yapın.',403)
             link={'name':current[0],'version':current[2]['version']}
-        if _acct_redis('SET',_BPRE+'google-state:'+state,json.dumps({'verifier':verifier,'link':link}),'EX',600)!='OK': raise RuntimeError()
-        r=_acct_redirect('https://accounts.google.com/o/oauth2/v2/auth?'+_go_parse.urlencode({'client_id':cid,'redirect_uri':_GO_CALLBACK,'response_type':'code','scope':'openid email profile','state':state,'code_challenge':challenge,'code_challenge_method':'S256','prompt':'select_account'}),303)
+        if _acct_redis('SET',_BPRE+'google-state:'+state,json.dumps({'verifier':verifier,'link':link,'consent':consent}),'EX',600)!='OK': raise RuntimeError()
+        r=_acct_redirect('https://accounts.google.com/o/oauth2/v2/auth?'+_go_parse.urlencode({'client_id':cid,'redirect_uri':_go_callback(),'response_type':'code','scope':'openid email profile','state':state,'code_challenge':challenge,'code_challenge_method':'S256','prompt':'select_account'}),303)
         r.set_cookie(_GO_COOKIE,state,max_age=600,secure=True,httponly=True,samesite='Lax',path='/');r.headers['Cache-Control']='no-store';return r
     except Exception as exc:
         app.logger.warning("DK_OAUTH stage=start exception=%s", type(exc).__name__)
@@ -2694,7 +2697,7 @@ def dk_google_callback():
         if not verifier or not code or len(code)>4096: raise ValueError()
         state_data=json.loads(verifier); verifier=state_data['verifier']; link=state_data.get('link')
         stage="token_exchange"
-        tokens=_go_json('https://oauth2.googleapis.com/token',{'client_id':cid,'client_secret':secret,'code':code,'code_verifier':verifier,'redirect_uri':_GO_CALLBACK,'grant_type':'authorization_code'})
+        tokens=_go_json('https://oauth2.googleapis.com/token',{'client_id':cid,'client_secret':secret,'code':code,'code_verifier':verifier,'redirect_uri':_go_callback(),'grant_type':'authorization_code'})
         stage="userinfo"
         profile=_go_json('https://openidconnect.googleapis.com/v1/userinfo',token=tokens['access_token'])
         stage="profile_validation"
@@ -2732,7 +2735,9 @@ def dk_google_callback():
             elif link: raise ValueError('link account missing')
         if not raw:
             stage="account_creation"
-            recovery=secrets.token_urlsafe(32); data=json.loads(_beta_record(secrets.token_urlsafe(48),recovery));data['google_subject']=identity
+            if not state_data.get('consent'):
+                return finish(_acct_redirect(_BETA+'?mode=register&google=1',303))
+            recovery=secrets.token_urlsafe(32); data=json.loads(_beta_record(secrets.token_urlsafe(48),recovery));data['google_subject']=identity; data.update(terms_version=_DK408_TERMS,terms_accepted_at=int(time.time()))
             newraw=json.dumps(data,separators=(',',':'))
             result=int(_acct_redis('EVAL',_BREGISTER,2,key,_BPRE+'count',newraw,_BMAX))
             if result==1: raw=newraw
@@ -2765,7 +2770,7 @@ def dk_google_callback():
         r=_beta_login_response(name,data['version'])
         token_cookie=r.headers.getlist('Set-Cookie')
         # Commit a same-origin document before navigating with the Strict cookie.
-        r=_beta_page('<main><p role="status">Studio açılıyor…</p><noscript><a class="download" href="/studio-beta/create">Studio’ya devam et</a></noscript></main>',script='window.location.replace("/studio-beta/create");')
+        r=_beta_page('<main><p role="status">Giriş tamamlanıyor…</p><noscript><a class="download" href="/">Ana sayfaya devam et</a></noscript></main>',script='window.location.replace("/");')
         for c in token_cookie:r.headers.add('Set-Cookie',c)
         return finish(r)
     except Exception as exc:
@@ -2824,7 +2829,7 @@ def _dk45_auth():
     try:
         if not _beta_enabled() or not _acct_persistent(): return _beta_account_page('Sistem kapalı.',503)
         if not request.content_length or request.content_length>4096 or request.mimetype!='application/x-www-form-urlencoded' or not _beta_csrf_ok(request.form.get('csrf','')): return _beta_account_page('Geçersiz istek.',403)
-        if _beta_current(): return _acct_redirect(_BETA+'/create',303)
+        if _beta_current(): return _acct_redirect(_BETA+'/account',303)
         email=_dk_email(username if action=='login' else request.form.get('email',''))
         if not email: return _beta_account_page('Geçersiz e-posta.',400)
         ek=_dk_emailkey(email); pending=ek+':pending'; password=request.form.get('password','')
@@ -2842,10 +2847,10 @@ def _dk45_auth():
                 first=request.form.get('first','').strip(); last=request.form.get('last','').strip()
                 if not first or not last or len(first)>80 or len(last)>80: return _beta_account_page('Ad ve soyadı kontrol edin.',400)
                 if name or _acct_redis('GET',_beta_userkey(username)): return _beta_account_page('Kayıt tamamlanamadı. Başka bilgiler deneyin.',409)
-                recovery=secrets.token_urlsafe(32); record=json.loads(_beta_record(password,recovery)); record.update(email=email,display_name=first+' '+last,email_verified=True)
+                recovery=secrets.token_urlsafe(32); record=json.loads(_beta_record(password,recovery)); record.update(email=email,display_name=first+' '+last,email_verified=True,terms_version=_DK408_TERMS,terms_accepted_at=int(time.time()))
                 payload={'name':username,'record':record,'kind':'register'}
             else:
-                if not data or data.get('blocked') or data.get('email_verified') is not True or data.get('email')!=email: return _acct_redirect(_BETA+'?mode=verify',303)
+                if not data or data.get('blocked') or data.get('email_verified') is not True or data.get('email')!=email: return _dk408_begin(email,'reset')
                 payload={'name':name,'kind':'reset','version':data['version']}
             code=str(secrets.randbelow(1000000)).zfill(6); salt=secrets.token_hex(16); payload.update(salt=salt,code=_acct_password(code,salt))
             saved_payload=json.dumps(payload)
@@ -2855,13 +2860,13 @@ def _dk45_auth():
             except Exception as exc:
                 _acct_redis('EVAL',"if redis.call('GET',KEYS[1])==ARGV[1] then return redis.call('DEL',KEYS[1]) end; return 0",1,pending,saved_payload)
                 app.logger.warning('DK_MAIL failure=%s http_status=%s',type(exc).__name__,getattr(exc,'code',None))
-                return _acct_redirect(_BETA+'?mode=verify',303)
-            return _acct_redirect(_BETA+'?mode=verify',303)
+                return _dk408_begin(email,'register' if action=='email_register' else 'reset')
+            return _dk408_begin(email,'register' if action=='email_register' else 'reset')
         saved=_acct_redis('GET',pending); p=json.loads(saved) if saved else None; code=request.form.get('code','')
-        if not p or not re.fullmatch(r'[0-9]{6}',code) or not _acct_hmac.compare_digest(_acct_password(code,p['salt']),p['code']) or not 12<=len(password)<=128 or password!=request.form.get('repeat'): return _beta_account_page('Kod veya şifre geçersiz.',400)
+        if not p or not re.fullmatch(r'[0-9]{6}',code) or not _acct_hmac.compare_digest(_acct_password(code,p['salt']),p['code']) or (p['kind']=='reset' and (not 12<=len(password)<=128 or password!=request.form.get('repeat'))): return _beta_account_page('Kod veya şifre geçersiz.',400)
         if p['kind']=='register':
             record=p['record']; name=p['name']
-            if not _acct_hmac.compare_digest(_acct_password(password,record['salt']),record['hash']): return _beta_account_page('Kayıttaki şifreyi girin.',400)
+            if not record.get('terms_accepted_at') or not 12<=len(password)<=128 or not _acct_hmac.compare_digest(_acct_password(password,record['salt']),record['hash']): return _beta_account_page('Kayıt işlemini yeniden başlatın.',400)
             lua="if redis.call('GET',KEYS[4])~=ARGV[3] or redis.call('EXISTS',KEYS[1],KEYS[3])>0 or tonumber(redis.call('GET',KEYS[2]) or '0')>=tonumber(ARGV[2]) then return 0 end; redis.call('SET',KEYS[1],ARGV[1]); redis.call('INCR',KEYS[2]); redis.call('SET',KEYS[3],ARGV[4]); redis.call('DEL',KEYS[4]); return 1"
             ok=_acct_redis('EVAL',lua,4,_beta_userkey(name),_BPRE+'count',ek,pending,json.dumps(record),_BMAX,saved,name)
         else:
@@ -2870,7 +2875,7 @@ def _dk45_auth():
             lua="if redis.call('GET',KEYS[1])~=ARGV[1] or redis.call('GET',KEYS[2])~=ARGV[3] then return 0 end; redis.call('SET',KEYS[1],ARGV[2]); redis.call('DEL',KEYS[2]); return 1"
             ok=_acct_redis('EVAL',lua,2,_beta_userkey(name),pending,raw,json.dumps(record),saved)
         if int(ok)!=1: return _beta_account_page('İşlem tamamlanamadı. Yeniden deneyin.',409)
-        return _beta_login_response(name,record['version'])
+        return _dk408_login_done(name,record['version'],p['kind']=='reset')
     except Exception as exc:
         app.logger.warning('DK_EMAIL exception=%s',type(exc).__name__); return _beta_account_page('E-posta işlemi tamamlanamadı.',503)
 app.view_functions['studio_beta_account']=_dk45_auth
@@ -2890,3 +2895,241 @@ def _beta_page(panel,status=200,script=None,csrf=None,translate=False):
         r.set_data(h)
         r.headers['Content-Security-Policy']=r.headers.get('Content-Security-Policy','').replace('img-src blob:', 'img-src blob: data:')
     return r
+
+# V40.8 — same-origin migration; never trust arbitrary forwarded hosts.
+def _dk408_origin():
+    return 'https://dkvideo.onrender.com' if request.host.split(':')[0].lower()=='dkvideo.onrender.com' else 'https://zavix.onrender.com'
+
+_DK408_TERMS="2026-12-05-v1"
+_DK408_ICONS={'home': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>', 'history': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.7-6.4L3 8m0-5v5h5m4-1v5l4 2"/></svg>', 'studio': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 10 6-10 6L2 9zm-10 11 10 6 10-6M2 18l10 6 10-6"/></svg>', 'account': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2z"/></svg>', 'eye': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>', 'eyeoff': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 18 18M10 5.2A12 12 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3 3.8M6 6.7A17 17 0 0 0 2 12s3.5 7 10 7a11 11 0 0 0 5-1.2"/></svg>', 'shield': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 7v5c0 5 4 8 9 10 5-2 9-5 9-10V7z"/><path d="m9 12 2 2 4-4"/></svg>', 'card': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>', 'chart': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v18h17M8 17v-4m5 4V8m5 9V5"/></svg>', 'help': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 3h.01"/></svg>', 'settings': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>'}
+_B28_CSS += 'html{color-scheme:dark} .dkbottom svg,.bottom-nav svg{width:24px;height:24px;display:block;margin:auto;overflow:visible}.dkbottom a,.bottom-nav .nav-item{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;line-height:1.3}.dkbottom a[aria-current=page],.bottom-nav .active{color:#93c5fd}.dkbottom a[aria-current=page] svg,.bottom-nav .active svg{filter:drop-shadow(0 0 4px #3b82f680);stroke:#60a5fa}.dkbottom,.bottom-nav{padding-bottom:calc(10px + env(safe-area-inset-bottom))}.dkbottom a:not([aria-current=page]) b{color:inherit}.dkbottom a b{line-height:1}.dkbottom a{flex:1;max-width:220px}.zavix-public-links a{color:#93c5fd!important} @media(prefers-color-scheme:light){html{color-scheme:light}body{background:#f8fafc!important;color:#0f172a!important;--ink:#0f172a;--muted:#475569;--purple:#2563eb}main,header{color:#0f172a}h1,h2,h3,.dklogo,.dkword,.brand,.label,.mainlabel{color:#0f172a!important}p,.muted,.note,.status,.dkinfo,.version,.drawer-group,footer,.b28quota,.b28note{color:#475569!important}.panel,.feature,.dkdrawer,.drawer,.drawer-card,.history-entry,.dkbottom,.bottom-nav,.linkbox,.choices select,.dkaccountgroup,.dkprofilehead{background:#fff!important;border-color:#cbd5e1!important;color:#0f172a!important;box-shadow:none!important}input:not([type=checkbox]):not([type=radio]),select,textarea{background:#fff!important;color:#0f172a!important;border-color:#cbd5e1!important}input::placeholder{color:#64748b!important}a,.dk42auth a,.zavix-public-links a{color:#1d4ed8!important}.dklogo b,.brand b,h1 span,.dkword b{color:#2563eb!important}.paste,.lang-switch,.pro-link,.secondary,.tileicon,.platforms span:before,.platforms span:nth-child(n):before{background:#dbeafe!important;color:#1e40af!important;border-color:#bfdbfe!important}.download,.plan-link,button:not(.secondary):not(.nav-item):not(.menu-toggle):not(.drawer-row):not(.paste):not(.lang-switch):not(.dkeye){background:#2563eb;color:white}.drawer .drawer-row,.dkdrawer a,.dkbottom a,.bottom-nav .nav-item,.platforms span{color:#334155!important;border-color:#e2e8f0!important}.dkbottom a[aria-current=page],.bottom-nav .nav-item.active{color:#1d4ed8!important}.drawer-head,.menu-toggle{color:#0f172a!important}.dkverified{color:#166534!important}.dkprofilerow,header,.note{border-color:#cbd5e1!important}.dkmenu[open] summary{background:#dbeafe!important}.dkbottom svg,.bottom-nav svg{filter:none!important}.dkdrawer a:hover,.drawer-row:hover{background:#eff6ff!important}}'
+
+# V40.8 compact UI and secure multi-step email flow.
+_DK408_FLOW='dk408_email_flow'
+_DK408_CSS='''
+body{line-height:1.45}main{max-width:760px;padding:12px 14px 100px}h1{font-size:23px;margin:15px 0 12px}h2{font-size:16px}.panel{padding:13px;margin:10px 0}.dkhead{gap:10px;padding:4px 0 12px}.dkhead .dklogo{display:flex;align-items:center}.dkhead .dklogo img{width:30px;height:30px;border-radius:7px;margin-right:7px}.dkdrawer a{font-size:13px;padding:9px 6px}.dkdrawer h3{margin:15px 0 5px}.dkinfo{margin:8px 0;font-size:12px}.dkinfo p{font-size:12px;margin:6px 0}.dkbottom a{font-size:11px}.dkbottom svg{width:25px;height:25px}.dk42auth{max-width:420px;margin:16px auto;padding:12px 14px 24px}.dk42auth .dklogo{font-size:25px;margin:12px 0 20px;display:flex;justify-content:center;align-items:center;gap:8px}.dk42auth .dklogo img{width:42px;height:42px;border-radius:10px}.dk42auth .panel{padding:18px}.dk42auth h1{font-size:23px;margin:0 0 16px}.dk42auth label{font-size:13px;margin:11px 0 5px}.dk42auth input:not([type=hidden]):not([type=checkbox]){width:100%;min-height:43px;margin:0;padding:10px 12px;font-size:16px}.dk42auth button{margin-top:12px;min-height:43px}.dk42auth .dkwrap{position:relative}.dk42auth .dkwrap input{padding-right:48px!important}.dk42auth .dkeye{position:absolute;top:0;right:0;width:44px!important;height:43px;min-height:0;margin:0;padding:10px;background:transparent!important;color:#94a3b8;border:0;box-shadow:none}.dkeye svg,.dkaccount svg,.dksetting svg{width:21px;height:21px}.dk42auth .dkauthlinks{text-align:center;font-size:13px;margin:14px 0 0}.dk42auth .dkauthlinks a{text-decoration:none}.dk42auth .dkterms{display:flex;align-items:flex-start;gap:8px;font-weight:400;font-size:12px;line-height:1.5;color:#94a3b8}.dk42auth .dkterms input{width:16px;height:16px;flex:none;margin:2px 0!important;accent-color:#2563eb}.dk42auth .dkgoogle{display:flex;gap:10px;align-items:center;justify-content:center;background:#fff!important;color:#202124!important;border:1px solid #dadce0;text-decoration:none;min-height:43px;border-radius:8px;font-size:14px;font-weight:600;margin-top:14px;padding:10px}.dkgoogle svg{width:19px;height:19px;flex:none}.dk42auth .dkcode{font-size:22px!important;letter-spacing:9px;text-align:center;font-variant-numeric:tabular-nums}.dk42auth [role=status]:empty{display:none}.dk42auth [role=status]{font-size:13px}.dkaccountgroup{padding:0;overflow:hidden}.dksetting{display:flex;align-items:center;gap:12px;padding:14px 12px;border-bottom:1px solid #334155;text-decoration:none;color:inherit!important;font-size:14px}.dksetting:last-child{border-bottom:0}.dksetting svg{color:#60a5fa;flex:none}.dksetting span{flex:1}.dksetting small{color:#94a3b8}.dksetting:hover{background:#ffffff08}.dkprofilehead{margin:0;gap:12px}.dkprofilehead h2{font-size:17px}.dkprofilehead p{font-size:13px}.dkavatar{position:relative;overflow:hidden;width:52px;height:52px}.dkavatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}.dksoon{text-align:center;padding:26px 18px}.dksoon p{font-size:14px}.dklogout{color:#fca5a5!important}.dk42auth .dkterms a{font-size:12px}.dkcompact .b28quota{font-size:12px}.dkcompact .b28quota p{margin:3px 0}.dkcompact .b28quota .muted{display:none}.dkcompact .panel h2{font-size:15px}.dkcompact .panel label{font-size:13px}.dkcompact .panel p{font-size:13px}.dkcompact .dkmore{font-size:12px;color:#94a3b8;margin:7px 0}.dkcompact .dkmore summary{cursor:pointer}.dkcompact .dkmore p{font-size:12px}.dkcompact .dkformat{display:flex;gap:6px;margin:6px 0 10px}.dkformat button{flex:1;width:auto;min-height:40px;margin:0;background:#172b46;border:1px solid #475569;color:#93c5fd;font-size:12px;padding:6px}.dkformat button[aria-pressed=true]{border-color:#60a5fa;background:#2563eb;color:#fff}.dkformat svg{width:17px;height:17px;vertical-align:middle;margin-right:4px}.dkcompact .dkselect-native{position:absolute!important;width:1px!important;height:1px!important;opacity:0;pointer-events:none}.dkcompact .dkadvanced{margin:10px 0}.dkcompact .dkadvanced>summary{padding:9px 0;cursor:pointer;font-size:13px;color:#93c5fd}.dkcompact .dkadvanced[open]>summary{margin-bottom:6px}
+@media(prefers-color-scheme:light){.dk42auth .dkterms,.dksetting small,.dkcompact .dkmore{color:#475569}.dksetting{border-color:#e2e8f0}.dksetting:hover{background:#eff6ff}.dkcompact .dkadvanced>summary{color:#1d4ed8}.dkformat button{background:#eff6ff!important;color:#1e40af!important;border-color:#cbd5e1}.dkformat button[aria-pressed=true]{background:#2563eb!important;color:white!important}.dklogout{color:#b91c1c!important}.dk42auth .dkgoogle{color:#202124!important}.dk42auth .dkeye{color:#475569}.dk42auth .dkterms a{color:#1d4ed8!important}.dkavatar{background:#2563eb!important;color:#fff!important}}
+'''
+_B28_CSS += _DK408_CSS
+_DK408_GOOGLE='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.24 5.48-4.76 7.17l7.73 6C44.42 38.02 46.98 31.88 46.98 24.55z"/><path fill="#FBBC05" d="M10.54 28.59a14.4 14.4 0 0 1 0-9.18l-7.98-6.19a24 24 0 0 0 0 21.56z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.81l-7.73-6C30.04 37.63 27.28 38.5 24 38.5c-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>'
+
+def _dk408_begin(email,kind):
+    token=secrets.token_urlsafe(32)
+    if _acct_redis('SET',_BPRE+'flow:'+token,json.dumps({'email':email,'kind':kind,'pending_hash':_acct_hash.sha256(str(_acct_redis('GET',_dk_emailkey(email)+':pending') or '').encode()).hexdigest()}),'EX',600)!='OK': raise RuntimeError('flow')
+    r=_acct_redirect(_BETA+'?mode=code',303)
+    r.set_cookie(_DK408_FLOW,token,max_age=600,path=_BETA,secure=True,httponly=True,samesite='Strict')
+    return r
+
+def _dk408_flow():
+    token=request.cookies.get(_DK408_FLOW,'')
+    if not _acct_csrf_valid(token): return None,None
+    raw=_acct_redis('GET',_BPRE+'flow:'+token)
+    return token,json.loads(raw) if raw else None
+
+def _dk408_login_done(name,version,reset=False):
+    r=_beta_login_response(name,version)
+    if reset: r.headers['Location']=_BETA+'/account'
+    token=request.cookies.get(_DK408_FLOW,'')
+    if _acct_csrf_valid(token): _acct_redis('DEL',_BPRE+'flow:'+token)
+    r.delete_cookie(_DK408_FLOW,path=_BETA,secure=True,httponly=True,samesite='Strict')
+    return r
+
+# Preserve the existing route handlers and registration validation, add a dedicated
+# code-verification step for reset. A new password is accepted only after proof.
+_dk408_auth_old=app.view_functions['studio_beta_account']
+def _dk408_auth():
+    if request.method!='POST': return _dk408_auth_old()
+    action=request.form.get('action','')
+    if action not in ('email_code','email_reset_finish','email_resend'): return _dk408_auth_old()
+    try:
+        if not _beta_enabled() or not _acct_persistent() or not request.content_length or request.content_length>4096 or request.mimetype!='application/x-www-form-urlencoded' or not _beta_csrf_ok(request.form.get('csrf','')): return _beta_account_page('Güvenlik doğrulaması geçersiz.',403)
+        token,flow=_dk408_flow()
+        if not flow: return _beta_account_page('Kodun süresi doldu. İşlemi yeniden başlatın.',400)
+        email=flow['email']; ek=_dk_emailkey(email); pending=ek+':pending'; saved=_acct_redis('GET',pending); p=json.loads(saved) if saved else None
+        if int(_acct_redis('EVAL',_BRATE,1,_BPRE+'email-global',60))>30 or int(_acct_redis('EVAL',_BRATE,1,ek+':rate',600))>8: return _beta_account_page('Çok fazla deneme. Daha sonra tekrar deneyin.',429)
+        if p and flow.get('pending_hash')!=_acct_hash.sha256(saved.encode()).hexdigest():return _beta_account_page('İşlemi yeniden başlatın.',409)
+        if action=='email_resend':
+            if int(_acct_redis('EVAL',_BRATE,1,ek+':send',60))>1:return _beta_account_page('Yeni kod için 60 saniye bekleyin.',429)
+            if p and p.get('kind')==flow['kind'] and not flow.get('verified'):
+                code=str(secrets.randbelow(1000000)).zfill(6); salt=secrets.token_hex(16); p.update(salt=salt,code=_acct_password(code,salt)); replacement=json.dumps(p)
+                if int(_acct_redis('EVAL',"if redis.call('GET',KEYS[1])~=ARGV[1] then return 0 end; redis.call('SET',KEYS[1],ARGV[2],'EX',600); return 1",1,pending,saved,replacement))!=1:return _beta_account_page('İşlemi yeniden başlatın.',409)
+                _dk_mail(email,code)
+            return _dk408_begin(email,flow['kind'])
+        if not p or p.get('kind')!=flow['kind']: return _beta_account_page('Kod geçersiz veya süresi dolmuş.',400)
+        if action=='email_code':
+            code=request.form.get('code','')
+            if not re.fullmatch(r'[0-9]{6}',code) or not _acct_hmac.compare_digest(_acct_password(code,p['salt']),p['code']): return _beta_account_page('Kod geçersiz. Tekrar deneyin.',400)
+            if p['kind']=='register':
+                record=p['record']; name=p['name']
+                if not record.get('terms_accepted_at'): return _beta_account_page('Kayıt işlemini yeniden başlatın.',400)
+                lua="if redis.call('GET',KEYS[4])~=ARGV[3] or redis.call('EXISTS',KEYS[1],KEYS[3])>0 or tonumber(redis.call('GET',KEYS[2]) or '0')>=tonumber(ARGV[2]) then return 0 end; redis.call('SET',KEYS[1],ARGV[1]); redis.call('INCR',KEYS[2]); redis.call('SET',KEYS[3],ARGV[4]); redis.call('DEL',KEYS[4]); return 1"
+                ok=_acct_redis('EVAL',lua,4,_beta_userkey(name),_BPRE+'count',ek,pending,json.dumps(record),_BMAX,saved,name)
+                if int(ok)!=1:return _beta_account_page('Kayıt tamamlanamadı. Tekrar deneyin.',409)
+                return _dk408_login_done(name,record['version'])
+            # Bind verified proof to this exact pending record and this browser.
+            newtoken=secrets.token_urlsafe(32); flow.update(verified=_acct_hash.sha256(saved.encode()).hexdigest())
+            if _acct_redis('SET',_BPRE+'flow:'+newtoken,json.dumps(flow),'EX',600)!='OK':raise RuntimeError('flow')
+            _acct_redis('DEL',_BPRE+'flow:'+token)
+            r=_acct_redirect(_BETA+'?mode=newpass',303);r.set_cookie(_DK408_FLOW,newtoken,max_age=600,path=_BETA,secure=True,httponly=True,samesite='Strict');return r
+        if p['kind']!='reset' or not flow.get('verified') or not _acct_hmac.compare_digest(flow['verified'],_acct_hash.sha256(saved.encode()).hexdigest()):return _beta_account_page('Önce doğrulama kodunu girin.',403)
+        password=request.form.get('password','')
+        if not 12<=len(password)<=128 or password!=request.form.get('repeat'):return _beta_account_page('Şifreler eşleşmeli ve en az 12 karakter olmalı.',400)
+        name=_acct_redis('GET',ek); raw=_acct_redis('GET',_beta_userkey(name)) if name else None; data=json.loads(raw) if raw else None
+        if not data or data.get('blocked') or data.get('email_verified') is not True or data.get('email')!=email or name!=p['name'] or data['version']!=p['version']:return _beta_account_page('İşlem geçersiz.',400)
+        record=dict(data); record.update(json.loads(_beta_record(password,secrets.token_urlsafe(32))))
+        lua="if redis.call('GET',KEYS[1])~=ARGV[1] or redis.call('GET',KEYS[2])~=ARGV[3] then return 0 end; redis.call('SET',KEYS[1],ARGV[2]); redis.call('DEL',KEYS[2]); return 1"
+        if int(_acct_redis('EVAL',lua,2,_beta_userkey(name),pending,raw,json.dumps(record),saved))!=1:return _beta_account_page('İşlem tamamlanamadı. Yeniden deneyin.',409)
+        return _dk408_login_done(name,record['version'],True)
+    except Exception as exc:
+        app.logger.warning('DK408 email exception=%s',type(exc).__name__);return _beta_account_page('E-posta işlemi tamamlanamadı. Tekrar deneyin.',503)
+app.view_functions['studio_beta_account']=_dk408_auth
+
+_DK408_PW_JS="""document.querySelectorAll('.dkeye').forEach(b=>b.addEventListener('click',()=>{const x=b.parentElement.querySelector('input');const show=x.type==='password';x.type=show?'text':'password';b.setAttribute('aria-label',show?'Şifreyi gizle':'Şifreyi göster');b.setAttribute('aria-pressed',String(show));b.querySelector('.eyeon').hidden=show;b.querySelector('.eyeoff').hidden=!show;}));"""
+
+def _beta_account_page(msg='',status=200,recovery=None):
+    csrf=_beta_csrf(); esc=_acct_escape; mode=request.args.get('mode','login'); token=None; flow=None
+    if mode in ('code','newpass'):
+        try: token,flow=_dk408_flow()
+        except Exception: flow=None
+        if not flow: mode='reset';msg=msg or 'İşlemi yeniden başlatın.'
+        elif mode=='newpass' and not flow.get('verified'):mode='code'
+    if mode not in ('login','register','reset','legacy','verify','code','newpass'):mode='login'
+    def field(label,name,typ='text',extra=''):
+        return '<label for="dkf-'+name+'">'+label+'</label><input id="dkf-'+name+'" name="'+name+'" type="'+typ+'" required '+extra+'>'
+    def pw(label,name,existing=False):
+        return '<label for="dkf-'+name+'">'+label+'</label><div class="dkwrap"><input id="dkf-'+name+'" type="password" name="'+name+'" required '+('' if existing else 'minlength="12" ')+'maxlength="128" autocomplete="'+('current-password' if existing else 'new-password')+'"><button class="dkeye" type="button" aria-label="Şifreyi göster" aria-pressed="false"><span class="eyeon">'+_DK408_ICONS['eye']+'</span><span class="eyeoff" hidden>'+_DK408_ICONS['eyeoff']+'</span></button></div>'
+    email=field('E-posta','email','email','maxlength="254" autocomplete="email"')
+    terms='<label class="dkterms"><input type="checkbox" name="terms" value="1" required><span><a href="/terms" target="_blank" rel="noopener">Kullanım koşullarını</a> kabul ediyorum. <a href="/privacy" target="_blank" rel="noopener">Gizlilik politikası</a>.</span></label>'
+    back='<p class="dkauthlinks"><a href="'+_BETA+'">Girişe dön</a></p>'
+    google=''
+    if all(_go_config()):
+        if mode=='login': google='<a class="dkgoogle" href="/auth/google/start">'+_DK408_GOOGLE+' Google ile giriş yap</a>'
+        if mode=='register': google='<a class="dkgoogle" href="'+_BETA+'?mode=register&amp;google=1">'+_DK408_GOOGLE+' Google ile kayıt ol</a>'
+    if mode=='register':
+        title='Hesap oluştur';action='email_register';label='Kod gönder';fields=field('Ad','first',extra='maxlength="80" autocomplete="given-name"')+field('Soyad','last',extra='maxlength="80" autocomplete="family-name"')+field('Kullanıcı adı','username',extra='pattern="[a-z0-9_]{3,24}" maxlength="24" autocomplete="username"')+email+pw('Şifre','password')+pw('Şifre tekrar','repeat')+terms
+        if request.args.get('google')=='1' and all(_go_config()):
+            panel='<main class="dk42auth"><div class="dklogo"><b>DK</b>Video</div><section class="panel"><h1>Google ile kayıt ol</h1><p role="status">'+esc(msg)+'</p><form method="post" action="/auth/google/start"><input type="hidden" name="csrf" value="'+csrf+'">'+terms+'<button class="dkgoogle" type="submit">'+_DK408_GOOGLE+' Google ile devam et</button></form>'+back+'</section></main>'
+            return _beta_page(panel,status,csrf=csrf)
+    elif mode=='reset':title='Şifremi unuttum';action='email_reset';label='Kod gönder';fields=email;back+='<p class="dkauthlinks"><a href="'+_BETA+'?mode=legacy">Kurtarma kodu kullan</a></p>'
+    elif mode=='code':title='Doğrulama kodu';action='email_code';label='Doğrula';fields='<p class="muted">E-postanıza gönderilen 6 haneli kodu girin.</p>'+field('Kod','code',extra='class="dkcode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"');back='<form method="post" action="'+_BETA+'?mode=code"><input type="hidden" name="csrf" value="'+csrf+'"><button class="secondary" name="action" value="email_resend">Kodu tekrar gönder</button></form><p class="dkauthlinks"><a href="'+_BETA+'?mode='+('register' if flow['kind']=='register' else 'reset')+'">İşlemi yeniden başlat</a></p>'
+    elif mode=='newpass':title='Yeni şifre oluştur';action='email_reset_finish';label='Şifremi güncelle';fields=pw('Yeni şifre','password')+pw('Yeni şifre tekrar','repeat');back=''
+    elif mode=='verify':title='Kod ile doğrula';action='email_verify';label='Doğrula';fields=email+field('6 haneli kod','code',extra='class="dkcode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"')+pw('Şifre','password')+pw('Şifre tekrar','repeat')
+    elif mode=='legacy':title='Kurtarma koduyla sıfırla';action='reset';label='Şifreyi güncelle';fields=field('Kullanıcı adı','username')+field('Kurtarma kodu','recovery')+pw('Yeni şifre','password')
+    else:title='Hoş geldiniz';action='login';label='Giriş yap';fields=field('E-posta veya kullanıcı adı','username',extra='autocomplete="username" maxlength="254"')+pw('Şifre','password',True);back='<p class="dkauthlinks"><a href="'+_BETA+'?mode=reset">Şifremi unuttum</a></p><p class="dkauthlinks">Hesabınız yok mu? <a href="'+_BETA+'?mode=register">Hesap oluştur</a></p>'
+    panel='<main class="dk42auth">'+('<a class="dkback" href="/">‹ Ana sayfa</a>' if mode in ('login','register') else '')+'<div class="dklogo"><b>DK</b>Video</div><section class="panel"><h1>'+title+'</h1><p role="status">'+esc(msg)+'</p>'
+    if recovery: return _beta_page(panel+'<p>Kurtarma kodunu güvenli saklayın.</p><p style="overflow-wrap:anywhere">'+esc(recovery)+'</p><a class="download" href="'+_BETA+'/account">Hesap ayarlarına geç</a></section></main>',status,csrf=csrf)
+    panel+='<form method="post" action="'+_BETA+'?mode='+mode+'"><input type="hidden" name="csrf" value="'+csrf+'">'+fields+'<button name="action" value="'+action+'">'+label+'</button></form>'+google+back+'</section></main>'
+    return _beta_page(panel,status,csrf=csrf,script=_DK408_PW_JS)
+
+# Account center: actual existing functions are linked; unavailable features are
+# explicitly labeled rather than simulating purchases or data-management actions.
+def _dk408_setting(title,icon,url,detail=''):
+    return '<a class="dksetting" href="'+url+'">'+_DK408_ICONS[icon]+'<span>'+title+'</span>'+('<small>'+detail+'</small>' if detail else '')+'<small>›</small></a>'
+
+def dk408_account():
+    if not _beta_enabled() or not _acct_persistent():return _acct_redirect(_BETA,303)
+    try:
+        current=_beta_current()
+        if not current:return _acct_redirect(_BETA,303)
+        name,raw,data=current; csrf=_beta_csrf();esc=_acct_escape;profile=data.get('google_profile') or {}; google=bool(data.get('google_subject'))
+        display=profile.get('name') or data.get('display_name') or ('Google hesabı' if google else name);email=profile.get('email') or data.get('email') or '';photo=profile.get('picture','');initials=''.join(x[0] for x in display.split()[:2]).upper()[:2] or 'DK'
+        avatar='<span class="dkavatar">'+esc(initials)
+        try:
+            pp=_go_parse.urlsplit(photo)
+            if pp.scheme=='https' and (pp.hostname or '').endswith('.googleusercontent.com') and not pp.username and not pp.password:avatar+='<img src="'+esc(photo)+'" alt="" referrerpolicy="no-referrer">'
+        except ValueError:pass
+        avatar+='</span>'
+        remaining='Kontrol edilemedi'
+        try:
+            code,done,pending=map(int,_acct_redis('EVAL',_BQUOTA,2,_BPRE+'quota:'+name+':'+_studio_week().isoformat(),_beta_userkey(name),'status','',int(time.time()),raw))
+            if code==1:remaining=str(max(0,5-done))+' / 5'
+        except Exception:pass
+        base=_BETA+'/account'; tab=request.args.get('tab',''); top='<main>'+_dk_shell(); back='<p><a href="'+base+'">‹ Hesap merkezi</a></p>'
+        if tab=='profile': body=back+'<h1>Kişisel bilgiler</h1><section class="panel"><div class="dkprofilehead">'+avatar+'<div><h2>'+esc(display)+'</h2><p>'+esc(email)+'</p></div></div><div class="dkprofilerow"><span>Kullanıcı adı</span><strong>'+esc(name)+'</strong></div><div class="dkprofilerow"><span>E-posta</span><strong>'+('Doğrulandı' if data.get('email_verified') else 'Doğrulanmadı')+'</strong></div></section>'
+        elif tab=='security':body=back+'<h1>Giriş ve güvenlik</h1><section class="panel"><p>'+('Google hesabıyla giriş' if google else 'E-posta veya kullanıcı adıyla giriş')+'</p>'+('<p><a href="https://myaccount.google.com/security">Google güvenlik ayarları</a></p>' if google else '')+('<p><a href="'+_BETA+'/google-link?link=1">Google hesabını bağla</a></p>' if not google and data.get('email_verified') else '')+('<p><a href="'+base+'?tab=manage">Şifreyi değiştir</a></p>' if data.get('email_verified') else '')+'</section>'
+        elif tab=='privacy':body=back+'<h1>Gizlilik ve izinler</h1><section class="panel"><p><a href="/privacy">Gizlilik politikası</a></p><p><a href="/terms">Kullanım koşulları</a></p><p><a href="/contact">Veri ve hesap talepleri</a></p><p class="muted">'+('Koşul sürümü: '+esc(data['terms_version']) if data.get('terms_version') else 'Önceki üyelik')+'</p></section>'
+        elif tab=='usage':body=back+'<h1>Kullanım haklarım</h1><section class="panel"><div class="dkprofilerow"><span>Mevcut paket</span><strong>FREE</strong></div><div class="dkprofilerow"><span>Haftalık video hakkı</span><strong>'+esc(remaining)+'</strong></div><a class="download" href="'+_BETA+'/plans">Paketler</a></section>'
+        elif tab=='manage':body=back+'<h1>Hesabı yönet</h1><section class="panel"><p>Şifreyi değiştirmek için oturumu kapatıp e-posta doğrulaması yapın.</p><form action="'+_BETA+'/password-start" method="post"><input type="hidden" name="csrf" value="'+csrf+'"><button type="submit">Şifre değiştir</button></form><p><a href="/contact">Hesap silme veya destek talebi</a></p></section>'
+        elif tab=='payments':body=back+'<h1>Ödemeler ve satın alımlar</h1><section class="panel"><p>Satın alma sistemi henüz aktif değil.</p><a href="'+_BETA+'/plans">Paketleri incele</a></section>'
+        elif tab=='media':body=back+'<h1>Medya galerim</h1><section class="panel"><p>Medya galerisi henüz aktif değil.</p><a href="/?view=history">İndirme geçmişi</a></section>'
+        elif tab=='preferences':body=back+'<h1>Uygulama ayarları</h1><section class="panel"><p>Tema telefonunuzun ayarına otomatik uyum sağlar.</p><a href="/">Dil seçimi ana sayfada</a></section>'
+        elif tab=='notifications':body=back+'<h1>Bildirimler</h1><section class="panel"><p>Bildirim ayarları henüz aktif değil.</p></section>'
+        else:
+            rows=[('Kişisel bilgiler','account',base+'?tab=profile',''),('Giriş ve güvenlik','shield',base+'?tab=security',''),('Gizlilik ve izinler','shield',base+'?tab=privacy',''),('Ödemeler ve satın alımlar','card',base+'?tab=payments',''),('Paketler ve abonelikler','studio',_BETA+'/plans','FREE'),('Kullanım haklarım','chart',base+'?tab=usage',esc(remaining)),('Medya galerim','studio',base+'?tab=media',''),('Bildirimler','help',base+'?tab=notifications',''),('Dil ve uygulama ayarları','settings',base+'?tab=preferences',''),('Yardım ve destek','help','/contact',''),('Hesabı yönet','settings',base+'?tab=manage','')]
+            body='<h1>Hesap merkezi</h1><section class="panel"><div class="dkprofilehead">'+avatar+'<div><h2>'+esc(display)+'</h2><p>'+esc(email)+'</p><p class="dkverified">'+('E-posta doğrulandı' if data.get('email_verified') else 'FREE üyelik')+'</p></div></div></section><section class="panel dkaccountgroup">'+''.join(_dk408_setting(*row) for row in rows)+'</section><form action="'+_BETA+'" method="post"><input type="hidden" name="csrf" value="'+csrf+'"><button class="secondary dklogout" name="action" value="logout">Çıkış yap</button></form>'
+        r=_beta_page(top+body+_dk_bottom()+'</main>',csrf=csrf,script="document.querySelectorAll('.dkavatar img').forEach(i=>{const fail=()=>i.remove();i.addEventListener('error',fail);if(i.complete&&!i.naturalWidth)fail();});")
+        r.headers['Content-Security-Policy']=r.headers['Content-Security-Policy'].replace("img-src blob: data: 'self';", "img-src blob: data: 'self' https://*.googleusercontent.com;").replace('img-src blob: data:;', 'img-src blob: data: https://*.googleusercontent.com;')
+        return r
+    except Exception as exc:app.logger.warning('DK408 account exception=%s',type(exc).__name__);return _beta_account_page('Hesap bilgileri şu an kullanılamıyor.',503)
+app.view_functions['dk_account_view']=dk408_account
+
+@app.post(_BETA+'/password-start')
+def dk408_password_start():
+    if not _beta_csrf_ok(request.form.get('csrf','')):return _beta_account_page('Güvenlik doğrulaması geçersiz.',403)
+    current=_beta_current()
+    if not current:return _acct_redirect(_BETA,303)
+    token=request.cookies.get(_BSESSION,'')
+    if _acct_csrf_valid(token):_acct_redis('DEL',_beta_sessionkey(token))
+    r=_acct_redirect(_BETA+'?mode=reset',303);r.delete_cookie(_BSESSION,path=_BETA,secure=True,httponly=True,samesite='Strict');return r
+
+def _dk_bottom():
+    items=[('/','home','Anasayfa'),('/?view=history','history','Geçmiş'),(_BETA+'/create','studio','Stüdyo'),(_BETA+'/account','account','Hesabım')]
+    active='account' if request.path.startswith(_BETA+'/account') else 'studio'
+    return '<nav class="dkbottom" aria-label="Alt navigasyon">'+''.join('<a href="'+u+'"'+(' aria-current="page"' if key==active else '')+'><b>'+_DK408_ICONS[key]+'</b>'+label+'</a>' for u,key,label in items)+'</nav>'
+
+_dk408_shell_old=_dk_shell
+def _dk_shell():
+    return _dk408_shell_old().replace('V40.3 BETA','V40.8 BETA').replace('aria-label="Hesabım">♙','aria-label="Hesabım">'+_DK408_ICONS['account']).replace('<a class="dklogo" href="/"><b>DK</b>Video</a>','<a class="dklogo" href="/"><img src="/pwa-icon-192.png?v=4072" alt=""><span>DKVideo</span></a>')
+
+_dk408_page_old=_beta_page
+def _beta_page(panel,status=200,script=None,csrf=None,translate=False):
+    r=_dk408_page_old(panel,status,script,csrf,translate)
+    if r.mimetype=='text/html':
+        h=r.get_data(as_text=True)
+        # reuse embedded approved logo (no extra file deployment needed)
+        m=re.search(r'<link rel="icon" href="(data:image/[^\"]+)"',h)
+        if m:
+            logo='<img src="'+m.group(1)+'" alt="" aria-hidden="true">'
+            h=h.replace('<div class="dklogo"><b>DK</b>Video</div>','<div class="dklogo">'+logo+'<span>DKVideo</span></div>')
+            h=h.replace('<a class="dklogo" href="/"><b>DK</b>Video</a>','<a class="dklogo" href="/">'+logo+'<span>DKVideo</span></a>')
+        r.set_data(h.replace('</head>','<meta name="color-scheme" content="light dark"></head>',1))
+        r.headers['Content-Security-Policy']=r.headers.get('Content-Security-Policy','').replace('img-src blob: data:', "img-src blob: data: 'self'")
+    return r
+
+_dk408_workspace_old=_b28_workspace
+def _b28_workspace(tool):
+    r=make_response(_dk408_workspace_old(tool))
+    if r.status_code!=200 or r.mimetype!='text/html':return r
+    h=r.get_data(as_text=True)
+    # Work only on markup, never replace application JavaScript or form field IDs.
+    start=h.find('<body'); end=h.find('</body>',start)
+    if start<0 or end<0:return r
+    prefix=h[:start];body=h[start:end];suffix=h[end:]
+    body=re.sub(r'<body([^>]*)>',lambda m:'<body'+(re.sub(r'class="([^\"]*)"',r'class="\1 dkcompact"',m[1]) if 'class=' in m[1] else m[1]+' class="dkcompact"')+'>',body,count=1)
+    parts=re.split(r'(<script\b[^>]*>.*?</script>)',body,flags=re.S)
+    for i in range(0,len(parts),2):
+        x=parts[i]
+        if tool!='plans':
+            x=re.sub(r'(<h1>[^<]*</h1>)<p class="muted">[^<]*</p>',r'\1',x,count=1)
+            # Collapse long static notes but preserve interactive messages, consent and all IDs.
+            x=re.sub(r'<p class="muted">([^<]{90,})</p>',r'<details class="dkmore"><summary>Bilgi</summary><p>\1</p></details>',x)
+            x=re.sub(r'<p class="b28note">([^<]+)</p>',r'<details class="dkmore"><summary>Kullanım bilgileri</summary><p>\1</p></details>',x)
+            x=x.replace('<h2>Fotoğraflardan video oluştur</h2>','').replace('<h2>AI görsel oluştur · V35</h2>','')
+            x=x.replace('Gerçek AI video · Yakında','AI video · Yakında')
+            x=x.replace('<small>5 ortak video hakkı · Pazartesi 00.00 (Türkiye saati). Başarısız veya iptal edilen çıktılar sayılmaz.</small>', '<details class="dkmore"><summary>Kota bilgisi</summary><small>5 ortak video hakkı · Pazartesi 00.00 (Türkiye saati). Başarısız veya iptal edilen çıktılar sayılmaz.</small></details>')
+        parts[i]=x
+    h=prefix+''.join(parts)+suffix
+    # Enhance ratio control using the actual select values; keep the select and
+    # its listeners intact and do not hide it until enhancement succeeds.
+    csp=r.headers.get('Content-Security-Policy','');nonce=re.search(r"'nonce-([^']+)'",csp)
+    if nonce and tool in ('create','story','edit','dub','captions'):
+        js="""(()=>{const q=document.getElementById('ratio')||document.getElementById('eratio');if(!q||q.tagName!=='SELECT')return;const opts=[...q.options];if(!opts.length)return;const wrap=document.createElement('div');wrap.className='dkformat';for(const o of opts){let m=o.textContent.match(/(9:16|16:9|1:1)/);if(!m)continue;let b=document.createElement('button');b.type='button';const dims={'9:16':[10,16],'16:9':[18,10],'1:1':[14,14]}[m[0]];const ns='http://www.w3.org/2000/svg',ic=document.createElementNS(ns,'svg'),rect=document.createElementNS(ns,'rect');ic.setAttribute('viewBox','0 0 24 24');rect.setAttribute('x',(24-dims[0])/2);rect.setAttribute('y',(24-dims[1])/2);rect.setAttribute('width',dims[0]);rect.setAttribute('height',dims[1]);rect.setAttribute('rx','2');rect.setAttribute('fill','none');rect.setAttribute('stroke','currentColor');rect.setAttribute('stroke-width','1.7');ic.append(rect);b.append(ic,document.createTextNode(m[0]));b.dataset.value=o.value;b.setAttribute('aria-label',o.textContent);b.onclick=()=>{q.value=o.value;q.dispatchEvent(new Event('change',{bubbles:true}));sync()};wrap.appendChild(b)}if(wrap.children.length!==opts.length)return;function sync(){for(const b of wrap.children){b.disabled=q.disabled;b.setAttribute('aria-pressed',String(b.dataset.value===q.value))}}q.insertAdjacentElement('afterend',wrap);q.classList.add('dkselect-native');q.tabIndex=-1;q.setAttribute('aria-hidden','true');q.addEventListener('change',sync);const grid=q.parentElement.parentElement;if(grid.classList.contains('grid'))grid.classList.add('dkformatgrid');new MutationObserver(sync).observe(q,{attributes:true,attributeFilter:['disabled']});sync()})();"""
+        h=h.replace('</body>','<script nonce="'+nonce[1]+'">'+js+'</script></body>',1)
+        if tool in ('create','story'):
+            advanced_js="""(()=>{const p=document.getElementById('photos')?.closest('.panel');if(!p)return;const field=id=>p.querySelector('#'+id),label=id=>p.querySelector('label[for='+id+']');const group=(title,start,end)=>{if(!start||!end||start.parentElement!==p||end.parentElement!==p)return;let a=[],n=start;while(n){a.push(n);if(n===end)break;n=n.nextElementSibling}if(a.at(-1)!==end)return;const d=document.createElement('details'),s=document.createElement('summary');d.className='dkadvanced';s.textContent=title;d.append(s);p.insertBefore(d,start);a.forEach(x=>d.append(x))};const quality=field('quality');if(quality){let last=quality.nextElementSibling;if(!last?.classList.contains('dkmore'))last=quality;group('Kalite ve çözünürlük',label('quality'),last)}const filter=field('fxfilter');const transition=field('fxtransition');if(filter&&transition){let start=filter.closest('.grid')||label('fxfilter');let last=transition.nextElementSibling;if(!last?.classList.contains('dkmore'))last=transition;group('Efekt ve geçiş',start,last)}group('Yazı ekle',label('caption'),field('caption'));const m=field('music');const volume=field('volume');if(m&&volume){let end=volume.nextElementSibling;if(end?.tagName!=='LABEL')end=volume;group('Müzik ve ses',label('music'),end)}})();"""
+            h=h.replace('</body>','<script nonce="'+nonce[1]+'">'+advanced_js+'</script></body>',1)
+    r.set_data(h);return r
+
+_B28_CSS += " .dkeye span[hidden]{display:none!important} .dk42auth .dkgoogle{color:#202124!important} @media(prefers-color-scheme:light){.dk42auth .dklogo span,.dkhead .dklogo span{color:#0f172a}.dk42auth .dkgoogle{color:#202124!important}}"
+
+_B28_CSS += " .dkformatgrid{grid-template-columns:1fr!important} .dkformatgrid>div{min-width:0} .dkformat button{white-space:nowrap} .dkformat svg{margin-right:3px} .dk42auth .dkback{font-size:12px;text-decoration:none} .dkcompact .dkadvanced{border-top:1px solid #334155} .dkcompact .dkadvanced>summary{font-weight:600} @media(prefers-color-scheme:light){.dkcompact .dkadvanced{border-color:#cbd5e1}}"

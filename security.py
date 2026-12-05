@@ -41,7 +41,8 @@ def security_gate():
         if request.headers.get('Sec-Fetch-Site') == 'cross-site':
             return jsonify(error='İstek reddedildi. / Request rejected.'), 403
         origin = request.headers.get('Origin')
-        if origin and origin != 'https://zavix.onrender.com':
+        expected = 'https://dkvideo.onrender.com' if request.host.split(':')[0].lower() == 'dkvideo.onrender.com' else 'https://zavix.onrender.com'
+        if origin and origin != expected:
             return jsonify(error='İstek reddedildi. / Request rejected.'), 403
         if not request.is_json:
             return jsonify(error='Geçersiz istek. / Invalid request.'), 415

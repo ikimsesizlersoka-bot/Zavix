@@ -33,10 +33,12 @@ CSS = '''*{box-sizing:border-box}body{margin:0;background:#100d20;color:#f2edff;
 def page(kind):
     lang = 'en' if request.args.get('lang') == 'en' else 'tr'
     title, body = contact(lang) if kind == 'contact' else PAGES[kind][lang]
+    title=title.replace('ZAVIX','DKVideo'); body=body.replace('ZAVIX','DKVideo')
+    if kind in ('privacy','terms'): body += ACCOUNT_NOTES[kind][lang]
     back = 'Home' if lang == 'en' else 'Ana sayfa'
     labels = ('Privacy', 'Terms', 'Contact') if lang == 'en' else ('Gizlilik', 'Koşullar', 'İletişim')
     links = ' '.join(f'<a href="/{p}?lang={lang}">{label}</a>' for p,label in zip(('privacy','terms','contact'),labels))
-    html = f'''<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#100d20"><title>{title} | ZAVIX</title><style>{CSS}</style></head><body><main><nav><a href="/">← ZAVIX · {back}</a><div><a href="/{kind}?lang=tr" lang="tr">TR</a> · <a href="/{kind}?lang=en" lang="en">EN</a></div></nav><article><h1>{title}</h1>{body}</article><footer>{links}</footer></main></body></html>'''
+    html = f'''<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1426"><title>{title} | DKVideo</title><style>{CSS}</style></head><body><main><nav><a href="/">← DKVideo · {back}</a><div><a href="/{kind}?lang=tr" lang="tr">TR</a> · <a href="/{kind}?lang=en" lang="en">EN</a></div></nav><article><h1>{title}</h1>{body}</article><footer>{links}</footer></main></body></html>'''
     return Response(html, mimetype='text/html', headers={'X-Content-Type-Options':'nosniff', 'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'", 'Cache-Control':'no-cache'})
 
 @app.get('/privacy')
@@ -46,7 +48,7 @@ def zavix_terms(): return page('terms')
 @app.get('/contact')
 def zavix_contact(): return page('contact')
 
-STYLE = '<style>.zavix-public-links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 15px;margin:12px auto 20px;font-size:13px}.zavix-public-links a{color:#cbb4f5;text-decoration:underline;text-underline-offset:3px}.zavix-public-links .en{display:none}html[lang="en"] .zavix-public-links .en{display:inline}html[lang="en"] .zavix-public-links .tr{display:none}</style>'
+STYLE = '<style>.zavix-public-links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 15px;margin:12px auto 20px;font-size:13px}.zavix-public-links a{color:#93c5fd;text-decoration:underline;text-underline-offset:3px}.zavix-public-links .en{display:none}html[lang="en"] .zavix-public-links .en{display:inline}html[lang="en"] .zavix-public-links .tr{display:none}</style>'
 LINKS = '<nav class="zavix-public-links" aria-label="ZAVIX"><a class="tr" href="/privacy">Gizlilik politikası</a><a class="tr" href="/terms">Kullanım koşulları</a><a class="tr" href="/contact">İletişim</a><a class="en" href="/privacy?lang=en">Privacy policy</a><a class="en" href="/terms?lang=en">Terms of use</a><a class="en" href="/contact?lang=en">Contact</a></nav>'
 _original_home = app.view_functions['home']
 
@@ -59,3 +61,9 @@ def legal_home():
     return response
 
 app.view_functions['home'] = legal_home
+
+ACCOUNT_NOTES = {
+ 'privacy': {'tr':'<h2>Üyelik bilgileri</h2><p>Üyelikte ad, kullanıcı adı, e-posta, doğrulama durumu, şifre özeti, oturum bilgisi, kullanım hakkı sayaçları ve koşul onay tarihi ile sürümü işlenir. Google ile girişte Google kimliği, ad, e-posta ve profil fotoğrafı bilgileri alınır. Doğrulama kodu gönderimi için Brevo kullanılır. Hesap verileri Upstash Redis üzerinde tutulur. Üretim araçları, seçilen işleme göre dış hizmetlerle veri paylaşabilir; araç ekranındaki bilgilendirmeyi inceleyin. Hesap veya kişisel veri talepleri için iletişim sayfasını kullanın.</p>', 'en':'<h2>Account information</h2><p>Registration processes name, username, email, verification status, password hash, session information, usage counters and terms acceptance date and version. Google sign-in retrieves Google identity, name, email and profile picture information. Brevo sends verification codes. Account records are stored in Upstash Redis. Production tools may share information with external services depending on the operation; review the information in the relevant tool. Use Contact for account or personal data requests.</p>'},
+ 'terms': {'tr':'<h2>Üyelik ve üretim araçları</h2><p>Hesap oluştururken kullanım koşulları onaylanır. Yalnızca kullanma hakkınız olan medya ve sesleri işleyin. Başkasının sesini taklit etmek için gerekli izinleri alın. Kullanım hakları ve erişim sınırları deneme aşamasında değişebilir. Satın alma sistemi aktif değilse ücret alınmaz. Hesap güvenliğinden ve giriş bilgilerinin gizliliğinden sorumlusunuz.</p>', 'en':'<h2>Accounts and production tools</h2><p>Terms are accepted when registering. Process only media and audio you have permission to use. Obtain necessary permission before imitating another person’s voice. Usage allowances and access limits may change during the trial. No charge is made while purchasing is disabled. Keep your account credentials secure.</p>'}
+}
+CSS += "body{background:#0b1426;color:#f1f5f9}article{background:#172b46;border-color:#475569}a,h1{color:#93c5fd}p,small{color:#cbd5e1} @media(prefers-color-scheme:light){html{color-scheme:light}body{background:#f8fafc;color:#0f172a}article{background:white;border-color:#cbd5e1}a,h1{color:#1d4ed8}p,small{color:#475569}}"

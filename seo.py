@@ -2,7 +2,7 @@
 from analytics import app
 from flask import Response
 
-SITE = 'https://zavix.onrender.com/'
+SITE = 'https://dkvideo.onrender.com/'
 ROBOTS = (
     'User-agent: *\n'
     'Allow: /\n'
