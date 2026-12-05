@@ -4101,3 +4101,229 @@ def _dk40117_tracked_popen(cmd, **kwargs):
             cmd[at:at] = ['--fragment-retries', '2']
     return _dk40117_tracked_previous(cmd, **kwargs)
 _dk40113_progress.tracked_popen = _dk40117_tracked_popen
+
+
+# V40.11.8 — isolated public TikTok photo support.
+def _dk40118_make_photo_support():
+    """Bounded public TikTok photo posts, no credentials or access circumvention."""
+    import io
+    import json
+    import re
+    import time
+    import threading
+    import zipfile
+    from collections import OrderedDict
+    from html.parser import HTMLParser
+    from urllib.parse import urlsplit, urljoin
+    from urllib.request import Request, build_opener, HTTPRedirectHandler
+    from urllib.error import HTTPError
+
+    MAX_PHOTOS = 35
+    MAX_IMAGE = 8 * 1024 * 1024
+    MAX_TOTAL = 60 * 1024 * 1024
+    PAGE_MAX = 4 * 1024 * 1024
+    POST = re.compile(r'/@[A-Za-z0-9_.-]+/photo/([0-9]+)/?')
+    SHORT = re.compile(r'/[A-Za-z0-9]+/?')
+    CDNS = ('tiktokcdn.com','tiktokcdn-us.com','tiktokcdn-eu.com','tiktokcdn-eu.net','tiktokcdn.net','tiktokcdn.com.cn')
+    class PhotoError(Exception): pass
+    class NoRedirect(HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl): return None
+    OPENER = build_opener(NoRedirect())
+    CACHE = OrderedDict()
+    LOCK = threading.Lock()
+
+    def safe_url(url, cdn=False):
+        if not isinstance(url,str) or len(url)>4000: return None
+        try:
+            p=urlsplit(url); h=p.hostname or ''
+            if p.scheme!='https' or p.username is not None or p.password is not None or p.port not in (None,443): return None
+            if cdn:
+                return url if any(h==s or h.endswith('.'+s) for s in CDNS) else None
+            if h=='www.tiktok.com' and POST.fullmatch(p.path): return 'https://www.tiktok.com'+p.path.rstrip('/')
+            if h in ('vt.tiktok.com','vm.tiktok.com') and SHORT.fullmatch(p.path): return 'https://'+h+p.path
+        except ValueError: pass
+        return None
+
+    class Embedded(HTMLParser):
+        def __init__(self): super().__init__(convert_charrefs=False); self.active=False; self.parts=[]
+        def handle_starttag(self, tag, attrs):
+            if tag=='script' and dict(attrs).get('id')=='__UNIVERSAL_DATA_FOR_REHYDRATION__': self.active=True
+        def handle_endtag(self,tag):
+            if tag=='script': self.active=False
+        def handle_data(self,data):
+            if self.active: self.parts.append(data)
+
+    def parse_page(raw, postid):
+        p=Embedded(); p.feed(raw.decode('utf-8','replace')); p.close()
+        try:
+            root=json.loads(''.join(p.parts)); detail=root['__DEFAULT_SCOPE__']['webapp.video-detail']
+            if detail.get('statusCode',0) not in (0,'0',None): raise PhotoError('unavailable')
+            item=detail['itemInfo']['itemStruct']
+            if str(item.get('id'))!=str(postid): raise PhotoError('unavailable')
+            if item.get('privateItem') or item.get('secret') or (item.get('author') or {}).get('privateAccount'): raise PhotoError('unavailable')
+            imgs=item['imagePost']['images']
+            if not isinstance(imgs,list) or not 1<=len(imgs)<=MAX_PHOTOS: raise PhotoError('unavailable')
+            urls=[]
+            for img in imgs:
+                candidates=(img.get('imageURL') or {}).get('urlList') or []
+                if not isinstance(candidates,list): raise PhotoError('unavailable')
+                candidates=[u for u in candidates if safe_url(u,True)]
+                if not candidates: raise PhotoError('unavailable')
+                # Prefer URLs advertised as JPEG, otherwise detect the actual file type.
+                urls.append(sorted(candidates,key=lambda u: not bool(re.search(r'\.jpe?g(?:\?|$)',u,re.I)))[0])
+            return {'title':str(item.get('desc') or 'TikTok')[:240],'urls':urls}
+        except (ValueError,KeyError,TypeError,AttributeError): raise PhotoError('unavailable') from None
+
+    def fetch(url, limit, deadline, cdn=False):
+        for _ in range(4):
+            url=safe_url(url,cdn)
+            if not url: raise PhotoError('unavailable')
+            remaining=deadline-time.monotonic()
+            if remaining<=0: raise PhotoError('timeout')
+            req=Request(url,headers={'User-Agent':'Mozilla/5.0','Accept':'image/jpeg,image/png,image/webp' if cdn else 'text/html'})
+            try:
+                with OPENER.open(req,timeout=min(5,remaining)) as res:
+                    raw=bytearray()
+                    while True:
+                        if time.monotonic()>deadline: raise PhotoError('timeout')
+                        chunk=res.read(min(65536,limit+1-len(raw)))
+                        if not chunk: break
+                        raw.extend(chunk)
+                        if len(raw)>limit: raise PhotoError('size')
+                    return url,bytes(raw)
+            except HTTPError as e:
+                with e:
+                    if e.code not in (301,302,303,307,308): raise PhotoError('unavailable') from None
+                    loc=e.headers.get('Location')
+                    if not loc: raise PhotoError('unavailable')
+                    url=urljoin(url,loc)
+            except (OSError,ValueError): raise PhotoError('unavailable') from None
+        raise PhotoError('unavailable')
+
+    def metadata(url):
+        key=safe_url(url)
+        if not key: raise PhotoError('unavailable')
+        with LOCK:
+            entry=CACHE.get(key)
+            if entry and entry[0]>time.monotonic(): return entry[1]
+        final,raw=fetch(key,PAGE_MAX,time.monotonic()+12)
+        match=POST.fullmatch(urlsplit(final).path)
+        if not match: raise PhotoError('unavailable')
+        result=parse_page(raw,match.group(1))
+        with LOCK:
+            CACHE[key]=(time.monotonic()+120,result); CACHE.move_to_end(key)
+            while len(CACHE)>32: CACHE.popitem(last=False)
+        return result
+
+    def image_type(raw):
+        if raw.startswith(b'\xff\xd8\xff') and raw.endswith(b'\xff\xd9'): return 'jpg','image/jpeg'
+        if raw.startswith(b'\x89PNG\r\n\x1a\n'): return 'png','image/png'
+        if len(raw)>=12 and raw[:4]==b'RIFF' and raw[8:12]==b'WEBP': return 'webp','image/webp'
+        raise PhotoError('unavailable')
+
+    def download(url, choice):
+        info=metadata(url); urls=info['urls']
+        if choice=='all': indices=list(range(len(urls)))
+        elif isinstance(choice,str) and re.fullmatch(r'[0-9]{1,2}',choice) and 0<=int(choice)<len(urls): indices=[int(choice)]
+        else: raise PhotoError('invalid')
+        deadline=time.monotonic()+70; total=0; files=[]
+        for index in indices:
+            _,raw=fetch(urls[index],min(MAX_IMAGE,MAX_TOTAL-total),deadline,True)
+            ext,mime=image_type(raw); total+=len(raw)
+            files.append((f'DKVideo-{index+1:02d}.{ext}',mime,raw))
+        if len(files)==1:
+            name,mime,raw=files[0];return raw,mime,name
+        output=io.BytesIO()
+        with zipfile.ZipFile(output,'w',compression=zipfile.ZIP_STORED) as z:
+            for name,_,raw in files: z.writestr(name,raw)
+        if output.tell()>MAX_TOTAL: raise PhotoError('size')
+        return output.getvalue(),'application/zip','DKVideo-photos.zip'
+
+    from types import SimpleNamespace
+    return SimpleNamespace(metadata=metadata, download=download, safe_url=safe_url, PhotoError=PhotoError, POST=POST, parse_page=parse_page, image_type=image_type)
+_dk40118_photo=_dk40118_make_photo_support()
+from flask import send_file as _dk40118_send_file
+from server import slot as _dk40118_slot, lock as _dk40118_lock, recent as _dk40118_recent
+import io as _dk40118_io
+
+def _dk40118_rate():
+    with _dk40118_lock:
+        now=time.monotonic()
+        while _dk40118_recent and _dk40118_recent[0]<now-60: _dk40118_recent.popleft()
+        if len(_dk40118_recent)>=5:return False
+        _dk40118_recent.append(now);return True
+
+def _dk40118_same_origin():
+    origin=request.headers.get('Origin')
+    return request.headers.get('Sec-Fetch-Site') not in ('cross-site','same-site') and (not origin or origin==_dk408_origin())
+
+def _dk40118_preview_error(code,status):
+    r=make_response({'error':code},status);r.headers['Cache-Control']='private, no-store';return r
+
+_dk40118_previous_preview=app.view_functions['video_preview']
+def _dk40118_preview():
+    data=request.get_json(silent=True)
+    url=data.get('url') if isinstance(data,dict) else None
+    canonical=_dk40118_photo.safe_url(url)
+    if not canonical or not _dk40118_same_origin():return _dk40118_previous_preview()
+    direct='/photo/' in canonical
+    original=None
+    if not direct:
+        original=make_response(_dk40118_previous_preview())
+        # Do not alter successful normal video previews or retry a denied request.
+        if original.status_code not in (400,422):return original
+    if not _dk40118_slot.acquire(blocking=False):return original if original is not None else _dk40118_preview_error('busy',429)
+    try:
+        if direct and not _dk40118_rate():return _dk40118_preview_error('busy',429)
+        info=_dk40118_photo.metadata(canonical)
+        result={'platform':'TikTok','title':info['title'],'thumbnail':info['urls'][0],
+                'duration':None,'resolutions':[],'kind':'photo','photos':info['urls']}
+        r=make_response(result);r.headers['Cache-Control']='private, no-store';return r
+    except _dk40118_photo.PhotoError as exc:
+        if original is not None:return original
+        return _dk40118_preview_error('timeout' if str(exc)=='timeout' else 'unavailable',504 if str(exc)=='timeout' else 422)
+    except Exception:
+        app.logger.warning('DKVideo photo preview unavailable');return original if original is not None else _dk40118_preview_error('unavailable',422)
+    finally:_dk40118_slot.release()
+app.view_functions['video_preview']=_dk40118_preview
+
+_dk40118_previous_download=app.view_functions['download']
+def _dk40118_download():
+    data=request.get_json(silent=True)
+    if not isinstance(data,dict) or data.get('format')!='photo':return _dk40118_previous_download()
+    en=request.headers.get('X-Zavix-Lang')=='en'
+    def err(tr,eng,status):
+        r=make_response({'error':eng if en else tr},status);r.headers['Cache-Control']='private, no-store';return r
+    if not _dk40118_same_origin():return err('İstek reddedildi.','Request rejected.',403)
+    if not _dk40118_photo.safe_url(data.get('url')):return err('Geçerli TikTok fotoğraf bağlantısı gerekli.','A valid TikTok photo link is required.',400)
+    if not _dk40118_rate():return err('Sunucu yoğun. Tekrar dene.','Server busy. Try again.',429)
+    if not _dk40118_slot.acquire(blocking=False):return err('Başka bir içerik işleniyor.','Another item is being processed.',429)
+    try:
+        raw,mime,name=_dk40118_photo.download(data['url'],data.get('quality'))
+        r=_dk40118_send_file(_dk40118_io.BytesIO(raw),mimetype=mime,as_attachment=True,download_name=name)
+        r.headers['Cache-Control']='private, no-store';return r
+    except _dk40118_photo.PhotoError as exc:
+        if str(exc)=='size':return err('Fotoğraf 8 MB veya toplam 60 MB sınırını aşıyor.','Image exceeds 8 MB or total exceeds 60 MB.',413)
+        if str(exc)=='timeout':return err('Fotoğraf işlemi zaman aşımına uğradı. Tek tek dene.','Photo request timed out. Try individual images.',504)
+        if str(exc)=='invalid':return err('Geçersiz fotoğraf seçimi.','Invalid photo selection.',400)
+        return err('Fotoğraflar alınamadı. Herkese açık ve indirme iznin olan bir gönderi dene.','Photos unavailable. Try a public post you have permission to download.',422)
+    except Exception:
+        app.logger.warning('DKVideo photo download unavailable');return err('Fotoğraf alınamadı.','Photo unavailable.',422)
+    finally:_dk40118_slot.release()
+app.view_functions['download']=_dk40118_download
+
+# Preserve existing preview state machine and download transport; only add a photo choice.
+_dk40113_preview.SCRIPT=_dk40113_preview.SCRIPT.replace("metadataOnly:!!info?.metadata_only", "metadataOnly:!!info?.metadata_only,photos:info?.kind==='photo'?info.photos:null")
+_dk40113_preview.SCRIPT=_dk40113_preview.SCRIPT.replace("const d=info.duration;", "if(info.kind==='photo'){get('preview-duration').textContent=info.photos.length+(document.documentElement.lang==='en'?' photos':' fotoğraf');get('preview-quality').textContent=document.documentElement.lang==='en'?'Photo post':'Fotoğraf paylaşımı';}else{const d=info.duration;")
+_dk40113_preview.SCRIPT=_dk40113_preview.SCRIPT.replace("r.length?r.map(n=>n+'p').join(' · '):t('unknown'));}document.dispatchEvent", "r.length?r.map(n=>n+'p').join(' · '):t('unknown'));}}document.dispatchEvent")
+_dk40113_preview.SCRIPT=_dk40113_preview.SCRIPT.replace('controller.abort(),35000','controller.abort(),55000')
+_dk40113_progress.SCRIPT=_dk40113_progress.SCRIPT.replace("let display={phase:", "const fmtOriginal=[...el('format').options].map(o=>o.cloneNode(true)),qualityOriginal=[...el('quality').options].map(o=>o.cloneNode(true));let photoMode=false,photoSource='',photoURLs=[],oldFormat=el('format').value,oldQuality=el('quality').value;\nfunction photoChoices(p){const list=Array.isArray(p?.photos)&&p.ready?p.photos:null;const on=!!list;if(!busy&&(on!==photoMode||(on&&photoSource!==p.url))){if(on){if(!photoMode){oldFormat=el('format').value;oldQuality=el('quality').value;}photoMode=true;photoSource=p.url;photoURLs=list;el('format').replaceChildren(new Option(tr('Fotoğraf · Görsel','Photo · Image'),'photo'));el('quality').replaceChildren();if(list.length>1)el('quality').add(new Option(tr('Tüm fotoğraflar','All photos')+' ('+list.length+')','all'));list.forEach((_,i)=>el('quality').add(new Option(tr('Fotoğraf ','Photo ')+(i+1),String(i))));}else{photoMode=false;photoSource='';photoURLs=[];el('format').replaceChildren(...fmtOriginal.map(o=>o.cloneNode(true)));el('quality').replaceChildren(...qualityOriginal.map(o=>o.cloneNode(true)));el('format').value=oldFormat;el('quality').value=oldQuality;el('quality').disabled=oldFormat==='mp3';}clearResult();}if(photoMode){const i=Number(el('quality').value);const src=photoURLs[Number.isInteger(i)?i:0];const cover=el('preview-cover');if(src&&cover&&cover.getAttribute('src')!==src){cover.src=src;cover.hidden=false;}}}\nlet display={phase:",1)
+_dk40113_progress.SCRIPT=_dk40113_progress.SCRIPT.replace("const ready=!!p?.ready", "photoChoices(p);const ready=!!p?.ready",1)
+_dk40113_progress.SCRIPT=_dk40113_progress.SCRIPT.replace("tr('↓ İndir','↓ Download');}","photoMode?tr('↓ Fotoğraf indir','↓ Download photo'):tr('↓ İndir','↓ Download');}",1)
+_dk40113_progress.SCRIPT=_dk40113_progress.SCRIPT.replace("timer=setTimeout(poll,1200);", "if(fmt!=='photo')timer=setTimeout(poll,1200);",1)
+_dk40113_progress.SCRIPT=_dk40113_progress.SCRIPT.replace("type.startsWith('video/')||type.startsWith('audio/')||type.includes('octet-stream')", "fmt==='photo'?(['image/jpeg','image/png','image/webp','application/zip'].some(m=>type.split(';')[0]===m)):(type.startsWith('video/')||type.startsWith('audio/')||type.includes('octet-stream'))",1)
+_dk40113_progress.SCRIPT=_dk40113_progress.SCRIPT.replace("+'.'+fmt;show({phase:'received'", "+'.'+(fmt==='photo'?({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/zip':'zip'}[blob.type.split(';')[0]]||'jpg'):fmt);show({phase:'received'",1)
+_dk40113_progress.SCRIPT=_dk40113_progress.SCRIPT.replace("el('format').disabled=false;el('quality').disabled=el('format').value==='mp3';", "el('format').disabled=false;el('quality').disabled=el('format').value==='mp3';",1)
+_DK409_MENU_JS+=r"""
+(()=>{if(location.pathname!=='/')return;const change=()=>{const en=document.documentElement.lang==='en';const label=document.getElementById('link-label');if(label)label.textContent=en?'CONTENT LINK':'İÇERİK BAĞLANTISI';const title=document.querySelector('.hero h1 span:last-child');if(title)title.textContent=en?'Download your content.':'İçeriğini indir.';};change();new MutationObserver(change).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});})();
+"""
