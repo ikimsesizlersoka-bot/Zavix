@@ -1,7 +1,9 @@
 FROM python:3.12-slim
 ENV PYTHONUNBUFFERED=1 PORT=10000
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg ca-certificates && rm -rf /var/lib/apt/lists/*
-RUN pip install --no-cache-dir 'Flask>=3.1,<4' 'gunicorn>=23,<26' 'yt-dlp[default]' curl_cffi
+RUN pip install --no-cache-dir 'Flask>=3.1,<4' 'gunicorn>=23,<26' curl_cffi
+# Use upstream yt-dlp nightly channel for current extractor fixes.
+RUN pip install --no-cache-dir --upgrade --pre 'yt-dlp[default]' && python -m yt_dlp --version
 WORKDIR /app
 RUN pip install --no-cache-dir huggingface_hub
 
@@ -27,4 +29,4 @@ RUN useradd --create-home zavix
 USER zavix
 EXPOSE 10000
 
-CMD ["sh", "-c", "exec gunicorn --workers 1 --threads 4 --timeout 150 --bind 0.0.0.0:${PORT:-10000} studio:app"]
+CMD ["sh", "-c", "printf 'DKVideo yt-dlp version: ' && python -m yt_dlp --version && exec gunicorn --workers 1 --threads 4 --timeout 150 --bind 0.0.0.0:${PORT:-10000} studio:app"]
