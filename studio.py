@@ -2669,7 +2669,7 @@ def dk_google_start():
     challenge=base64.urlsafe_b64encode(_acct_hash.sha256(verifier.encode()).digest()).decode().rstrip('=')
     try:
         if int(_acct_redis('EVAL',_BRATE,1,_BPRE+'google-start',60))>30: return _beta_account_page('Daha sonra tekrar deneyin.',429)
-        consent=request.method=='POST' and request.form.get('terms')=='1' and _beta_csrf_ok(request.form.get('csrf',''))
+        consent=request.method=='POST' and _beta_csrf_ok(request.form.get('csrf','')) and (request.form.get('terms')=='1' or bool(_dk40101_read()))
         if request.method=='POST' and not consent: return _beta_account_page('Kullanım koşullarını kabul edin.',400)
         link=None
         if request.args.get('link')=='1':
@@ -2843,7 +2843,7 @@ def _dk45_auth():
         if action in ('email_register','email_reset'):
             if int(_acct_redis('EVAL',_BRATE,1,ek+':send',60))>1: return _beta_account_page('Yeni kod için 60 saniye bekleyin.',429)
             if action=='email_register':
-                if not re.fullmatch(r'[a-z0-9_]{3,24}',username) or username.startswith('g_') or not 12<=len(password)<=128 or password!=request.form.get('repeat') or request.form.get('terms')!='1': return _beta_account_page('Kayıt bilgilerini kontrol edin.',400)
+                if not re.fullmatch(r'[a-z0-9_]{3,24}',username) or username.startswith('g_') or not 12<=len(password)<=128 or password!=request.form.get('repeat') or (request.form.get('terms')!='1' and not _dk40101_read()): return _beta_account_page('Kayıt bilgilerini kontrol edin.',400)
                 first=request.form.get('first','').strip(); last=request.form.get('last','').strip()
                 if not first or not last or len(first)>80 or len(last)>80: return _beta_account_page('Ad ve soyadı kontrol edin.',400)
                 if name or _acct_redis('GET',_beta_userkey(username)): return _beta_account_page('Kayıt tamamlanamadı. Başka bilgiler deneyin.',409)
@@ -3161,7 +3161,7 @@ def dk409_public_theme(r):
     if nonce or not csp:
         js=_DK409_MENU_JS+('' if path=='/' else _DK409_LANG_JS)
         h=h.replace('</body>','<script'+(' nonce="'+nonce[1]+'"' if nonce else '')+'>'+js+'</script></body>',1)
-    h=h.replace('V40.8 BETA','V40.10 BETA').replace('V40.7.1 BETA','V40.10 BETA')
+    h=h.replace('V40.8 BETA','V40.10.5 BETA').replace('V40.7.1 BETA','V40.10.5 BETA')
     r.set_data(h);return r
 
 def _dk409_save(name,raw,data):
@@ -3221,7 +3221,7 @@ def _dk409_account(msg='',status=200,tab=None):
         elif tab=='notifications':
             title='Bildirimler';body=_dk40102_notifications(data,csrf)+_dk40102_reply_notices(name)
         elif tab=='preferences':
-            title='Dil ve uygulama ayarları';body='<section class="panel"><label for="dk409-language">Dil</label><select id="dk409-language"><option value="tr">Türkçe</option><option value="en">İngilizce</option></select>'+_dk409_row('Telefon teması','Otomatik')+_dk409_row('Sürüm','V40.10.4 BETA')+'<p class="dk409-note">Dil tercihi bu tarayıcıda kaydedilir. Bazı Stüdyo ve sistem mesajları henüz tamamen çevrilmemiştir.</p><p>'+_dk409_link('Uygulamayı yükle','/?install=1')+'</p></section>'
+            title='Dil ve uygulama ayarları';body='<section class="panel"><label for="dk409-language">Dil</label><select id="dk409-language"><option value="tr">Türkçe</option><option value="en">İngilizce</option></select>'+_dk409_row('Telefon teması','Otomatik')+_dk409_row('Sürüm','V40.10.5 BETA')+'<p class="dk409-note">Dil tercihi bu tarayıcıda kaydedilir. Bazı Stüdyo ve sistem mesajları henüz tamamen çevrilmemiştir.</p><p>'+_dk409_link('Uygulamayı yükle','/?install=1')+'</p></section>'
         elif tab=='support':
             title='Yardım ve destek';body=_dk40102_support_page(name,data,csrf)
         elif tab=='terms':
@@ -3374,9 +3374,6 @@ _DK4010_BRANDS={
  'YouTube':'<svg class="dk4010-brandicon" viewBox="0 0 48 48" aria-hidden="true"><rect x="3" y="9" width="42" height="30" rx="9" fill="#ff0033"/><path d="M20 16v16l13-8z" fill="white"/></svg>'}
 _DK4010_PRE_JS='''(()=>{const logos='''+json.dumps(_DK4010_BRANDS,ensure_ascii=False)+''';const en=(()=>{try{return (localStorage.getItem('zavix-language')||navigator.language||'tr').startsWith('en')}catch{return false}})();let serial=0;function icon(name){const t=document.createElement('template');t.innerHTML=logos[name].replaceAll('dkigGRAD','dkigGRAD'+(++serial));return t.content.firstElementChild}const d=document.querySelector('.dkdrawer,#drawer');if(d){let marker=[...d.querySelectorAll('h3')].find(x=>/sosyal medya rehberi|social media guide/i.test(x.textContent));if(!marker){marker=document.createElement('h3');marker.className='drawer-group';marker.textContent=en?'Social media guide':'Sosyal medya rehberi';d.append(marker)}d.querySelectorAll('.dk-guide').forEach(x=>x.remove());let prev=marker;const topics=[['followers','Takipçi artırma','Grow followers'],['views','İzlenme artırma','Increase views'],['likes','Beğeni artırma','Increase likes'],['discovery','Keşfet ve etkileşim','Discovery and engagement'],['times','Paylaşım saatleri','Posting times']];for(const name of Object.keys(logos)){const el=document.createElement('details');el.className='dk-guide dk4010-guide';const sum=document.createElement('summary');sum.append(icon(name),document.createTextNode(name));el.append(sum);for(const [key,tr,eng] of topics){const a=document.createElement('a');a.className='drawer-row';a.href='/studio-beta/guide/'+name.toLowerCase()+'/'+key;a.textContent=en?eng:tr;el.append(a)}prev.after(el);prev=el}for(const a of d.querySelectorAll('a[href="/studio-beta/account"]'))a.remove()}for(const p of document.querySelectorAll('.platforms span')){const name=Object.keys(logos).find(x=>p.textContent.trim().startsWith(x));if(name&&!p.querySelector('svg'))p.prepend(icon(name))}})();'''
 _DK4010_POST_JS=r'''(()=>{const d=document.querySelector('.dkdrawer,#drawer');if(d){d.querySelectorAll('a[href="/studio-beta/account"]').forEach(a=>a.remove());d.querySelectorAll('.dk409-menufoot a').forEach(a=>{if(a.getAttribute('href')==='/studio-beta/account')a.remove()})}document.querySelectorAll('.dkhead .dkaccount').forEach(a=>a.remove());const m=matchMedia('(prefers-color-scheme:dark)');function theme(){const t=document.querySelector('meta[name=theme-color]');if(t)t.content=m.matches?'#000000':'#ffffff'}theme();m.addEventListener?.('change',theme);const tool=location.pathname.split('/').filter(Boolean).pop();if(!['create','story','voice','captions','edit','dub','image'].includes(tool))return;document.body.classList.add('dk4010-tools');const by=id=>document.getElementById(id);const en=document.documentElement.lang==='en'||(()=>{try{return localStorage.getItem('zavix-language')==='en'}catch{return false}})();const text=(tr,eng)=>en?eng:tr;const target=by(({create:'create',story:'create',voice:'aigen',captions:'export',edit:'export',dub:'export',image:'imgo'})[tool]);const q=by('exportQuotaStatus'),panel=q?.closest('.panel');if(q&&panel&&target&&!panel.classList.contains('dkhidden')){const wrap=document.createElement('div');wrap.className='dk4010-quota';wrap.append(q);target.after(wrap);panel.hidden=true;panel.style.setProperty('display','none','important')}if(tool==='image'&&target){const q=by('imquota');if(q){q.classList.add('dk4010-quota');target.after(q)}const cost=by('imcost'),hist=by('imhistory');if(cost||hist){const details=document.createElement('details');details.className='dk4010-compact-info';const s=document.createElement('summary');s.textContent=text('Üretim bilgileri','Generation information');details.append(s);q?.after(details);for(const x of [cost,hist])if(x)details.append(x)}}
-// Replace only repeated processing consent checkboxes with an affirmative dialog.
-// No consent is presumed, and the original handler and server payload remain intact.
-const pairs=[['imconsent','imgo'],['aiconsent','aigen'],['asrconsent','transcribe'],['dubconsent','dubtranslate'],['dubvoiceconsent','dubvoice']];for(const [cid,bid] of pairs){const c=by(cid),b=by(bid),l=c?.closest('label');if(!c||!b||!l||c.type!=='checkbox')continue;const msg=l.textContent.trim();if(!msg)continue;c.checked=false;l.hidden=true;l.style.setProperty('display','none','important');const note=document.createElement('p');note.className='dk4010-consent-note';note.textContent=text('İşlem öncesi kısa onay alınır.','A brief confirmation is required before processing.');b.after(note);b.addEventListener('click',e=>{c.checked=false;if(!window.confirm(msg+'\n\n'+text('Onaylıyor musunuz?','Do you agree?'))){e.preventDefault();e.stopImmediatePropagation();return}c.checked=true;setTimeout(()=>{c.checked=false},0)},true)}
 // Keep genuine user-controlled options, but display as compact switches.
 for(const id of ['repeat','keepaudio','dubcaps']){const e=by(id);if(e&&!e.hidden&&e.type==='checkbox')e.closest('label')?.classList.add('dk4010-opt')}
 // Group static long explanations without touching live status, error messages or form fields.
@@ -3412,9 +3409,9 @@ _DK409_MENU_JS += r'''(()=>{const d=document.querySelector('.dkdrawer,#drawer');
 # must be enabled explicitly after reviewing the privacy notice/legal basis.
 from flask import jsonify as _dk40101_json
 import ipaddress as _dk40101_ipaddress
-_DK40101_VERSION='2026-12-05-guest-v1'
+_DK40101_VERSION='2026-12-05-site-v2'
 _DK40101_COOKIE='__Host-dkvideo_guest_terms'
-_DK40101_PREFIX='zavix:guest:terms:v1:'
+_DK40101_PREFIX='zavix:guest:terms:v2:'
 _DK40101_TTL=30*86400
 _DK40101_LOG_TTL=7*86400
 
@@ -3452,20 +3449,31 @@ def _dk40101_reply(**kwargs):
 def dk40101_guest_terms():
     if request.headers.get('Sec-Fetch-Site') in ('cross-site','same-site') or (request.headers.get('Origin') and request.headers.get('Origin')!=_dk408_origin()):return _dk40101_reply(error='İstek reddedildi.'),403
     try:
-        if request.method=='GET':return _dk40101_reply(accepted=bool(_dk40101_read()),version=_DK40101_VERSION,ip_logging=_dk40101_ip_enabled())
+        if request.method=='GET':
+            record=_dk40105_record()
+            return _dk40101_reply(accepted=bool(record),version=_DK40101_VERSION,ip_logging=_dk40101_ip_enabled(),permissions=(record or {}).get('permissions',{}))
         if request.headers.get('Origin')!=_dk408_origin() or not request.is_json or not request.content_length or request.content_length>1024:return _dk40101_reply(error='Geçersiz istek.'),400
         body=request.get_json(silent=True)
         if not isinstance(body,dict) or body.get('accepted') is not True or body.get('version')!=_DK40101_VERSION:return _dk40101_reply(error='Kullanım koşulları onayı gerekli.'),400
+        prefs=body.get('permissions',{})
+        if not isinstance(prefs,dict) or any(k not in ('image','translate') or type(v) is not bool for k,v in prefs.items()):return _dk40101_reply(error='Geçersiz izin seçimi.'),400
         existing=_dk40101_read()
-        if existing:return _dk40101_reply(accepted=True)
+        if existing:
+            raw=_acct_redis('GET',existing)
+            if not raw:return _dk40101_reply(error='Onay süresi doldu.'),409
+            record=json.loads(raw); permissions=dict(record.get('permissions',{}));permissions.update(prefs)
+            record['permissions']=permissions;record['permissions_updated_at']=int(time.time())
+            lua="if redis.call('GET',KEYS[1])~=ARGV[1] then return 0 end; local ttl=redis.call('TTL',KEYS[1]); if ttl<=0 then return 0 end; redis.call('SET',KEYS[1],ARGV[2],'EX',ttl); return 1"
+            if int(_acct_redis('EVAL',lua,1,existing,raw,json.dumps(record,separators=(',',':'))))!=1:return _dk40101_reply(error='İzinler değişti. Tekrar deneyin.'),409
+            return _dk40101_reply(accepted=True,permissions=permissions)
         if int(_acct_redis('EVAL',_BRATE,1,_DK40101_PREFIX+'rate',60))>120:return _dk40101_reply(error='Sunucu yoğun. Tekrar deneyin.'),429
         token=secrets.token_urlsafe(32);key=_DK40101_PREFIX+_acct_hash.sha256(token.encode('ascii')).hexdigest()
-        record={'accepted':True,'version':_DK40101_VERSION,'at':int(time.time()),**_dk40101_device()}
+        record={'accepted':True,'version':_DK40101_VERSION,'at':int(time.time()),'permissions':prefs,'permissions_updated_at':int(time.time()),**_dk40101_device()}
         if _acct_redis('SET',key,json.dumps(record,separators=(',',':')),'NX','EX',_DK40101_TTL)!='OK':raise RuntimeError('guest terms save failed')
         if _dk40101_ip_enabled():
             ip=_dk40101_ip()
             if ip:_acct_redis('SET',key+':ip',json.dumps({'ip':ip,'at':int(time.time())}),'EX',_DK40101_LOG_TTL)
-        r=_dk40101_reply(accepted=True);r.set_cookie(_DK40101_COOKIE,token,max_age=_DK40101_TTL,path='/',secure=True,httponly=True,samesite='Lax');return r
+        r=_dk40101_reply(accepted=True,permissions=prefs);r.set_cookie(_DK40101_COOKIE,token,max_age=_DK40101_TTL,path='/',secure=True,httponly=True,samesite='Lax');return r
     except Exception:
         app.logger.warning('DK40101 guest terms store unavailable');return _dk40101_reply(error='Onay sistemi şu an kullanılamıyor.'),503
 
@@ -3488,7 +3496,8 @@ def dk40101_guest_guard():
         return _dk40101_reply(error='Onay sistemi şu an kullanılamıyor.'),503
 
 _DK40101_GUEST_JS=r'''(()=>{if(location.pathname!=='/')return;const form=document.getElementById('form'),preview=document.getElementById('preview-button');if(!form)return;const en=()=>document.documentElement.lang==='en';const tr=(a,b)=>en()?b:a;let allowed=false,pending=null;const ask=async()=>{if(allowed)return true;if(pending)return pending;pending=(async()=>{let info;try{const r=await fetch('/guest-terms',{cache:'no-store'});info=await r.json();if(!r.ok)throw Error(info.error||'');if(info.accepted){allowed=true;return true}}catch{window.alert(tr('Onay sistemi şu an kullanılamıyor.','Consent service is unavailable.'));return false}return await new Promise(resolve=>{const d=document.createElement('dialog');d.className='dk40101-consent';d.setAttribute('aria-labelledby','dk40101-title');const title=document.createElement('h2');title.id='dk40101-title';title.textContent=tr('Kullanım koşulları','Terms of use');const p=document.createElement('p');p.textContent=tr('Yalnızca kullanma hakkınız olan içerikleri indirin.','Only download content you have permission to use.');const links=document.createElement('p');for(const [path,a,b] of [['/terms','Kullanım koşulları','Terms of use'],['/privacy','Gizlilik ve veri bilgileri','Privacy and data information']]){const link=document.createElement('a');link.href=path+'?lang='+(en()?'en':'tr');link.target='_blank';link.rel='noopener';link.textContent=tr(a,b);if(links.childNodes.length)links.append(document.createTextNode(' · '));links.append(link)}const notice=document.createElement('p');notice.textContent=tr('Onay tarihi, koşul sürümü ve temel cihaz bilgileri 30 gün; son işlem türü ve zamanı 7 gün saklanır.','Acceptance date, terms version and basic device information are retained for 30 days; the latest operation type and time for 7 days.')+(info.ip_logging?' '+tr('Güvenlik amacıyla IP adresi 7 gün saklanır.','IP address is retained for 7 days for security.'):'');const l=document.createElement('label');const c=document.createElement('input');c.type='checkbox';l.append(c,document.createTextNode(tr('Kullanım koşullarını okudum, anladım ve kabul ediyorum.','I have read and accept the terms of use.')));const b=document.createElement('button');b.type='button';b.textContent=tr('Kabul et ve devam et','Accept and continue');b.disabled=true;c.addEventListener('change',()=>b.disabled=!c.checked);const x=document.createElement('button');x.type='button';x.className='secondary';x.textContent=tr('Vazgeç','Cancel');const err=document.createElement('p');err.className='dk40101-error';err.setAttribute('role','status');d.append(title,p,links,notice,l,b,x,err);document.body.append(d);let done=false;const finish=value=>{if(done)return;done=true;d.close();d.remove();resolve(value)};x.onclick=()=>finish(false);d.addEventListener('cancel',e=>{e.preventDefault();finish(false)});b.onclick=async()=>{if(!c.checked)return;b.disabled=true;c.disabled=true;x.disabled=true;try{const r=await fetch('/guest-terms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({accepted:true,version:info.version})});const j=await r.json();if(!r.ok||!j.accepted)throw Error(j.error||'');allowed=true;finish(true)}catch{err.textContent=tr('Onay kaydedilemedi. Tekrar deneyin.','Could not save acceptance. Try again.');b.disabled=false;c.disabled=false;x.disabled=false}};d.showModal()})})().finally(()=>{pending=null});return pending};let intent=false;document.addEventListener('submit',async e=>{if(e.target!==form||allowed)return;e.preventDefault();e.stopImmediatePropagation();if(intent)return;intent=true;try{if(await ask())form.requestSubmit()}finally{intent=false}},true);document.addEventListener('click',async e=>{if(!preview||!preview.contains(e.target)||allowed)return;e.preventDefault();e.stopImmediatePropagation();if(intent)return;intent=true;try{if(await ask())preview.click()}finally{intent=false}},true)})();'''
-_DK409_MENU_JS += _DK40101_GUEST_JS
+
+# V40.10.5 replaces the old home-only consent UI below.
 # Update the existing legal pages with a specific, truthful guest-data notice.
 try:
     import legal as _dk40101_legal
@@ -3758,3 +3767,74 @@ const file=document.getElementById('dk40102-attachment');if(file)file.addEventLi
 
 # V40.10.3: drawer support rows only.
 _DK409_CSS += """.dk40102-support .dk40103-support-link{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;padding:8px!important;min-height:42px!important;text-decoration:none!important}.dk40102-support .dk40103-support-link[hidden],.dk40102-support[hidden]{display:none!important}.dk40103-support-link svg{width:20px!important;height:20px!important;flex:0 0 20px!important}.dk40102-support h3{margin:12px 8px 6px!important}.dk40102-scroll{min-height:0!important;max-height:100%;box-sizing:border-box}"""
+
+# V40.10.5 — one browser-wide terms acknowledgement, compact voice information.
+# Separate optional processor choices are never inferred from terms acceptance.
+def _dk40105_record():
+    key=_dk40101_token_key()
+    if not key:return None
+    raw=_acct_redis('GET',key)
+    if not raw:return None
+    data=json.loads(raw)
+    return data if data.get('version')==_DK40101_VERSION and data.get('accepted') is True else None
+
+@app.before_request
+def dk40105_studio_terms_guard():
+    if request.method!='POST' or request.path not in tuple(_BETA+'/'+x for x in ('voice','transcribe','image','quota','create','story','edit','captions','dub')):return None
+    try:
+        record=_dk40105_record()
+        if not record:return _dk40101_reply(error='Önce kullanım koşullarını kabul edin.',code='terms_required'),403
+        if request.path==_BETA+'/image' and record.get('permissions',{}).get('image') is not True:
+            return _dk40101_reply(error='Görsel işleme izni gerekli.',code='permission_required'),403
+    except Exception:return _dk40101_reply(error='Onay sistemi şu an kullanılamıyor.'),503
+
+try:
+    for _lang in ('tr','en'):
+        _title,_body=_dk40101_legal.PAGES['privacy'][_lang]
+        _notice=('<h2>İşleme bilgileri ve izinler</h2><p>Seslendirme metni ve altyazı için çıkarılan ses, seçtiğiniz işlemi gerçekleştirmek için DKVideo sunucusunda işlenir. Cihaz sesleri işletim sisteminin çevrim içi hizmetini kullanabilir. Yapay görsel tarifleri Cloudflare Workers AI hizmetine; dış çeviri için seçilen metin MyMemory hizmetine gönderilir. Bu iki dış işlem için ayrıca izin seçebilirsiniz. Hassas veya izinsiz içerik göndermeyin. İzinler bu tarayıcıda 30 güne kadar saklanır, <a href="/?permissions=1">işleme izinleri</a> sayfasından değiştirilebilir.</p>' if _lang=='tr' else '<h2>Processing information and permissions</h2><p>Voice text and audio extracted for captions are processed on DKVideo servers to provide the selected service. Device voices may use an online operating-system service. AI image prompts are sent to Cloudflare Workers AI; text selected for external translation is sent to MyMemory. These two external processing options require separate permission. Do not send sensitive or unauthorized material. Choices are retained for up to 30 days in this browser and can be changed in <a href="/?permissions=1">processing permissions</a>.</p>')
+        _dk40101_legal.PAGES['privacy'][_lang]=(_title,_body+_notice)
+        _title,_body=_dk40101_legal.PAGES['terms'][_lang]
+        _dk40101_legal.PAGES['terms'][_lang]=(_title,_body+('<p>Üye ve misafir kullanıcıların siteyi kullanmadan önce koşulları kabul etmesi gerekir.</p>' if _lang=='tr' else '<p>Members and guests must accept the terms before using the site.</p>'))
+except (NameError,KeyError,TypeError):pass
+
+_DK409_CSS += r"""
+.dk40105-terms{width:min(90vw,340px)!important;padding:18px!important;max-height:86dvh!important;margin:auto!important;overflow:auto!important;font:14px/1.5 system-ui;border-radius:16px!important}.dk40105-terms h2{font-size:18px!important;margin:0 0 10px!important}.dk40105-terms p{font-size:13px!important;margin:8px 0!important}.dk40105-terms label{display:flex!important;align-items:flex-start!important;gap:9px;font-size:13px!important;line-height:1.5;padding:7px 0!important;font-weight:400!important}.dk40105-terms input[type=checkbox]{width:19px!important;height:19px!important;min-height:0!important;flex:0 0 19px;margin:2px 0 0!important}.dk40105-terms button{width:100%!important;min-height:42px!important;font-size:14px!important;margin-top:8px!important;padding:9px!important}.dk40105-terms button:disabled{opacity:.45!important}.dk40105-terms a{display:inline-block;font-size:13px!important;margin-right:12px}.dk40105-terms details{font-size:12px;margin:10px 0}.dk40105-terms summary{cursor:pointer;padding:7px 0}.dk40105-terms::backdrop{background:#000b;backdrop-filter:blur(4px)}.dk40105-terms .dk40105-error{color:var(--dk-text)!important;font-size:12px!important}.dk40105-voice-info{font-size:12px!important;color:var(--dk-sub)!important;margin-top:10px!important}.dk40105-voice-info summary{cursor:pointer;padding:4px 0}.dk40105-voice-info p{font-size:12px!important;line-height:1.5!important}.dk4010-tools #aistatus:empty,.dk4010-tools #speechstatus:empty{display:none!important}
+"""
+_DK40105_JS=r'''
+(()=>{
+ const path=location.pathname;if(path!=='/'&&!path.startsWith('/studio-beta')&&path!=='/auth/google/callback')return;
+ if(typeof HTMLDialogElement==='undefined'||!HTMLDialogElement.prototype.showModal)return;
+ const en=(()=>{try{return localStorage.getItem('zavix-language')==='en'||document.documentElement.lang==='en'}catch{return document.documentElement.lang==='en'}})();
+ const tr=(a,b)=>en?b:a;let state=null,pending=null;
+ const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text)x.textContent=text;if(cls)x.className=cls;return x};
+ const permissions={image:tr('AI görsel tarifimin Cloudflare Workers AI hizmetinde işlenmesine izin veriyorum.','I allow my AI image prompt to be processed by Cloudflare Workers AI.'),translate:tr('Çeviri metnimin MyMemory hizmetine gönderilmesine izin veriyorum.','I allow my translation text to be sent to MyMemory.')};
+ const get=async()=>{const r=await fetch('/guest-terms',{cache:'no-store',credentials:'same-origin'});const j=await r.json();if(!r.ok)throw Error();state=j;return j};
+ const save=async(prefs)=>{const r=await fetch('/guest-terms',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({accepted:true,version:state.version,permissions:prefs})});const j=await r.json();if(!r.ok||!j.accepted)throw Error();state={...state,...j};return true};
+ function dialog(title){const d=el('dialog','','dk40101-consent dk40105-terms');const h=el('h2',title);h.id='dk40105-dialog-title';d.setAttribute('aria-labelledby',h.id);d.append(h);document.body.append(d);return d}
+ function box(parent,label,checked=false){const l=el('label'),c=el('input');c.type='checkbox';c.checked=checked;l.append(c,el('span',label));parent.append(l);return c}
+ function registration(){for(const c of document.querySelectorAll('.dk42auth input[name=terms][type=checkbox]')){const f=c.closest('form');if(!f||!state?.accepted)continue;c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}));c.closest('label').hidden=true;c.closest('label').style.setProperty('display','none','important')}}
+ function prompt(mode='terms',kind=null){return new Promise(resolve=>{
+   const isTerms=mode==='terms',isSettings=mode==='settings';const d=dialog(isTerms?tr('DKVideo kullanım koşulları','DKVideo terms of use'):isSettings?tr('İşleme izinleri','Processing permissions'):tr('İşleme izni','Processing permission'));
+   const finish=v=>{d.close();d.remove();resolve(v)};let required=null;const choices={};
+   if(isTerms){d.append(el('p',tr('Devam etmeden önce kullanım koşullarını ve gizlilik bilgilerini inceleyin.','Review the terms and privacy information before continuing.')));const links=el('p');for(const [url,t] of [['/terms',tr('Kullanım koşulları','Terms of use')],['/privacy',tr('Gizlilik ve KVKK bilgileri','Privacy and data information')]]){const a=el('a',t);a.href=url+'?lang='+(en?'en':'tr');a.target='_blank';a.rel='noopener';links.append(a)}d.append(links,el('p',tr('İndirme bağlantısı, seslendirme metni ve altyazı için çıkarılan ses seçtiğiniz hizmet için işlenir. Yalnızca izinli içerik kullanın.','Download links, voice text and audio extracted for captions are processed for your requested service. Only use authorized content.')));required=box(d,tr('Kullanım koşullarını okudum, anladım ve kabul ediyorum.','I have read, understood and accept the terms of use.'));const optional=el('details');optional.append(el('summary',tr('İsteğe bağlı dış hizmet izinleri','Optional external service permissions')));for(const k of Object.keys(permissions))choices[k]=box(optional,permissions[k]);d.append(optional,el('p',tr('Onay ve temel cihaz bilgileri 30 güne kadar saklanır.','Acceptance and basic device information are retained for up to 30 days.')+(state.ip_logging?' '+tr('IP adresi güvenlik için 7 gün saklanır.','IP address is kept for 7 days for security.') : '')));
+   }else if(isSettings){d.append(el('p',tr('Dış hizmet izinlerini buradan değiştirebilirsiniz.','Change external processing permissions here.')));for(const k of Object.keys(permissions))choices[k]=box(d,permissions[k],state.permissions?.[k]===true)}else{choices[kind]=box(d,permissions[kind]);required=choices[kind];d.append(el('p',tr('Bu izin aynı tarayıcıda hatırlanır. Özel bilgi göndermeyin.','This permission is remembered in this browser. Do not send sensitive information.')))}
+   const b=el('button',isTerms?tr('Kabul et ve devam et','Accept and continue'):tr('Kaydet','Save'));b.type='button';b.disabled=!!required&&!required.checked;required?.addEventListener('change',()=>b.disabled=!required.checked);const err=el('p','','dk40105-error');err.setAttribute('role','status');d.append(b,err);
+   if(!isTerms){const x=el('button',tr('Vazgeç','Cancel'),'secondary');x.type='button';x.onclick=()=>finish(false);d.append(x)}
+   d.addEventListener('cancel',e=>{e.preventDefault();if(!isTerms)finish(false)});
+   b.onclick=async()=>{if(required&&!required.checked)return;b.disabled=true;try{const prefs={};for(const [k,c] of Object.entries(choices))prefs[k]=c.checked;await save(prefs);registration();finish(true)}catch{err.textContent=tr('Onay kaydedilemedi. Tekrar deneyin.','Could not save. Try again.');b.disabled=false}};d.showModal();
+ })}
+ function unavailable(){return new Promise(resolve=>{const d=dialog(tr('Onay sistemi kullanılamıyor','Terms service unavailable'));d.append(el('p',tr('Bağlantıyı kontrol edip yeniden deneyin.','Check your connection and retry.')));const b=el('button',tr('Tekrar dene','Retry'));b.onclick=()=>{d.close();d.remove();resolve(false)};d.addEventListener('cancel',e=>e.preventDefault());d.append(b);d.showModal()})}
+ async function ready(){if(state?.accepted)return true;if(pending)return pending;pending=(async()=>{for(;;){try{await get();if(state.accepted){registration();return true}return await prompt()}catch{await unavailable()}}})().finally(()=>pending=null);return pending}
+ const pair=[['imconsent','imgo','image'],['aiconsent','aigen',null],['asrconsent','transcribe',null],['dubconsent','dubtranslate','translate'],['dubvoiceconsent','dubvoice',null]];
+ for(const [cid,bid,kind] of pair){const c=document.getElementById(cid),b=document.getElementById(bid);if(!c||!b)continue;const l=c.closest('label');if(l){l.hidden=true;l.style.setProperty('display','none','important')}c.checked=false;let running=false;b.addEventListener('click',e=>{if(state?.accepted&&(!kind||state.permissions?.[kind]===true)){c.checked=true;return}e.preventDefault();e.stopImmediatePropagation();if(running)return;running=true;(async()=>{try{if(!await ready())return;if(kind&&state.permissions?.[kind]!==true&&!await prompt('permission',kind))return;if(!b.disabled)b.click()}finally{running=false}})()},true)}
+ // For the public downloader, do not start the original handlers before the receipt.
+ const form=document.getElementById('form'),preview=document.getElementById('preview-button');let intent=false;
+ document.addEventListener('submit',e=>{if(path!=='/'||e.target!==form||state?.accepted)return;e.preventDefault();e.stopImmediatePropagation();if(intent)return;intent=true;ready().then(ok=>{if(ok)form.requestSubmit()}).finally(()=>intent=false)},true);
+ document.addEventListener('click',e=>{if(path!=='/'||!preview||!preview.contains(e.target)||state?.accepted)return;e.preventDefault();e.stopImmediatePropagation();if(intent)return;intent=true;ready().then(ok=>{if(ok)preview.click()}).finally(()=>intent=false)},true);
+ // The voice panels keep live errors and output elements, but collapse static notes and attribution.
+ if(path==='/studio-beta/voice')for(const id of ['aigen','speak']){const p=document.getElementById(id)?.closest('.panel');if(!p)continue;const info=el('details','','dk40105-voice-info');info.append(el('summary',tr('Bilgi ve lisans','Information and licence')));const h=p.querySelector('h2');if(h&&id==='aigen')h.textContent=tr('AI seslendirme','AI voiceover');for(const x of [...p.querySelectorAll('p,details')]){if(x.closest('details')&&x.tagName!=='DETAILS')continue;if(x.tagName==='DETAILS'){if(x.textContent.includes('Piper')||x.textContent.includes('lisans')){for(const child of [...x.children])if(child.tagName!=='SUMMARY')info.append(child);x.remove()}continue}const t=x.textContent.trim();if(x.id==='aistatus'||x.id==='speechstatus'){if(/^(Metin sunucuda işlenir|Tarayıcının ses motorunu kullanır|Text is processed|Uses the browser)/.test(t)){info.append(el('p',t));x.textContent=''}continue}if(!x.id&&!x.hasAttribute('role')&&(/^(Ses modeli:|Cihazdaki sesler;|Türkçe ve İngilizce yapay|Metin sunucuda işlenir|Voice model:|Device voices)/.test(t))){info.append(x)}}if(info.children.length>1)p.append(info)}
+ ready().then(async ok=>{if(ok&&new URLSearchParams(location.search).get('permissions')==='1'){await prompt('settings');const u=new URL(location.href);u.searchParams.delete('permissions');history.replaceState(null,'',u)}});
+})();
+
+'''
+_DK409_MENU_JS += _DK40105_JS
