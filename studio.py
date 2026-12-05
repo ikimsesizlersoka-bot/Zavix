@@ -1835,6 +1835,8 @@ def studio_beta_account():
         recovery=request.form.get('recovery','').strip()
         if not _acct_csrf_valid(recovery) or not raw or not _acct_hmac.compare_digest(_acct_hash.sha256(recovery.encode('ascii')).hexdigest(),data['recovery']): return _beta_account_page('Kullanıcı adı veya kurtarma kodu yanlış.',403)
         new_recovery=secrets.token_urlsafe(32); newraw=_beta_record(password,new_recovery)
+        if data.get('email_verified'):
+            updated=json.loads(newraw); updated.update({k:data[k] for k in ('email','display_name','email_verified') if k in data}); newraw=json.dumps(updated,separators=(',',':'))
         if data.get('google_subject'):
             updated=json.loads(newraw); updated['google_subject']=data['google_subject']; updated['google_profile']=data.get('google_profile',{}); newraw=json.dumps(updated,separators=(',',':'))
         if int(_acct_redis('EVAL',_BRESET,1,key,raw,newraw))!=1: return _beta_account_page('Hesap değişti. Tekrar dene.',409)
@@ -2573,12 +2575,13 @@ def dk_account_view():
         if not current:return _acct_redirect(_BETA,303)
         name,raw,data=current; csrf=_beta_csrf(); esc=_acct_escape
         profile=data.get('google_profile') or {}; google=bool(data.get('google_subject'))
-        display=profile.get('name') or ('Google hesabı' if google else name)
+        display=profile.get('name') or data.get('display_name') or ('Google hesabı' if google else name)
         initials=''.join(x[0] for x in display.split()[:2]).upper()[:2] or 'DK'
-        email=profile.get('email',''); photo=profile.get('picture','')
+        email=profile.get('email','') or data.get('email',''); photo=profile.get('picture','')
         avatar='<span class="dkavatar">'+esc(initials)+'</span>'
         if photo: avatar='<img class="dkavatar" src="'+esc(photo)+'" alt="Profil fotoğrafı" referrerpolicy="no-referrer">'
         detail='<p class="muted">'+esc(email)+'</p>' if email else ''
+        if data.get('email_verified') and not google: detail+='<p class="dkverified">E-posta doğrulandı</p>'
         if google: detail+='<p class="dkverified">Google hesabıyla giriş'+(' · E-posta doğrulandı' if email else '')+'</p>'
         if google and not email: detail+='<p><a href="/auth/google/start">Profil bilgilerini yenile</a></p>'
         remaining='Kontrol edilemedi'
@@ -2737,3 +2740,87 @@ def _beta_account_page(msg='',status=200,recovery=None):
     return r
 
 _B28_CSS += """.dkprofilehead{display:flex;align-items:center;gap:14px;margin-bottom:20px}.dkprofilehead>div{min-width:0;overflow-wrap:anywhere}.dkprofilehead h2{margin:0 0 6px}.dkprofilehead p{margin:4px 0;font-size:14px}.dkavatar{width:58px;height:58px;flex:none;border-radius:50%;background:#2563eb;color:white;display:grid;place-items:center;font-weight:700;object-fit:cover}.dkverified{color:#86efac}.dkprofilerow{display:flex;justify-content:space-between;gap:10px;padding:14px 0;border-top:1px solid #35465e}.dkprofile .download{display:block;text-align:center;margin:16px 0}.dkprofile form button{color:#fca5a5}"""
+
+# V40.5: verified email accounts, separate from existing Google identities.
+def _dk_email(s):
+    s=s.strip().lower()
+    return s if len(s)<=254 and re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',s) else ''
+def _dk_emailkey(email): return _BPRE+'email:'+_acct_hash.sha256(email.encode()).hexdigest()
+def _dk_mail(email,code):
+    key=os.getenv('RESEND_API_KEY',''); sender=os.getenv('RESEND_FROM_EMAIL','onboarding@resend.dev')
+    if not key: raise RuntimeError('mail configuration')
+    body=json.dumps({'from':sender,'to':[email],'subject':'DKVideo doğrulama kodu','text':'Kodunuz: '+code+' (10 dakika geçerli). Bu kodu paylaşmayın.'}).encode()
+    with _go_http.urlopen(_go_http.Request('https://api.resend.com/emails',data=body,headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'}),timeout=12) as r: return json.loads(r.read(65536))
+
+def _beta_account_page(msg='',status=200,recovery=None):
+    csrf=_beta_csrf(); mode=request.args.get('mode','login'); esc=_acct_escape
+    if mode not in ('login','register','reset','legacy','verify'): mode='login'
+    def field(label,name,typ='text',extra=''):
+        return '<label>'+label+'</label><input name="'+name+'" type="'+typ+'" required '+extra+'>'
+    pw=lambda label,name:field(label,name,'password','minlength="12" maxlength="128" autocomplete="new-password"')
+    email=field('E-posta','email','email','maxlength="254" autocomplete="email"')
+    if mode=='register':
+        fields=field('Ad','first',extra='maxlength="80"')+field('Soyad','last',extra='maxlength="80"')+field('Kullanıcı adı','username',extra='pattern="[a-z0-9_]{3,24}" maxlength="24"')+email+pw('Şifre','password')+pw('Şifre tekrar','repeat')+'<label><input type="checkbox" name="terms" value="1" required> <a href="/terms">Kullanım koşullarını</a> kabul ediyorum.</label>'; action='email_register'; title='Hesap oluştur'; label='Doğrulama kodu gönder'
+    elif mode=='reset': fields=email; action='email_reset'; title='Şifremi unuttum'; label='Kod gönder'
+    elif mode=='verify':
+        fields=email+field('6 haneli kod','code',extra='inputmode="numeric" pattern="[0-9]{6}" maxlength="6"')+pw('Şifre (kayıt için aynı şifreyi girin)','password')+pw('Şifre tekrar','repeat'); action='email_verify'; title='E-posta doğrulama'; label='Doğrula ve giriş yap'
+    elif mode=='legacy': fields=field('Kullanıcı adı','username')+field('Kurtarma kodu','recovery')+pw('Yeni şifre','password'); action='reset'; title='Kurtarma koduyla sıfırla'; label='Şifreyi yenile'
+    else: fields=field('E-posta veya kullanıcı adı','username',extra='autocomplete="username" maxlength="254"')+field('Şifre','password','password','autocomplete="current-password" maxlength="128"'); action='login'; title='Hoş geldiniz'; label='Giriş yap'
+    google='<a class="download" style="display:block;text-align:center;background:white;color:#202124;margin-top:16px" href="/auth/google/start">Google ile giriş yap</a>' if all(_go_config()) else ''
+    panel='<main class="dk42auth"><a href="/">← Anasayfa</a><a class="dklogo" href="/">DKVideo</a><section class="panel"><h1>'+title+'</h1><p role="status">'+esc(msg)+'</p>'
+    if recovery: panel+='<p>Kurtarma kodunu güvenli saklayın: <strong>'+esc(recovery)+'</strong></p><a href="'+_BETA+'/create">Studio</a></section></main>'; return _beta_page(panel,status,csrf=csrf)
+    panel+='<form method="post" action="'+_BETA+'?mode='+mode+'"><input type="hidden" name="csrf" value="'+csrf+'">'+fields+'<label><input id="dkshow" type="checkbox"> Şifreyi göster</label><button name="action" value="'+action+'">'+label+'</button></form>'+google+'<p><a href="'+_BETA+'?mode=reset">Şifremi unuttum</a></p><p><a href="'+_BETA+'?mode=register">Hesap oluştur</a> · <a href="'+_BETA+'">Giriş yap</a></p><p><a href="'+_BETA+'?mode=legacy">Kurtarma koduyla sıfırla</a></p><p><a href="'+_BETA+'?mode=verify">Kodum var</a></p></section></main>'
+    return _beta_page(panel,status,csrf=csrf,script="document.getElementById('dkshow').addEventListener('change',e=>document.querySelectorAll('input[name=password],input[name=repeat]').forEach(x=>x.type=e.target.checked?'text':'password'));")
+
+_dk45_original=app.view_functions['studio_beta_account']
+def _dk45_auth():
+    if request.method!='POST': return _dk45_original()
+    action=request.form.get('action',''); username=request.form.get('username','').strip().lower()
+    if action=='register': return _acct_redirect(_BETA+'?mode=register',303)
+    if action not in ('email_register','email_reset','email_verify') and not (action=='login' and '@' in username): return _dk45_original()
+    try:
+        if not _beta_enabled() or not _acct_persistent(): return _beta_account_page('Sistem kapalı.',503)
+        if not request.content_length or request.content_length>4096 or request.mimetype!='application/x-www-form-urlencoded' or not _beta_csrf_ok(request.form.get('csrf','')): return _beta_account_page('Geçersiz istek.',403)
+        if _beta_current(): return _acct_redirect(_BETA+'/create',303)
+        email=_dk_email(username if action=='login' else request.form.get('email',''))
+        if not email: return _beta_account_page('Geçersiz e-posta.',400)
+        ek=_dk_emailkey(email); pending=ek+':pending'; password=request.form.get('password','')
+        if int(_acct_redis('EVAL',_BRATE,1,_BPRE+'email-global',60))>30 or int(_acct_redis('EVAL',_BRATE,1,ek+':rate',600))>8: return _beta_account_page('Daha sonra tekrar deneyin.',429)
+        name=_acct_redis('GET',ek)
+        raw=_acct_redis('GET',_beta_userkey(name)) if name else None
+        data=json.loads(raw) if raw else None
+        if action=='login':
+            if not data or data.get('blocked') or not 12<=len(password)<=128 or not _acct_hmac.compare_digest(_acct_password(password,data['salt']),data['hash']): return _beta_account_page('E-posta veya şifre yanlış.',403)
+            return _beta_login_response(name,data['version'])
+        if action in ('email_register','email_reset'):
+            if int(_acct_redis('EVAL',_BRATE,1,ek+':send',60))>1: return _beta_account_page('Yeni kod için 60 saniye bekleyin.',429)
+            if action=='email_register':
+                if not re.fullmatch(r'[a-z0-9_]{3,24}',username) or username.startswith('g_') or not 12<=len(password)<=128 or password!=request.form.get('repeat') or request.form.get('terms')!='1': return _beta_account_page('Kayıt bilgilerini kontrol edin.',400)
+                first=request.form.get('first','').strip(); last=request.form.get('last','').strip()
+                if not first or not last or len(first)>80 or len(last)>80: return _beta_account_page('Ad ve soyadı kontrol edin.',400)
+                if name or _acct_redis('GET',_beta_userkey(username)): return _beta_account_page('Kayıt tamamlanamadı. Başka bilgiler deneyin.',409)
+                recovery=secrets.token_urlsafe(32); record=json.loads(_beta_record(password,recovery)); record.update(email=email,display_name=first+' '+last,email_verified=True)
+                payload={'name':username,'record':record,'kind':'register'}
+            else:
+                if not data or data.get('blocked') or data.get('google_subject'): return _acct_redirect(_BETA+'?mode=verify',303)
+                payload={'name':name,'kind':'reset','version':data['version']}
+            code=str(secrets.randbelow(1000000)).zfill(6); salt=secrets.token_hex(16); payload.update(salt=salt,code=_acct_password(code,salt))
+            _acct_redis('SET',pending,json.dumps(payload),'EX',600); _dk_mail(email,code)
+            return _acct_redirect(_BETA+'?mode=verify',303)
+        saved=_acct_redis('GET',pending); p=json.loads(saved) if saved else None; code=request.form.get('code','')
+        if not p or not re.fullmatch(r'[0-9]{6}',code) or not _acct_hmac.compare_digest(_acct_password(code,p['salt']),p['code']) or not 12<=len(password)<=128 or password!=request.form.get('repeat'): return _beta_account_page('Kod veya şifre geçersiz.',400)
+        if p['kind']=='register':
+            record=p['record']; name=p['name']
+            if not _acct_hmac.compare_digest(_acct_password(password,record['salt']),record['hash']): return _beta_account_page('Kayıttaki şifreyi girin.',400)
+            lua="if redis.call('GET',KEYS[4])~=ARGV[3] or redis.call('EXISTS',KEYS[1],KEYS[3])>0 or tonumber(redis.call('GET',KEYS[2]) or '0')>=tonumber(ARGV[2]) then return 0 end; redis.call('SET',KEYS[1],ARGV[1]); redis.call('INCR',KEYS[2]); redis.call('SET',KEYS[3],ARGV[4]); redis.call('DEL',KEYS[4]); return 1"
+            ok=_acct_redis('EVAL',lua,4,_beta_userkey(name),_BPRE+'count',ek,pending,json.dumps(record),_BMAX,saved,name)
+        else:
+            if not data or data.get('blocked') or data.get('google_subject') or name!=p['name'] or data['version']!=p['version']: return _beta_account_page('İşlem geçersiz.',400)
+            record=dict(data); record.update(json.loads(_beta_record(password,secrets.token_urlsafe(32))))
+            lua="if redis.call('GET',KEYS[1])~=ARGV[1] or redis.call('GET',KEYS[2])~=ARGV[3] then return 0 end; redis.call('SET',KEYS[1],ARGV[2]); redis.call('DEL',KEYS[2]); return 1"
+            ok=_acct_redis('EVAL',lua,2,_beta_userkey(name),pending,raw,json.dumps(record),saved)
+        if int(ok)!=1: return _beta_account_page('İşlem tamamlanamadı. Yeniden deneyin.',409)
+        return _beta_login_response(name,record['version'])
+    except Exception as exc:
+        app.logger.warning('DK_EMAIL exception=%s',type(exc).__name__); return _beta_account_page('E-posta işlemi tamamlanamadı.',503)
+app.view_functions['studio_beta_account']=_dk45_auth
