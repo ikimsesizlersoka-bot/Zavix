@@ -2583,6 +2583,7 @@ def dk_account_view():
         detail='<p class="muted">'+esc(email)+'</p>' if email else ''
         if data.get('email_verified') and not google: detail+='<p class="dkverified">E-posta doğrulandı</p>'
         if google: detail+='<p class="dkverified">Google hesabıyla giriş'+(' · E-posta doğrulandı' if email else '')+'</p>'
+        if data.get('email_verified') and data.get('email') and not google: detail+='<p><a class="download" href="/auth/google/start?link=1">Google hesabını bağla</a></p>'
         if google and not email: detail+='<p><a href="/auth/google/start">Profil bilgilerini yenile</a></p>'
         remaining='Kontrol edilemedi'
         try:
@@ -2667,7 +2668,12 @@ def dk_google_start():
     challenge=base64.urlsafe_b64encode(_acct_hash.sha256(verifier.encode()).digest()).decode().rstrip('=')
     try:
         if int(_acct_redis('EVAL',_BRATE,1,_BPRE+'google-start',60))>30: return _beta_account_page('Daha sonra tekrar deneyin.',429)
-        if _acct_redis('SET',_BPRE+'google-state:'+state,verifier,'EX',600)!='OK': raise RuntimeError()
+        link=None
+        if request.args.get('link')=='1':
+            current=_beta_current()
+            if not current or current[2].get('email_verified') is not True: return _beta_account_page('Önce mevcut hesabınıza giriş yapın.',403)
+            link={'name':current[0],'version':current[2]['version']}
+        if _acct_redis('SET',_BPRE+'google-state:'+state,json.dumps({'verifier':verifier,'link':link}),'EX',600)!='OK': raise RuntimeError()
         r=_acct_redirect('https://accounts.google.com/o/oauth2/v2/auth?'+_go_parse.urlencode({'client_id':cid,'redirect_uri':_GO_CALLBACK,'response_type':'code','scope':'openid email profile','state':state,'code_challenge':challenge,'code_challenge_method':'S256','prompt':'select_account'}),303)
         r.set_cookie(_GO_COOKIE,state,max_age=600,secure=True,httponly=True,samesite='Lax',path='/');r.headers['Cache-Control']='no-store';return r
     except Exception as exc:
@@ -2686,6 +2692,7 @@ def dk_google_callback():
         verifier=_acct_redis('EVAL',"local v=redis.call('GET',KEYS[1]); redis.call('DEL',KEYS[1]); return v",1,_BPRE+'google-state:'+state)
         code=request.args.get('code','')
         if not verifier or not code or len(code)>4096: raise ValueError()
+        state_data=json.loads(verifier); verifier=state_data['verifier']; link=state_data.get('link')
         stage="token_exchange"
         tokens=_go_json('https://oauth2.googleapis.com/token',{'client_id':cid,'client_secret':secret,'code':code,'code_verifier':verifier,'redirect_uri':_GO_CALLBACK,'grant_type':'authorization_code'})
         stage="userinfo"
@@ -2697,21 +2704,32 @@ def dk_google_callback():
         stage="account_lookup"
         raw=_acct_redis('GET',key)
         recovery=None
-        # Gmail is authoritative for verified gmail.com addresses. Preserve local account identity.
+        # Verified Gmail plus local verified email; duplicate identities require explicit authenticated linking.
         email=_dk_email(profile.get('email','')) if isinstance(profile.get('email'),str) else ''
+        if link and not email.endswith('@gmail.com'): raise ValueError('link email')
         if email.endswith('@gmail.com'):
             stage="email_account_lookup"
             ek=_dk_emailkey(email); local_name=_acct_redis('GET',ek)
+            if link and local_name!=link.get('name'): raise ValueError('link account mismatch')
             if local_name and local_name!=name:
                 local_key=_beta_userkey(local_name); local_raw=_acct_redis('GET',local_key)
                 local=json.loads(local_raw) if local_raw else {}
-                if raw or local.get('blocked') or local.get('email_verified') is not True or local.get('email')!=email or local.get('google_subject') not in (None,identity):
+                eligible=not local.get('blocked') and local.get('email_verified') is True and local.get('email')==email and local.get('google_subject') in (None,identity)
+                explicit=bool(link and link.get('name')==local_name and link.get('version')==local.get('version'))
+                if not eligible or (link and not explicit):
+                    app.logger.warning('DK_OAUTH link rejected eligible=%s explicit=%s duplicate=%s',eligible,explicit,bool(raw))
                     return finish(_beta_account_page('Hesap eşleştirilemedi. Mevcut hesabınızla giriş yapın veya destek ile iletişime geçin.',409))
+                if raw:
+                    duplicate=json.loads(raw)
+                    if duplicate.get('blocked') or duplicate.get('google_subject')!=identity: raise ValueError('duplicate identity')
+                    if not explicit and local.get('google_subject')!=identity:
+                        return finish(_beta_account_page('Mevcut hesabınıza şifrenizle giriş yapın. Hesabım bölümünden Google hesabını bağlayın.',409))
                 local['google_subject']=identity
                 linked=json.dumps(local,separators=(',',':'))
-                lua="if redis.call('GET',KEYS[1])~=ARGV[1] or redis.call('GET',KEYS[2])~=ARGV[2] or redis.call('EXISTS',KEYS[3])~=0 then return 0 end; redis.call('SET',KEYS[1],ARGV[3]); return 1"
-                if int(_acct_redis('EVAL',lua,3,local_key,ek,key,local_raw,local_name,linked))!=1: raise RuntimeError('link conflict')
+                lua="if redis.call('GET',KEYS[1])~=ARGV[1] or redis.call('GET',KEYS[2])~=ARGV[2] then return 0 end; local g=redis.call('GET',KEYS[3]); if (g or '')~=ARGV[4] then return 0 end; redis.call('SET',KEYS[1],ARGV[3]); return 1"
+                if int(_acct_redis('EVAL',lua,3,local_key,ek,key,local_raw,local_name,linked,raw or ''))!=1: raise RuntimeError('link conflict')
                 name,key,raw=local_name,local_key,linked
+            elif link: raise ValueError('link account missing')
         if not raw:
             stage="account_creation"
             recovery=secrets.token_urlsafe(32); data=json.loads(_beta_record(secrets.token_urlsafe(48),recovery));data['google_subject']=identity
