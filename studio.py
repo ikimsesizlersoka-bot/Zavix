@@ -2530,3 +2530,43 @@ def _b28_workspace(tool):
 def studio_beta_voice_v40(): return _b28_workspace('voice')
 @app.get(_BETA+'/image')
 def studio_beta_image_v40(): return _b28_workspace('image')
+
+
+# V40.1: presentation-only public shell. Legacy routes, cookies, Redis and API keys unchanged.
+_DK_CSS="""
+body{background:#0b1426;color:#e8eef7}main{max-width:760px;padding:14px 16px 90px}h1{font-size:25px;color:#f1f5f9;margin:24px 0 16px}h2{font-size:18px;color:#e8eef7} .panel{background:#121f33;border:1px solid #293b54;border-radius:12px;padding:16px;box-shadow:none}input,select,textarea{background:#17263c;border:1px solid #35465e;border-radius:8px}button,.download{border-radius:8px} .dkhead{display:flex;align-items:center;gap:14px;border-bottom:1px solid #293b54;padding:6px 0 14px}.dklogo{font-size:23px;font-weight:800;letter-spacing:-.5px;text-decoration:none;color:#f1f5f9}.dklogo b{color:#60a5fa}.dkmenu summary{list-style:none;cursor:pointer;font-size:25px;line-height:40px;width:40px;text-align:center}.dkmenu summary::-webkit-details-marker{display:none}.dkdrawer{position:fixed;top:0;bottom:0;left:0;width:min(310px,85vw);overflow:auto;background:#101d30;z-index:100;padding:20px;box-shadow:0 0 0 100vmax #0008;box-sizing:border-box}.dkmenu[open] summary{position:fixed;top:12px;left:min(260px,70vw);z-index:101;background:#20334d;border-radius:8px}.dkmenu[open] summary span{display:none}.dkmenu[open] summary:after{content:'×'}.dkdrawer a{display:block;padding:11px 8px;color:#e8eef7;text-decoration:none;border-bottom:1px solid #26364d;font-size:14px}.dkdrawer h3{font-size:11px;text-transform:uppercase;color:#9aacc3;margin:22px 0 5px}.dkbottom{position:fixed;bottom:0;left:0;right:0;background:#101d30;border-top:1px solid #293b54;display:flex;justify-content:space-around;padding:10px 4px max(10px,env(safe-area-inset-bottom));z-index:20}.dkbottom a{font-size:11px;text-decoration:none;color:#b9c8dc;text-align:center}.dkbottom b{display:block;font-size:20px;color:#93c5fd}.dkinfo{font-size:12px;color:#aabbd0;margin:12px 0}.dkinfo summary{cursor:pointer}.dkhidden{display:none!important}.v40-voice #ai-image,.v40-create #ai-image,.v40-story #ai-image{display:none!important}.v40-image #ai-image{display:block}.dkhead .dkaccount{margin-left:auto;text-decoration:none;font-size:22px}
+"""
+_B28_CSS+=_DK_CSS
+_DK_LINKS=[('Hesap',[('/studio-beta/account','♙','Hesabım'),('/studio-beta/plans','◇','Paketler ve ek kredi')]),('İndirme araçları',[('/','⌂','Anasayfa'),('/?view=video','↓','Video indir'),('/?view=mp3','♫','MP3 indir'),('/?view=history','◷','Geçmiş')]),('DKVideo Studio',[('/studio-beta/create','▧','Fotoğraftan video'),('/studio-beta/story','▤','Metinden video'),('/studio-beta/voice','♩','Seslendirme'),('/studio-beta/captions','▣','Altyazı'),('/studio-beta/edit','✂','Video düzenleme'),('/studio-beta/dub','◎','Çeviri ve dublaj'),('/studio-beta/image','✧','AI görsel oluştur')]),('Bilgi',[('/privacy','○','Gizlilik'),('/terms','○','Kullanım koşulları')])]
+def _dk_shell():
+    links=''.join('<h3>'+group+'</h3>'+''.join('<a href="'+url+'">'+icon+'　'+label+'</a>' for url,icon,label in rows) for group,rows in _DK_LINKS)
+    return '<header class="dkhead"><details class="dkmenu"><summary aria-label="Menü"><span>☰</span></summary><div class="dkdrawer"><strong>DKVideo</strong>'+links+'<p class="dkinfo">V40.1 BETA</p></div></details><a class="dklogo" href="/"><b>DK</b>Video</a><a class="dkaccount" href="/studio-beta/account" aria-label="Hesabım">♙</a></header>'
+def _dk_bottom():
+    return '<nav class="dkbottom" aria-label="Alt navigasyon">'+''.join('<a href="'+u+'"><b>'+i+'</b>'+t+'</a>' for u,i,t in [('/','⌂','Anasayfa'),('/?view=history','◷','Geçmiş'),('/studio-beta/create','✧','Studio'),('/studio-beta/account','♙','Hesabım')])+'</nav>'
+_dk_old_workspace=_b28_workspace
+def _b28_workspace(tool):
+    r=make_response(_dk_old_workspace(tool))
+    if r.status_code!=200 or r.mimetype!='text/html':return r
+    h=r.get_data(as_text=True)
+    h=re.sub(r'<div class="b28brand">.*?</div><div class="tag">.*?</div><nav class="v40-menu">.*?</nav>',_dk_shell(),h,count=1,flags=re.S)
+    h=re.sub(r'<form action="/studio-beta" method="post">.*?</form>',lambda m:m.group(0).replace('<form ','<form class="dkhidden" ',1),h,count=1,flags=re.S)
+    if tool in ('voice','image'):
+        h=re.sub(r'<section class="panel">(?=<div class="b28quota")','<section class="panel dkhidden">',h,count=1)
+    h=re.sub(r'<p class="b28note">(.*?)</p>',r'<details class="dkinfo"><summary>Kullanım bilgileri</summary><p>\1</p></details>',h,flags=re.S)
+    h=re.sub(r'<p><a href="/">Video indirici</a> · <a href="/studio-beta/plans">Paketler</a></p>','',h)
+    if tool=='voice':
+        h=re.sub(r'<h2>AI seslendirme[^<]*</h2>','<h2>Metin ve ses</h2>',h,count=1)
+        h=re.sub(r'<p class="muted">(Ses modeli:.*?)</p>',r'<details class="dkinfo"><summary>Ses modeli ve lisans</summary><p>\1</p></details>',h,flags=re.S)
+    if tool in ('create','story'):
+        h=h.replace('<body>','<body class="v40-'+tool+'">',1)
+    h=h.replace('</main>',_dk_bottom()+'</main>',1)
+    # Replace visible branding only, leaving scripts and security identifiers intact.
+    h=re.sub(r'(<script\b[^>]*>.*?</script>)|ZAVIX|V40 BETA',lambda m:m.group(1) if m.group(1) else ('DKVideo' if m.group(0)=='ZAVIX' else 'V40.1 BETA'),h,flags=re.S)
+    r.set_data(h);return r
+@app.get(_BETA+'/account')
+def dk_account_view():
+    if not _beta_enabled() or not _acct_persistent():return _acct_redirect(_BETA,303)
+    current=_beta_current()
+    if not current:return _acct_redirect(_BETA,303)
+    csrf=_beta_csrf()
+    return _beta_page('<main>'+_dk_shell()+'<h1>Hesabım</h1><section class="panel"><h2>'+_acct_escape(current[0])+'</h2><p>DKVideo BETA</p><a class="download" href="/studio-beta/plans">Paketler ve ek kredi</a><form action="/studio-beta" method="post"><input type="hidden" name="csrf" value="'+csrf+'"><button class="secondary" name="action" value="logout">Çıkış yap</button></form></section>'+_dk_bottom()+'</main>',csrf=csrf)
