@@ -2697,6 +2697,21 @@ def dk_google_callback():
         stage="account_lookup"
         raw=_acct_redis('GET',key)
         recovery=None
+        # Gmail is authoritative for verified gmail.com addresses. Preserve local account identity.
+        email=_dk_email(profile.get('email','')) if isinstance(profile.get('email'),str) else ''
+        if email.endswith('@gmail.com'):
+            stage="email_account_lookup"
+            ek=_dk_emailkey(email); local_name=_acct_redis('GET',ek)
+            if local_name and local_name!=name:
+                local_key=_beta_userkey(local_name); local_raw=_acct_redis('GET',local_key)
+                local=json.loads(local_raw) if local_raw else {}
+                if raw or local.get('blocked') or local.get('email_verified') is not True or local.get('email')!=email or local.get('google_subject') not in (None,identity):
+                    return finish(_beta_account_page('Hesap eşleştirilemedi. Mevcut hesabınızla giriş yapın veya destek ile iletişime geçin.',409))
+                local['google_subject']=identity
+                linked=json.dumps(local,separators=(',',':'))
+                lua="if redis.call('GET',KEYS[1])~=ARGV[1] or redis.call('GET',KEYS[2])~=ARGV[2] or redis.call('EXISTS',KEYS[3])~=0 then return 0 end; redis.call('SET',KEYS[1],ARGV[3]); return 1"
+                if int(_acct_redis('EVAL',lua,3,local_key,ek,key,local_raw,local_name,linked))!=1: raise RuntimeError('link conflict')
+                name,key,raw=local_name,local_key,linked
         if not raw:
             stage="account_creation"
             recovery=secrets.token_urlsafe(32); data=json.loads(_beta_record(secrets.token_urlsafe(48),recovery));data['google_subject']=identity
@@ -2803,7 +2818,7 @@ def _dk45_auth():
                 recovery=secrets.token_urlsafe(32); record=json.loads(_beta_record(password,recovery)); record.update(email=email,display_name=first+' '+last,email_verified=True)
                 payload={'name':username,'record':record,'kind':'register'}
             else:
-                if not data or data.get('blocked') or data.get('google_subject'): return _acct_redirect(_BETA+'?mode=verify',303)
+                if not data or data.get('blocked') or (data.get('google_subject') and not data.get('email_verified')): return _acct_redirect(_BETA+'?mode=verify',303)
                 payload={'name':name,'kind':'reset','version':data['version']}
             code=str(secrets.randbelow(1000000)).zfill(6); salt=secrets.token_hex(16); payload.update(salt=salt,code=_acct_password(code,salt))
             _acct_redis('SET',pending,json.dumps(payload),'EX',600); _dk_mail(email,code)
@@ -2816,7 +2831,7 @@ def _dk45_auth():
             lua="if redis.call('GET',KEYS[4])~=ARGV[3] or redis.call('EXISTS',KEYS[1],KEYS[3])>0 or tonumber(redis.call('GET',KEYS[2]) or '0')>=tonumber(ARGV[2]) then return 0 end; redis.call('SET',KEYS[1],ARGV[1]); redis.call('INCR',KEYS[2]); redis.call('SET',KEYS[3],ARGV[4]); redis.call('DEL',KEYS[4]); return 1"
             ok=_acct_redis('EVAL',lua,4,_beta_userkey(name),_BPRE+'count',ek,pending,json.dumps(record),_BMAX,saved,name)
         else:
-            if not data or data.get('blocked') or data.get('google_subject') or name!=p['name'] or data['version']!=p['version']: return _beta_account_page('İşlem geçersiz.',400)
+            if not data or data.get('blocked') or (data.get('google_subject') and not data.get('email_verified')) or name!=p['name'] or data['version']!=p['version']: return _beta_account_page('İşlem geçersiz.',400)
             record=dict(data); record.update(json.loads(_beta_record(password,secrets.token_urlsafe(32))))
             lua="if redis.call('GET',KEYS[1])~=ARGV[1] or redis.call('GET',KEYS[2])~=ARGV[3] then return 0 end; redis.call('SET',KEYS[1],ARGV[2]); redis.call('DEL',KEYS[2]); return 1"
             ok=_acct_redis('EVAL',lua,2,_beta_userkey(name),pending,raw,json.dumps(record),saved)
