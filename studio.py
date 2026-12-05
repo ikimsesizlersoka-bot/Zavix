@@ -2711,12 +2711,12 @@ def dk_google_callback():
             stage="email_account_lookup"
             ek=_dk_emailkey(email); local_name=_acct_redis('GET',ek)
             if link and local_name!=link.get('name'): raise ValueError('link account mismatch')
-            if local_name and local_name!=name:
+            if local_name and local_name!=name and (link or not raw):
                 local_key=_beta_userkey(local_name); local_raw=_acct_redis('GET',local_key)
                 local=json.loads(local_raw) if local_raw else {}
                 eligible=not local.get('blocked') and local.get('email_verified') is True and local.get('email')==email and local.get('google_subject') in (None,identity)
                 explicit=bool(link and link.get('name')==local_name and link.get('version')==local.get('version'))
-                if not eligible or (link and not explicit):
+                if not eligible or not explicit:
                     app.logger.warning('DK_OAUTH link rejected eligible=%s explicit=%s duplicate=%s',eligible,explicit,bool(raw))
                     return finish(_beta_account_page('Hesap eşleştirilemedi. Mevcut hesabınızla giriş yapın veya destek ile iletişime geçin.',409))
                 if raw:
@@ -2752,6 +2752,14 @@ def dk_google_callback():
             data['google_profile']=info
             updated=json.dumps(data,separators=(',',':'))
             if int(_acct_redis('EVAL',_BRESET,1,key,raw,updated))!=1: raise RuntimeError('profile conflict')
+        if email.endswith('@gmail.com') and not link:
+            stage='verified_email_index'
+            current_raw=_acct_redis('GET',key)
+            current_data=json.loads(current_raw) if current_raw else {}
+            if current_data.get('google_subject')==identity and not current_data.get('blocked') and current_data.get('email') in (None,'',email):
+                current_data.update(email=email,email_verified=True)
+                lua="if redis.call('GET',KEYS[1])~=ARGV[1] then return 0 end; local owner=redis.call('GET',KEYS[2]); if owner and owner~=ARGV[2] then return 0 end; redis.call('SET',KEYS[1],ARGV[3]); redis.call('SET',KEYS[2],ARGV[2]); return 1"
+                _acct_redis('EVAL',lua,2,key,_dk_emailkey(email),current_raw,name,json.dumps(current_data,separators=(',',':')))
         # Render an intermediate same-origin page so Strict session cookies work after OAuth.
         stage="session_creation"
         r=_beta_login_response(name,data['version'])
@@ -2789,6 +2797,7 @@ def _dk_mail(email,code):
 def _beta_account_page(msg='',status=200,recovery=None):
     csrf=_beta_csrf(); mode=request.args.get('mode','login'); esc=_acct_escape
     if mode not in ('login','register','reset','legacy','verify'): mode='login'
+    if mode=='verify' and not msg: msg='Uygun hesap için kod gönderimi denenir. Gelen kutusu ve spam klasörünü kontrol edin. Google hesabınız varsa önce Google ile giriş yapmayı deneyin.'
     def field(label,name,typ='text',extra=''):
         return '<label>'+label+'</label><input name="'+name+'" type="'+typ+'" required '+extra+'>'
     pw=lambda label,name:field(label,name,'password','minlength="12" maxlength="128" autocomplete="new-password"')
@@ -2836,10 +2845,17 @@ def _dk45_auth():
                 recovery=secrets.token_urlsafe(32); record=json.loads(_beta_record(password,recovery)); record.update(email=email,display_name=first+' '+last,email_verified=True)
                 payload={'name':username,'record':record,'kind':'register'}
             else:
-                if not data or data.get('blocked') or (data.get('google_subject') and not data.get('email_verified')): return _acct_redirect(_BETA+'?mode=verify',303)
+                if not data or data.get('blocked') or data.get('email_verified') is not True or data.get('email')!=email: return _acct_redirect(_BETA+'?mode=verify',303)
                 payload={'name':name,'kind':'reset','version':data['version']}
             code=str(secrets.randbelow(1000000)).zfill(6); salt=secrets.token_hex(16); payload.update(salt=salt,code=_acct_password(code,salt))
-            _acct_redis('SET',pending,json.dumps(payload),'EX',600); _dk_mail(email,code)
+            saved_payload=json.dumps(payload)
+            if _acct_redis('SET',pending,saved_payload,'EX',600)!='OK': raise RuntimeError('pending storage')
+            try:
+                _dk_mail(email,code)
+            except Exception as exc:
+                _acct_redis('EVAL',"if redis.call('GET',KEYS[1])==ARGV[1] then return redis.call('DEL',KEYS[1]) end; return 0",1,pending,saved_payload)
+                app.logger.warning('DK_MAIL failure=%s http_status=%s',type(exc).__name__,getattr(exc,'code',None))
+                return _acct_redirect(_BETA+'?mode=verify',303)
             return _acct_redirect(_BETA+'?mode=verify',303)
         saved=_acct_redis('GET',pending); p=json.loads(saved) if saved else None; code=request.form.get('code','')
         if not p or not re.fullmatch(r'[0-9]{6}',code) or not _acct_hmac.compare_digest(_acct_password(code,p['salt']),p['code']) or not 12<=len(password)<=128 or password!=request.form.get('repeat'): return _beta_account_page('Kod veya şifre geçersiz.',400)
@@ -2849,7 +2865,7 @@ def _dk45_auth():
             lua="if redis.call('GET',KEYS[4])~=ARGV[3] or redis.call('EXISTS',KEYS[1],KEYS[3])>0 or tonumber(redis.call('GET',KEYS[2]) or '0')>=tonumber(ARGV[2]) then return 0 end; redis.call('SET',KEYS[1],ARGV[1]); redis.call('INCR',KEYS[2]); redis.call('SET',KEYS[3],ARGV[4]); redis.call('DEL',KEYS[4]); return 1"
             ok=_acct_redis('EVAL',lua,4,_beta_userkey(name),_BPRE+'count',ek,pending,json.dumps(record),_BMAX,saved,name)
         else:
-            if not data or data.get('blocked') or (data.get('google_subject') and not data.get('email_verified')) or name!=p['name'] or data['version']!=p['version']: return _beta_account_page('İşlem geçersiz.',400)
+            if not data or data.get('blocked') or data.get('email_verified') is not True or data.get('email')!=email or name!=p['name'] or data['version']!=p['version']: return _beta_account_page('İşlem geçersiz.',400)
             record=dict(data); record.update(json.loads(_beta_record(password,secrets.token_urlsafe(32))))
             lua="if redis.call('GET',KEYS[1])~=ARGV[1] or redis.call('GET',KEYS[2])~=ARGV[3] then return 0 end; redis.call('SET',KEYS[1],ARGV[2]); redis.call('DEL',KEYS[2]); return 1"
             ok=_acct_redis('EVAL',lua,2,_beta_userkey(name),pending,raw,json.dumps(record),saved)
@@ -2858,3 +2874,6 @@ def _dk45_auth():
     except Exception as exc:
         app.logger.warning('DK_EMAIL exception=%s',type(exc).__name__); return _beta_account_page('E-posta işlemi tamamlanamadı.',503)
 app.view_functions['studio_beta_account']=_dk45_auth
+
+# V40.6: compact password visibility control.
+_B28_CSS += " .dk42auth input[type=checkbox]{width:auto;display:inline-block;margin:0 8px 0 0;vertical-align:middle}.dk42auth label:has(#dkshow){display:flex;align-items:center;gap:6px}"
