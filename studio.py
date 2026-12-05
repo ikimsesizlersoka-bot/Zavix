@@ -2247,7 +2247,7 @@ def _v301_diagnostics():
     except Exception:
         ping=False
     checks.append(('Redis PING',bool(ping)))
-    return '<section class="panel"><h2>V30.1 Bağlantı teşhisi</h2>'+''.join('<p>'+label+': '+('OK' if ok else 'HATA')+'</p>' for label,ok in checks)+'<p>Cloudflare gerçek API yetkisi yalnızca üretim denemesinde doğrulanır.</p></section>'
+    return '<section class="panel"><h2>V30.1 Bağlantı teşhisi</h2>'+'<p>Cloudflare gerçek API yetkisi yalnızca üretim denemesinde doğrulanır.</p></section>'
 
 @app.route(_V30_IMAGE,methods=['GET','POST'])
 def studio_image_test_v30():
@@ -2363,7 +2363,7 @@ def _b28_workspace(tool):
         html=html.replace('</script>','\n'+_V31_JS+'\n'+_V32_JS+'\n</script>',1)
     else:
         checks=[('BETA',_beta_enabled()),('BETA görsel aktivasyonu',os.getenv('ZAVIX_BETA_IMAGE_ENABLED','0')=='1'),('Yönetici görsel aktivasyonu',os.getenv('ZAVIX_IMAGE_TEST_ENABLED','1')=='1'),('Cloudflare yapılandırması',bool(_v30_credentials())),('Redis yapılandırması',_acct_persistent())]
-        panel='<section class="panel"><h2>AI görsel oluştur</h2><p>Görsel üretimi şu an kapalı.</p>'+''.join('<p>'+label+': '+('OK' if ok else 'HATA')+'</p>' for label,ok in checks)+'</section>'
+        panel='<section class="panel"><h2>AI görsel oluştur</h2><p>Görsel üretimi şu an kapalı.</p>'+'</section>'
     html=html.replace('</nav>','</nav><div id="ai-image">'+panel+'</div>',1)
     r.set_data(html); return r
 
@@ -2492,3 +2492,41 @@ def _v38_admin_link():
     if r.status_code==200 and r.mimetype=='text/html':r.set_data(r.get_data(as_text=True).replace('</main>','<p><a href="'+_V38_PATH+'">V38 · Hugging Face AI video testi</a></p></main>',1))
     return r
 app.view_functions['admin']=_v38_admin_link
+
+# V40: isolated public tool views; retain shared DOM for existing scripts.
+_V40_CSS="""body{background:#0b1426;color:#f1f5f9}a,h1,.b28mark{color:#93c5fd}small,.muted,.tag,.b28note{color:#b7c5d8}.panel,.b28tile{background:#172b46;border-color:#475569;border-radius:10px;box-shadow:none}input,select,textarea{background:#101e32;color:#f1f5f9;border-color:#64748b}button,.download,.b28nav a[aria-current=page]{background:#2563eb;color:white}button.secondary,.b28nav a{background:#243b58;color:#e2e8f0;border-color:#475569}.b28tile b,.b28tile span{color:#dbeafe}.b28note{border-color:#60a5fa}progress,input[type=checkbox]{accent-color:#60a5fa}.v40-off{display:none!important}.v40-menu{margin:16px 0;border:1px solid #475569;border-radius:10px;padding:12px;background:#172b46}.v40-menu a{display:block;padding:10px;border-bottom:1px solid #334155;text-decoration:none}.v40-menu summary{cursor:pointer;font-weight:700}.v40-top{display:flex;justify-content:space-between;align-items:center;gap:12px}.v40-top a{text-decoration:none;font-weight:700} .v40-voice #aiuse{display:none!important}"""
+_B28_CSS+=_V40_CSS
+_v40_workspace_old=_b28_workspace
+_v40_header_old=_b28_header
+def _b28_header(name,csrf,tool):
+    html=_v40_header_old(name,csrf,tool)
+    html=re.sub(r'<nav class="b28nav".*?</nav>', '<nav class="v40-menu"><details><summary>Menü / Menu</summary><a href="/studio-beta">Hesabım</a><a href="/studio-beta/plans">Paketler ve ek kredi</a><a href="/">Anasayfa</a><a href="/studio-beta/create">Fotoğraftan video</a><a href="/studio-beta/story">Metinden video</a><a href="/studio-beta/voice">Seslendirme</a><a href="/studio-beta/captions">Altyazı</a><a href="/studio-beta/edit">Video düzenleme</a><a href="/studio-beta/dub">Çeviri ve dublaj</a><a href="/studio-beta/image">AI görsel oluştur</a></details></nav>',html,count=1,flags=re.S)
+    return re.sub(r'V(?:28(?:\.1)?|29|35) BETA','V40 BETA',html)
+def _b28_workspace(tool):
+    mode=tool
+    r=make_response(_v40_workspace_old('create' if tool in ('voice','image') else tool))
+    if r.status_code!=200 or r.mimetype!='text/html': return r
+    html=r.get_data(as_text=True)
+    html=re.sub(r'<div class="b28tiles">.*?</div>','',html,count=1,flags=re.S)
+    if mode in ('create','voice','image'):
+        # Preserve all IDs and listeners, hiding unrelated panels at the markup level.
+        def hide_panel(m):
+            part=m.group(0)
+            is_voice='id="aitext"' in part or 'id="speech"' in part
+            is_image='id="imgo"' in part or '<h2>AI görsel oluştur' in part
+            is_photo='id="photos"' in part
+            if (is_voice and mode!='voice') or (is_image and mode!='image') or (is_photo and mode!='create'):
+                return part.replace('class="panel"','class="panel v40-off"',1)
+            return part
+        html=re.sub(r'<section class="panel">.*?</section>',hide_panel,html,flags=re.S)
+        if mode!='create':
+            title='Seslendirme' if mode=='voice' else 'AI görsel oluştur'
+            html=re.sub(r'<h1>.*?</h1><p class="muted">.*?</p>','<h1>'+title+'</h1>',html,count=1,flags=re.S)
+            html=html.replace('<body>','<body class="v40-'+mode+'">',1)
+        else:
+            html=html.replace(_B28_INTRO['create'],'Fotoğraflarından müzikli videolar hazırla.')
+    r.set_data(html);return r
+@app.get(_BETA+'/voice')
+def studio_beta_voice_v40(): return _b28_workspace('voice')
+@app.get(_BETA+'/image')
+def studio_beta_image_v40(): return _b28_workspace('image')
