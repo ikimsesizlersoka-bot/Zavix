@@ -3221,7 +3221,7 @@ def _dk409_account(msg='',status=200,tab=None):
         elif tab=='notifications':
             title='Bildirimler';body=_dk40102_notifications(data,csrf)+_dk40102_reply_notices(name)
         elif tab=='preferences':
-            title='Dil ve uygulama ayarları';body='<section class="panel"><label for="dk409-language">Dil</label><select id="dk409-language"><option value="tr">Türkçe</option><option value="en">İngilizce</option></select>'+_dk409_row('Telefon teması','Otomatik')+_dk409_row('Sürüm','V40.10.3 BETA')+'<p class="dk409-note">Dil tercihi bu tarayıcıda kaydedilir. Bazı Stüdyo ve sistem mesajları henüz tamamen çevrilmemiştir.</p><p>'+_dk409_link('Uygulamayı yükle','/?install=1')+'</p></section>'
+            title='Dil ve uygulama ayarları';body='<section class="panel"><label for="dk409-language">Dil</label><select id="dk409-language"><option value="tr">Türkçe</option><option value="en">İngilizce</option></select>'+_dk409_row('Telefon teması','Otomatik')+_dk409_row('Sürüm','V40.10.4 BETA')+'<p class="dk409-note">Dil tercihi bu tarayıcıda kaydedilir. Bazı Stüdyo ve sistem mesajları henüz tamamen çevrilmemiştir.</p><p>'+_dk409_link('Uygulamayı yükle','/?install=1')+'</p></section>'
         elif tab=='support':
             title='Yardım ve destek';body=_dk40102_support_page(name,data,csrf)
         elif tab=='terms':
@@ -3734,7 +3734,11 @@ if(d){const sec=d.querySelector('.dk40101-social');const head=d.querySelector('.
    const link=matches.shift()||document.createElement('a');matches.forEach(a=>a.remove());if(!link.hasAttribute('href'))link.href=route;
    link.classList.add('drawer-row','dk40103-support-link');link.replaceChildren();const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.7');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('aria-hidden','true');const p=document.createElementNS(svg.namespaceURI,'path');p.setAttribute('d',shape);svg.append(p);const label=document.createElement('span');label.textContent=en?eng:tr;link.append(svg,label);support.append(link);
  }
- d.append(sec,support);const scroll=document.createElement('div');scroll.className='dk40102-scroll';for(const node of [...d.childNodes])if(node!==head&&!(node.nodeType===1&&node.id==='menu-close'))scroll.append(node);d.append(scroll);d.classList.add('dk40102-drawer');
+ // V40.10.4: guide precedes settings; support is always last.
+ const settings=[...d.children].find(e=>e.matches(headingSelector)&&['ayarlar','settings'].includes(normalize(e.textContent)));
+ const firstSetting=settings||d.querySelector('#drawer-language,#drawer-install,#drawer-help,#drawer-share');
+ if(firstSetting&&firstSetting.parentNode===d)d.insertBefore(sec,firstSetting);else d.append(sec);
+ d.append(support);const scroll=document.createElement('div');scroll.className='dk40102-scroll';for(const node of [...d.childNodes])if(node!==head&&!(node.nodeType===1&&node.id==='menu-close'))scroll.append(node);d.append(scroll);d.classList.add('dk40102-drawer');
  const query=d.querySelector('.dk409-search');if(query)query.addEventListener('input',()=>{const term=normalize(query.value);for(const a of support.querySelectorAll('a'))a.hidden=!!term&&!normalize(a.textContent).includes(term);support.hidden=!!term&&![...support.querySelectorAll('a')].some(a=>!a.hidden)});
  }}
 // Use a real SVG-independent crown glyph, only where PRO is a visible label.
