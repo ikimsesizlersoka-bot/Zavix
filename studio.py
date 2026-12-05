@@ -3884,3 +3884,80 @@ def _dk40113_preview_view():
         app.logger.warning("DKVideo preview result: HTTP %s (%s)",r.status_code,code if code in ("invalid","youtube","busy","unavailable","timeout") else "unknown")
     return r
 app.view_functions["video_preview"]=_dk40113_preview_view
+
+
+# V40.11.4: private Studio / social guide beta. Never trust client-side hiding.
+# Set DKVIDEO_OWNER_EMAIL to the owner's verified Google account on Render.
+from flask import g as _dk40114_g
+_DK40114_PUBLIC_SUFFIXES=frozenset(('', '/account','/account/action','/account/export','/password-start','/google-link','/plans','/test-access'))
+
+def _dk40114_owner():
+    if hasattr(_dk40114_g,'dk40114_owner'):return _dk40114_g.dk40114_owner
+    _dk40114_g.dk40114_owner=False
+    configured=_dk_email(os.getenv('DKVIDEO_OWNER_EMAIL','').strip())
+    if not configured:return False
+    try:
+        current=_beta_current()
+        if not current:return False
+        data=current[2];profile=data.get('google_profile') or {}
+        # This profile and subject are set only by validated Google OIDC userinfo.
+        actual=_dk_email(profile.get('email',''))
+        _dk40114_g.dk40114_owner=bool(data.get('google_subject') and actual and _acct_hmac.compare_digest(actual.encode(),configured.encode()))
+    except Exception:
+        app.logger.warning('DKVideo private beta access check unavailable')
+    return _dk40114_g.dk40114_owner
+
+@app.get(_BETA+'/test-access')
+def dk40114_access_status():
+    r=make_response({'allowed':_dk40114_owner()})
+    r.headers['Cache-Control']='private, no-store, max-age=0'
+    r.headers['Vary']='Cookie'
+    return r
+
+def _dk40114_guard():
+    path=request.path
+    if not path.startswith(_BETA+'/') or path[len(_BETA):] in _DK40114_PUBLIC_SUFFIXES:return None
+    if _dk40114_owner():return None
+    if request.method not in ('GET','HEAD') or path in (_BETA+'/quota',_BETA+'/image-status'):
+        r=make_response({'error':'Test aşamasında, yakında sizlerle.','code':'private_beta'},403)
+    else:
+        r=_beta_page('<main><h1>DKVideo</h1><section class="panel"><h2>Test aşamasında</h2><p>Yakında sizlerle.</p><a class="download" href="/">Ana sayfaya dön</a></section></main>',403)
+    r.headers['Cache-Control']='private, no-store, max-age=0';r.headers['Vary']='Cookie'
+    return r
+# Run before other beta guards, so no private tool can be reached directly.
+app.before_request_funcs.setdefault(None,[]).insert(0,_dk40114_guard)
+
+_DK409_CSS += """\n.dk40114-note{display:block!important;font-size:11px!important;line-height:1.4!important;font-weight:400!important;color:var(--dk-sub)!important;margin:3px 0 8px!important;letter-spacing:0!important;text-transform:none!important}.dk40114-lock{display:inline-block!important;width:13px!important;height:13px!important;margin-left:6px;vertical-align:middle;stroke:currentColor;fill:none}.dk40114-lock[hidden]{display:none!important}.dk40114-private[data-dk-locked='1']{display:none!important}.dk40114-restricted{cursor:default!important}.dk40114-restricted h3{margin-bottom:2px!important}\n"""
+_DK40114_MENU_JS=r"""
+(()=>{
+ const d=document.querySelector('.dkdrawer,#drawer');
+ if(!d)return;
+ const norm=s=>s.trim().toLocaleLowerCase('tr-TR').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i');
+ const en=()=>{try{return (localStorage.getItem('zavix-language')||document.documentElement.lang||'tr').startsWith('en')}catch{return false}};
+ const note=()=>en()?'In testing · Coming soon':'Test aşamasında · Yakında sizlerle';
+ const toolPaths=new Set(['create','edit','story','voice','captions','dub','image','transcribe','quota','image-status'].map(s=>'/studio-beta/'+s));
+ const privateRows=new Set();
+ const route=a=>{try{return new URL(a.getAttribute('href'),location.href).pathname}catch{return ''}};
+ for(const a of d.querySelectorAll('a[href]'))if(toolPaths.has(route(a)))privateRows.add(a);
+ for(const e of d.querySelectorAll('.drawer-row,.future,span,p,div')){
+   if(/^(gercek ai video|real ai video)/.test(norm(e.textContent))&&(e.children.length===0||e.matches('.drawer-row,.future')))privateRows.add(e.closest('.drawer-row,.future')||e);
+ }
+ const social=d.querySelector('.dk40101-social');
+ if(social)for(const e of social.querySelectorAll('details'))privateRows.add(e);
+ const headings=[...d.querySelectorAll('h2,h3,h4,strong,.drawer-title,.drawer-section-title,.menu-label,.section-title,.drawer-group')].filter(e=>['dkvideo studio','dkvideo studyo','sosyal medya rehberi','social media guide'].includes(norm(e.textContent)));
+ const notes=[];for(const h of headings){
+   const small=document.createElement('small');small.className='dk40114-note';small.textContent=note();h.after(small);notes.push(small);
+   const lock=document.createElementNS('http://www.w3.org/2000/svg','svg');lock.setAttribute('viewBox','0 0 24 24');lock.setAttribute('class','dk40114-lock');lock.setAttribute('stroke-width','1.7');lock.setAttribute('aria-hidden','true');const path=document.createElementNS(lock.namespaceURI,'path');path.setAttribute('d','M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5z');lock.append(path);h.append(lock);
+ }
+ const setAllowed=allowed=>{
+   for(const e of privateRows){e.classList.add('dk40114-private');e.dataset.dkLocked=allowed?'0':'1';if(!allowed&&e.tagName==='DETAILS')e.open=false;}
+   for(const h of headings){h.querySelector('.dk40114-lock')?.toggleAttribute('hidden',allowed);h.classList.toggle('dk40114-restricted',!allowed);}
+   for(const n of notes)n.textContent=note();
+ };
+ setAllowed(false);
+ // The beta session cookie is scoped to /studio-beta; this endpoint receives it.
+ // UI never grants permission: every private endpoint is independently checked.
+ fetch('/studio-beta/test-access',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>setAllowed(j?.allowed===true)).catch(()=>setAllowed(false));
+})();
+"""
+_DK409_MENU_JS += _DK40114_MENU_JS
