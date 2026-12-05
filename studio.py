@@ -2718,10 +2718,11 @@ def dk_google_callback():
             if int(_acct_redis('EVAL',_BRESET,1,key,raw,updated))!=1: raise RuntimeError('profile conflict')
         # Render an intermediate same-origin page so Strict session cookies work after OAuth.
         stage="session_creation"
-        r=_beta_login_response(name,data['version'],recovery)
-        if not recovery:
-            token_cookie=r.headers.getlist('Set-Cookie');r=_beta_page('<main><h1>Google girişi başarılı</h1><a class="download" href="/studio-beta/account">Hesabıma devam et</a></main>')
-            for c in token_cookie:r.headers.add('Set-Cookie',c)
+        r=_beta_login_response(name,data['version'])
+        token_cookie=r.headers.getlist('Set-Cookie')
+        # Commit a same-origin document before navigating with the Strict cookie.
+        r=_beta_page('<main><p role="status">Studio açılıyor…</p><noscript><a class="download" href="/studio-beta/create">Studio’ya devam et</a></noscript></main>',script='window.location.replace("/studio-beta/create");')
+        for c in token_cookie:r.headers.add('Set-Cookie',c)
         return finish(r)
     except Exception as exc:
         app.logger.warning("DK_OAUTH stage=%s exception=%s http_status=%s", stage, type(exc).__name__, getattr(exc, "code", None) if isinstance(exc, _go_error.HTTPError) else None)
