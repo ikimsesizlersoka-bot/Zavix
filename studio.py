@@ -2747,10 +2747,11 @@ def _dk_email(s):
     return s if len(s)<=254 and re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',s) else ''
 def _dk_emailkey(email): return _BPRE+'email:'+_acct_hash.sha256(email.encode()).hexdigest()
 def _dk_mail(email,code):
-    key=os.getenv('RESEND_API_KEY',''); sender=os.getenv('RESEND_FROM_EMAIL','onboarding@resend.dev')
-    if not key: raise RuntimeError('mail configuration')
-    body=json.dumps({'from':sender,'to':[email],'subject':'DKVideo doğrulama kodu','text':'Kodunuz: '+code+' (10 dakika geçerli). Bu kodu paylaşmayın.'}).encode()
-    with _go_http.urlopen(_go_http.Request('https://api.resend.com/emails',data=body,headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'}),timeout=12) as r: return json.loads(r.read(65536))
+    key=os.getenv('BREVO_API_KEY','').strip()
+    sender=os.getenv('BREVO_SENDER_EMAIL','').strip()
+    if not key or not sender: raise RuntimeError('mail configuration')
+    body=json.dumps({'sender':{'name':'DKVideo','email':sender},'to':[{'email':email}],'subject':'DKVideo doğrulama kodu','textContent':'Kodunuz: '+code+' (10 dakika geçerli). Bu kodu paylaşmayın.'}).encode()
+    with _go_http.urlopen(_go_http.Request('https://api.brevo.com/v3/smtp/email',data=body,headers={'api-key':key,'Content-Type':'application/json','Accept':'application/json'}),timeout=12) as r: return json.loads(r.read(65536))
 
 def _beta_account_page(msg='',status=200,recovery=None):
     csrf=_beta_csrf(); mode=request.args.get('mode','login'); esc=_acct_escape
