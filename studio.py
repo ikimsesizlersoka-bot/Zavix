@@ -1835,6 +1835,8 @@ def studio_beta_account():
         recovery=request.form.get('recovery','').strip()
         if not _acct_csrf_valid(recovery) or not raw or not _acct_hmac.compare_digest(_acct_hash.sha256(recovery.encode('ascii')).hexdigest(),data['recovery']): return _beta_account_page('Kullanıcı adı veya kurtarma kodu yanlış.',403)
         new_recovery=secrets.token_urlsafe(32); newraw=_beta_record(password,new_recovery)
+        if data.get('google_subject'):
+            updated=json.loads(newraw); updated['google_subject']=data['google_subject']; newraw=json.dumps(updated,separators=(',',':'))
         if int(_acct_redis('EVAL',_BRESET,1,key,raw,newraw))!=1: return _beta_account_page('Hesap değişti. Tekrar dene.',409)
         return _beta_login_response(name,json.loads(newraw)['version'],new_recovery)
     except Exception:
@@ -1902,7 +1904,7 @@ def _beta_home():
     if _beta_enabled() and r.status_code==200 and r.mimetype=='text/html':
         html=r.get_data(as_text=True)
         if '</main>' in html:
-            r.set_data(html.replace('</main>','<section style="margin:16px 0;padding:16px;border:1px solid #67558b;border-radius:16px"><h2>ZAVIX Studio · BETA</h2><p>Video oluştur, düzenle, altyazı ekle ve seslendir. Haftalık 5 ücretsiz hak.</p><a href="/studio-beta" style="display:inline-block;padding:12px;border-radius:10px;background:#b69af9;color:#1b1034;font-weight:bold;text-decoration:none">Studio BETA’yı aç →</a></section></main>',1))
+            pass  # Studio is available in navigation; no promotional card.
     return r
 app.view_functions['home']=_beta_home
 
@@ -2540,7 +2542,7 @@ _B28_CSS+=_DK_CSS
 _DK_LINKS=[('Hesap',[('/studio-beta/account','♙','Hesabım'),('/studio-beta/plans','◇','Paketler ve ek kredi')]),('İndirme araçları',[('/','⌂','Anasayfa'),('/?view=video','↓','Video indir'),('/?view=mp3','♫','MP3 indir'),('/?view=history','◷','Geçmiş')]),('DKVideo Studio',[('/studio-beta/create','▧','Fotoğraftan video'),('/studio-beta/story','▤','Metinden video'),('/studio-beta/voice','♩','Seslendirme'),('/studio-beta/captions','▣','Altyazı'),('/studio-beta/edit','✂','Video düzenleme'),('/studio-beta/dub','◎','Çeviri ve dublaj'),('/studio-beta/image','✧','AI görsel oluştur')]),('Bilgi',[('/privacy','○','Gizlilik'),('/terms','○','Kullanım koşulları')])]
 def _dk_shell():
     links=''.join('<h3>'+group+'</h3>'+''.join('<a href="'+url+'">'+icon+'　'+label+'</a>' for url,icon,label in rows) for group,rows in _DK_LINKS)
-    return '<header class="dkhead"><details class="dkmenu"><summary aria-label="Menü"><span>☰</span></summary><div class="dkdrawer"><strong>DKVideo</strong>'+links+'<p class="dkinfo">V40.1 BETA</p></div></details><a class="dklogo" href="/"><b>DK</b>Video</a><a class="dkaccount" href="/studio-beta/account" aria-label="Hesabım">♙</a></header>'
+    return '<header class="dkhead"><details class="dkmenu"><summary aria-label="Menü"><span>☰</span></summary><div class="dkdrawer"><strong>DKVideo</strong>'+links+'<p class="dkinfo">V40.2 BETA</p></div></details><a class="dklogo" href="/"><b>DK</b>Video</a><a class="dkaccount" href="/studio-beta/account" aria-label="Hesabım">♙</a></header>'
 def _dk_bottom():
     return '<nav class="dkbottom" aria-label="Alt navigasyon">'+''.join('<a href="'+u+'"><b>'+i+'</b>'+t+'</a>' for u,i,t in [('/','⌂','Anasayfa'),('/?view=history','◷','Geçmiş'),('/studio-beta/create','✧','Studio'),('/studio-beta/account','♙','Hesabım')])+'</nav>'
 _dk_old_workspace=_b28_workspace
@@ -2561,7 +2563,7 @@ def _b28_workspace(tool):
         h=h.replace('<body>','<body class="v40-'+tool+'">',1)
     h=h.replace('</main>',_dk_bottom()+'</main>',1)
     # Replace visible branding only, leaving scripts and security identifiers intact.
-    h=re.sub(r'(<script\b[^>]*>.*?</script>)|ZAVIX|V40 BETA',lambda m:m.group(1) if m.group(1) else ('DKVideo' if m.group(0)=='ZAVIX' else 'V40.1 BETA'),h,flags=re.S)
+    h=re.sub(r'(<script\b[^>]*>.*?</script>)|ZAVIX|V40 BETA',lambda m:m.group(1) if m.group(1) else ('DKVideo' if m.group(0)=='ZAVIX' else 'V40.2 BETA'),h,flags=re.S)
     r.set_data(h);return r
 @app.get(_BETA+'/account')
 def dk_account_view():
@@ -2570,3 +2572,121 @@ def dk_account_view():
     if not current:return _acct_redirect(_BETA,303)
     csrf=_beta_csrf()
     return _beta_page('<main>'+_dk_shell()+'<h1>Hesabım</h1><section class="panel"><h2>'+_acct_escape(current[0])+'</h2><p>DKVideo BETA</p><a class="download" href="/studio-beta/plans">Paketler ve ek kredi</a><form action="/studio-beta" method="post"><input type="hidden" name="csrf" value="'+csrf+'"><button class="secondary" name="action" value="logout">Çıkış yap</button></form></section>'+_dk_bottom()+'</main>',csrf=csrf)
+
+# V40.2: compact public workspace and independent legacy account screens.
+_DK42_CSS = """.panel:has(.b28quota){padding:8px 12px}.b28quota p{font-size:12px;margin:4px 0}.b28quota .muted{display:none}.panel input[type=file]{padding:10px;width:100%;box-sizing:border-box}.panel input[type=file]::file-selector-button{background:#2563eb;color:white;border:0;border-radius:7px;padding:8px 12px;margin-right:8px}.dkinfo{font-size:12px}.dkdrawer a{padding:10px 6px}.dk42price{font-size:25px;font-weight:800}.dk42credit{display:flex;justify-content:space-between;padding:14px 0;border-bottom:1px solid #35465e}.dk42auth{max-width:440px;margin:24px auto}.dk42auth button{width:100%;margin-top:12px}.dk42auth label{display:block;margin-top:12px}.dk42auth input:not([type=hidden]){width:100%;box-sizing:border-box}.dk42auth .dklogo{display:block;text-align:center;font-size:32px;margin:24px 0}.dk42auth a{color:#93c5fd}"""
+_B28_CSS += _DK42_CSS
+_dk42_old_account = _beta_account_page
+def _beta_account_page(msg='',status=200,recovery=None):
+    if recovery: return _dk42_old_account(msg,status,recovery)
+    csrf=_beta_csrf(); mode=request.args.get('mode','login')
+    if request.method=='POST': mode={'register':'register','reset':'reset'}.get(request.form.get('action'),'login')
+    h='<input type="hidden" name="csrf" value="'+csrf+'">'
+    title={'register':'Hesap oluştur','reset':'Şifreni sıfırla'}.get(mode,'Hoş geldiniz')
+    fields='<label>Kullanıcı adı</label><input name="username" autocomplete="username" maxlength="24" required>'
+    if mode=='reset': fields+='<label>Kurtarma kodu</label><input name="recovery" maxlength="43" required>'
+    fields+='<label>'+('Yeni şifre' if mode=='reset' else 'Şifre')+'</label><input type="password" name="password" minlength="12" maxlength="128" required autocomplete="'+('current-password' if mode=='login' else 'new-password')+'">'
+    action=mode if mode in ('register','reset') else 'login'
+    label={'register':'Hesap oluştur','reset':'Şifreyi yenile','login':'Giriş yap'}[action]
+    panel='<main class="dk42auth"><a href="/">← Anasayfa</a><a class="dklogo" href="/"><b>DK</b>Video</a><section class="panel"><h1>'+title+'</h1><p role="status">'+_acct_escape(msg)+'</p><form method="post" action="'+_BETA+'?mode='+action+'">'+h+fields+'<button name="action" value="'+action+'">'+label+'</button></form><p><a href="'+_BETA+'?mode=reset">Şifremi unuttum</a></p><p><a href="'+_BETA+'?mode=register">Hesap oluştur</a> · <a href="'+_BETA+'">Giriş yap</a></p></section><p class="muted">E-posta ve Google ile giriş henüz etkin değil. Kurtarma kodunu saklayın.</p><p><a href="/privacy">Gizlilik</a> · <a href="/terms">Kullanım koşulları</a></p></main>'
+    return _beta_page(panel,status,csrf=csrf)
+_dk42_workspace = _b28_workspace
+def _b28_workspace(tool):
+    r=make_response(_dk42_workspace(tool))
+    if r.status_code!=200 or r.mimetype!='text/html':return r
+    h=r.get_data(as_text=True)
+    if tool=='plans':
+        a=h.find('<h1>Paketler</h1>'); b=h.find('<nav class="dkbottom"',a)
+        if a>=0 and b>a:
+            credits=''.join('<div class="dk42credit"><span>'+str(n)+' video hakkı</span><strong>₺'+v+'</strong></div>' for n,v in [(5,'19,90'),(10,'34,90'),(25,'69,90'),(50,'119,90')])
+            h=h[:a]+'<h1>Paketler ve krediler</h1><section class="panel"><h2>DKVideo FREE</h2><p class="dk42price">₺0</p><p>✓ Haftalık 5 video hakkı</p><p>✓ HD / Full HD / deneysel 4K</p></section><section class="panel"><h2>DKVideo PRO · Yakında</h2><p class="dk42price">₺149,90 / ay</p><p>✓ Aylık 100 video hakkı</p></section><section class="panel"><h2>Ek krediler · Yakında</h2>'+credits+'<p class="muted">Taslak fiyatlar. Satın alma kapalı.</p></section>'+h[b:]
+    r.set_data(h);return r
+
+# V40.2 public organic growth guides
+_DK_GUIDE_PLATFORMS={'tiktok': 'TikTok', 'instagram': 'Instagram', 'x': 'X'}
+_DK_GUIDE_TOPICS={'followers': ('Takipçi artırma', 'Belirli bir konu seçin. Profil açıklamanızı netleştirin. Düzenli içerik serileri yayınlayın ve yorumlara yanıt verin.'), 'views': ('İzlenme artırma', 'İlk saniyelerde konuyu gösterin. Gereksiz girişleri kesin. İzlenme süresi ve tamamlanma oranını karşılaştırın.'), 'likes': ('Beğeni artırma', 'İzleyiciye yararlı veya eğlenceli içerik sunun. Açık bir soru sorun. Sahte beğeni satın almayın.'), 'discovery': ('Keşfet ve etkileşim', 'İçeriğe uygun açıklama ve etiket kullanın. Benzer konularda içerik üretenlerle doğal etkileşim kurun.'), 'times': ('Paylaşım saatleri', 'Hesabınızın analizlerinden takipçilerin aktif olduğu saatleri bulun. İki hafta farklı saatleri deneyip sonuçları karşılaştırın.')}
+_DK_GUIDE_MENU='<h3 class="drawer-group">SOSYAL MEDYA REHBERİ</h3><details class="dk-guide"><summary>TikTok</summary><a class="drawer-row" href="/studio-beta/guide/tiktok/followers">Takipçi artırma</a><a class="drawer-row" href="/studio-beta/guide/tiktok/views">İzlenme artırma</a><a class="drawer-row" href="/studio-beta/guide/tiktok/likes">Beğeni artırma</a><a class="drawer-row" href="/studio-beta/guide/tiktok/discovery">Keşfet ve etkileşim</a><a class="drawer-row" href="/studio-beta/guide/tiktok/times">Paylaşım saatleri</a></details><details class="dk-guide"><summary>Instagram</summary><a class="drawer-row" href="/studio-beta/guide/instagram/followers">Takipçi artırma</a><a class="drawer-row" href="/studio-beta/guide/instagram/views">İzlenme artırma</a><a class="drawer-row" href="/studio-beta/guide/instagram/likes">Beğeni artırma</a><a class="drawer-row" href="/studio-beta/guide/instagram/discovery">Keşfet ve etkileşim</a><a class="drawer-row" href="/studio-beta/guide/instagram/times">Paylaşım saatleri</a></details><details class="dk-guide"><summary>X</summary><a class="drawer-row" href="/studio-beta/guide/x/followers">Takipçi artırma</a><a class="drawer-row" href="/studio-beta/guide/x/views">İzlenme artırma</a><a class="drawer-row" href="/studio-beta/guide/x/likes">Beğeni artırma</a><a class="drawer-row" href="/studio-beta/guide/x/discovery">Keşfet ve etkileşim</a><a class="drawer-row" href="/studio-beta/guide/x/times">Paylaşım saatleri</a></details>'
+_dk42_shell_previous = _dk_shell
+def _dk_shell():
+    return _dk42_shell_previous().replace('<h3>Bilgi</h3>',_DK_GUIDE_MENU+'<h3>Bilgi ve destek</h3>',1)
+@app.get(_BETA+'/guide/<platform>/<topic>')
+def dk42_guide(platform,topic):
+    if platform not in _DK_GUIDE_PLATFORMS or topic not in _DK_GUIDE_TOPICS:
+        return _beta_page('<main><h1>Rehber bulunamadı</h1><a href="/">Anasayfa</a></main>',404)
+    title,body=_DK_GUIDE_TOPICS[topic]
+    extra={'tiktok':'TikTok analizlerinde video performansını inceleyin.','instagram':'Instagram Insights üzerinden Reels ve erişim verilerini inceleyin.','x':'X gönderilerinde gösterim ve yanıt verilerini karşılaştırın.'}[platform]
+    return _beta_page('<main>'+_dk_shell()+'<h1>'+_DK_GUIDE_PLATFORMS[platform]+' · '+title+'</h1><section class="panel"><p>'+body+'</p><p>'+extra+'</p><p>Sonuçlar garanti değildir; organik büyümeye odaklanın.</p></section>'+_dk_bottom()+'</main>')
+
+# Google OIDC beta: separate accounts, existing Redis quota and session machinery.
+import urllib.parse as _go_parse
+import urllib.request as _go_http
+_GO_CALLBACK='https://zavix.onrender.com/auth/google/callback'
+_GO_COOKIE='__Host-dk_google_state'
+
+def _go_config():
+    return os.getenv('GOOGLE_CLIENT_ID',''),os.getenv('GOOGLE_CLIENT_SECRET','')
+
+def _go_json(url, fields=None, token=None):
+    headers={'Accept':'application/json'}
+    if token: headers['Authorization']='Bearer '+token
+    body=_go_parse.urlencode(fields).encode() if fields is not None else None
+    if body is not None: headers['Content-Type']='application/x-www-form-urlencoded'
+    with _go_http.urlopen(_go_http.Request(url,data=body,headers=headers),timeout=12) as res:
+        return json.loads(res.read(65536))
+
+@app.get('/auth/google/start')
+def dk_google_start():
+    cid,secret=_go_config()
+    if not cid or not secret or not _beta_enabled() or not _acct_persistent(): return _beta_account_page('Google girişi şu an kullanılamıyor.',503)
+    state=secrets.token_urlsafe(32); verifier=secrets.token_urlsafe(48)
+    import base64
+    challenge=base64.urlsafe_b64encode(_acct_hash.sha256(verifier.encode()).digest()).decode().rstrip('=')
+    try:
+        if int(_acct_redis('EVAL',_BRATE,1,_BPRE+'google-start',60))>30: return _beta_account_page('Daha sonra tekrar deneyin.',429)
+        if _acct_redis('SET',_BPRE+'google-state:'+state,verifier,'EX',600)!='OK': raise RuntimeError()
+        r=_acct_redirect('https://accounts.google.com/o/oauth2/v2/auth?'+_go_parse.urlencode({'client_id':cid,'redirect_uri':_GO_CALLBACK,'response_type':'code','scope':'openid email profile','state':state,'code_challenge':challenge,'code_challenge_method':'S256','prompt':'select_account'}),303)
+        r.set_cookie(_GO_COOKIE,state,max_age=600,secure=True,httponly=True,samesite='Lax',path='/');r.headers['Cache-Control']='no-store';return r
+    except Exception: return _beta_account_page('Google girişi başlatılamadı.',503)
+
+@app.get('/auth/google/callback')
+def dk_google_callback():
+    cid,secret=_go_config(); state=request.args.get('state',''); cookie=request.cookies.get(_GO_COOKIE,'')
+    def finish(r):
+        r=make_response(r);r.delete_cookie(_GO_COOKIE,path='/',secure=True,httponly=True,samesite='Lax');r.headers['Cache-Control']='no-store';return r
+    try:
+        if not cid or not secret or not _beta_enabled() or not _acct_persistent() or not _acct_csrf_valid(state) or not _acct_hmac.compare_digest(state,cookie): raise ValueError()
+        verifier=_acct_redis('EVAL',"local v=redis.call('GET',KEYS[1]); redis.call('DEL',KEYS[1]); return v",1,_BPRE+'google-state:'+state)
+        code=request.args.get('code','')
+        if not verifier or not code or len(code)>4096: raise ValueError()
+        tokens=_go_json('https://oauth2.googleapis.com/token',{'client_id':cid,'client_secret':secret,'code':code,'code_verifier':verifier,'redirect_uri':_GO_CALLBACK,'grant_type':'authorization_code'})
+        profile=_go_json('https://openidconnect.googleapis.com/v1/userinfo',token=tokens['access_token'])
+        sub=profile.get('sub','')
+        if not isinstance(sub,str) or not sub or len(sub)>255 or profile.get('email_verified') is not True: raise ValueError()
+        identity=_acct_hash.sha256(sub.encode()).hexdigest(); name='g_'+identity[:22]; key=_beta_userkey(name)
+        raw=_acct_redis('GET',key)
+        recovery=None
+        if not raw:
+            recovery=secrets.token_urlsafe(32); data=json.loads(_beta_record(secrets.token_urlsafe(48),recovery));data['google_subject']=identity
+            newraw=json.dumps(data,separators=(',',':'))
+            result=int(_acct_redis('EVAL',_BREGISTER,2,key,_BPRE+'count',newraw,_BMAX))
+            if result==1: raw=newraw
+            elif result==-1: raw=_acct_redis('GET',key);recovery=None
+            else: return finish(_beta_account_page('BETA kayıt kapasitesi doldu.',409))
+        data=json.loads(raw)
+        if data.get('blocked') or data.get('google_subject')!=identity: raise ValueError()
+        # Render an intermediate same-origin page so Strict session cookies work after OAuth.
+        r=_beta_login_response(name,data['version'],recovery)
+        if not recovery:
+            token_cookie=r.headers.getlist('Set-Cookie');r=_beta_page('<main><h1>Google girişi başarılı</h1><a class="download" href="/studio-beta/create">Studio’ya devam et</a></main>')
+            for c in token_cookie:r.headers.add('Set-Cookie',c)
+        return finish(r)
+    except Exception:
+        return finish(_beta_account_page('Google girişi tamamlanamadı. Tekrar deneyin.',400))
+
+_go_old_page=_beta_account_page
+def _beta_account_page(msg='',status=200,recovery=None):
+    r=_go_old_page(msg,status,recovery)
+    if not recovery and all(_go_config()):
+        h=r.get_data(as_text=True).replace('E-posta ve Google ile giriş henüz etkin değil. Kurtarma kodunu saklayın.','E-posta doğrulaması henüz etkin değil. Kurtarma kodunu saklayın.').replace('<p><a href="'+_BETA+'?mode=reset">','<p><a class="download" href="/auth/google/start">Google ile giriş yap</a></p><p><a href="'+_BETA+'?mode=reset">',1)
+        r.set_data(h)
+    return r
