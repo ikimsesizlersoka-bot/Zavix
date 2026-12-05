@@ -2620,6 +2620,7 @@ def dk42_guide(platform,topic):
 # Google OIDC beta: separate accounts, existing Redis quota and session machinery.
 import urllib.parse as _go_parse
 import urllib.request as _go_http
+import urllib.error as _go_error
 _GO_CALLBACK='https://zavix.onrender.com/auth/google/callback'
 _GO_COOKIE='__Host-dk_google_state'
 
@@ -2646,41 +2647,53 @@ def dk_google_start():
         if _acct_redis('SET',_BPRE+'google-state:'+state,verifier,'EX',600)!='OK': raise RuntimeError()
         r=_acct_redirect('https://accounts.google.com/o/oauth2/v2/auth?'+_go_parse.urlencode({'client_id':cid,'redirect_uri':_GO_CALLBACK,'response_type':'code','scope':'openid email profile','state':state,'code_challenge':challenge,'code_challenge_method':'S256','prompt':'select_account'}),303)
         r.set_cookie(_GO_COOKIE,state,max_age=600,secure=True,httponly=True,samesite='Lax',path='/');r.headers['Cache-Control']='no-store';return r
-    except Exception: return _beta_account_page('Google girişi başlatılamadı.',503)
+    except Exception as exc:
+        app.logger.warning("DK_OAUTH stage=start exception=%s", type(exc).__name__)
+        return _beta_account_page('Google girişi başlatılamadı.',503)
 
 @app.get('/auth/google/callback')
 def dk_google_callback():
     cid,secret=_go_config(); state=request.args.get('state',''); cookie=request.cookies.get(_GO_COOKIE,'')
     def finish(r):
         r=make_response(r);r.delete_cookie(_GO_COOKIE,path='/',secure=True,httponly=True,samesite='Lax');r.headers['Cache-Control']='no-store';return r
+    stage="state_validation"
     try:
         if not cid or not secret or not _beta_enabled() or not _acct_persistent() or not _acct_csrf_valid(state) or not _acct_hmac.compare_digest(state,cookie): raise ValueError()
+        stage="state_lookup"
         verifier=_acct_redis('EVAL',"local v=redis.call('GET',KEYS[1]); redis.call('DEL',KEYS[1]); return v",1,_BPRE+'google-state:'+state)
         code=request.args.get('code','')
         if not verifier or not code or len(code)>4096: raise ValueError()
+        stage="token_exchange"
         tokens=_go_json('https://oauth2.googleapis.com/token',{'client_id':cid,'client_secret':secret,'code':code,'code_verifier':verifier,'redirect_uri':_GO_CALLBACK,'grant_type':'authorization_code'})
+        stage="userinfo"
         profile=_go_json('https://openidconnect.googleapis.com/v1/userinfo',token=tokens['access_token'])
+        stage="profile_validation"
         sub=profile.get('sub','')
         if not isinstance(sub,str) or not sub or len(sub)>255 or profile.get('email_verified') is not True: raise ValueError()
         identity=_acct_hash.sha256(sub.encode()).hexdigest(); name='g_'+identity[:22]; key=_beta_userkey(name)
+        stage="account_lookup"
         raw=_acct_redis('GET',key)
         recovery=None
         if not raw:
+            stage="account_creation"
             recovery=secrets.token_urlsafe(32); data=json.loads(_beta_record(secrets.token_urlsafe(48),recovery));data['google_subject']=identity
             newraw=json.dumps(data,separators=(',',':'))
             result=int(_acct_redis('EVAL',_BREGISTER,2,key,_BPRE+'count',newraw,_BMAX))
             if result==1: raw=newraw
             elif result==-1: raw=_acct_redis('GET',key);recovery=None
             else: return finish(_beta_account_page('BETA kayıt kapasitesi doldu.',409))
+        stage="account_validation"
         data=json.loads(raw)
         if data.get('blocked') or data.get('google_subject')!=identity: raise ValueError()
         # Render an intermediate same-origin page so Strict session cookies work after OAuth.
+        stage="session_creation"
         r=_beta_login_response(name,data['version'],recovery)
         if not recovery:
             token_cookie=r.headers.getlist('Set-Cookie');r=_beta_page('<main><h1>Google girişi başarılı</h1><a class="download" href="/studio-beta/create">Studio’ya devam et</a></main>')
             for c in token_cookie:r.headers.add('Set-Cookie',c)
         return finish(r)
-    except Exception:
+    except Exception as exc:
+        app.logger.warning("DK_OAUTH stage=%s exception=%s http_status=%s", stage, type(exc).__name__, getattr(exc, "code", None) if isinstance(exc, _go_error.HTTPError) else None)
         return finish(_beta_account_page('Google girişi tamamlanamadı. Tekrar deneyin.',400))
 
 _go_old_page=_beta_account_page
