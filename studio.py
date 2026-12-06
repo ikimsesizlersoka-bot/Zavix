@@ -4141,6 +4141,7 @@ def _dk40118_make_photo_support():
                 return url if any(h==s or h.endswith('.'+s) for s in CDNS) else None
             if h in ('www.tiktok.com','tiktok.com','m.tiktok.com') and POST.fullmatch(p.path): return 'https://www.tiktok.com'+p.path.rstrip('/')
             if h in ('vt.tiktok.com','vm.tiktok.com') and SHORT.fullmatch(p.path): return 'https://'+h+p.path
+            if h=='www.tiktok.com' and re.fullmatch(r'/t/[A-Za-z0-9]+/?',p.path): return 'https://'+h+p.path
         except ValueError: pass
         return None
 
@@ -4156,19 +4157,27 @@ def _dk40118_make_photo_support():
     def parse_page(raw, postid):
         p=Embedded(); p.feed(raw.decode('utf-8','replace')); p.close()
         try:
-            root=json.loads(''.join(p.parts)); scope=root.get('__DEFAULT_SCOPE__') or {}; detail=scope.get('webapp.video-detail') or scope.get('webapp.photo-detail') or {}
+            if not p.parts: raise PhotoError('metadata_missing')
+            root=json.loads(''.join(p.parts)); scope=root.get('__DEFAULT_SCOPE__') or {}; detail=scope.get('webapp.photo-detail') or scope.get('webapp.video-detail') or {}
             if detail.get('statusCode',0) not in (0,'0',None): raise PhotoError('unavailable')
             item=detail['itemInfo']['itemStruct']
             if str(item.get('id'))!=str(postid): raise PhotoError('unavailable')
             if item.get('privateItem') or item.get('secret') or (item.get('author') or {}).get('privateAccount'): raise PhotoError('unavailable')
-            imgs=item['imagePost']['images']
+            imgs=(item.get('imagePost') or {}).get('images')
+            if not imgs: raise PhotoError('images_missing')
             if not isinstance(imgs,list) or not 1<=len(imgs)<=MAX_PHOTOS: raise PhotoError('unavailable')
             urls=[]
             for img in imgs:
-                candidates=(img.get('imageURL') or {}).get('urlList') or []
+                candidates=[]
+                for field in ('imageURL','imageUrl','displayImage','ownerWatermarkImage'):
+                    entry=img.get(field)
+                    if isinstance(entry,dict):
+                        values=entry.get('urlList') or entry.get('url_list') or []
+                        if isinstance(values,list): candidates.extend(values)
+                if not candidates: raise PhotoError('image_urls_missing')
                 if not isinstance(candidates,list): raise PhotoError('unavailable')
                 candidates=[u for u in candidates if safe_url(u,True)]
-                if not candidates: raise PhotoError('unavailable')
+                if not candidates: raise PhotoError('cdn_unavailable')
                 # Prefer URLs advertised as JPEG, otherwise detect the actual file type.
                 urls.append(sorted(candidates,key=lambda u: not bool(re.search(r'\.jpe?g(?:\?|$)',u,re.I)))[0])
             return {'title':str(item.get('desc') or 'TikTok')[:240],'urls':urls}
@@ -4193,12 +4202,12 @@ def _dk40118_make_photo_support():
                     return url,bytes(raw)
             except HTTPError as e:
                 with e:
-                    if e.code not in (301,302,303,307,308): raise PhotoError('unavailable') from None
+                    if e.code not in (301,302,303,307,308): raise PhotoError('upstream_http_'+str(e.code)) from None
                     loc=e.headers.get('Location')
                     if not loc: raise PhotoError('unavailable')
                     url=urljoin(url,loc)
-            except (OSError,ValueError): raise PhotoError('unavailable') from None
-        raise PhotoError('unavailable')
+            except (OSError,ValueError): raise PhotoError('network_error') from None
+        raise PhotoError('redirect_limit')
 
     def metadata(url):
         key=safe_url(url)
@@ -4208,7 +4217,7 @@ def _dk40118_make_photo_support():
             if entry and entry[0]>time.monotonic(): return entry[1]
         final,raw=fetch(key,PAGE_MAX,time.monotonic()+12)
         match=POST.fullmatch(urlsplit(final).path)
-        if not match: raise PhotoError('unavailable')
+        if not match: raise PhotoError('not_photo')
         result=parse_page(raw,match.group(1))
         with LOCK:
             CACHE[key]=(time.monotonic()+120,result); CACHE.move_to_end(key)
@@ -4282,6 +4291,7 @@ def _dk40118_preview():
                 'duration':None,'resolutions':[],'kind':'photo','photos':info['urls']}
         r=make_response(result);r.headers['Cache-Control']='private, no-store';return r
     except _dk40118_photo.PhotoError as exc:
+        app.logger.warning('DKVideo photo preview category=%s',str(exc))
         if original is not None:return original
         return _dk40118_preview_error('timeout' if str(exc)=='timeout' else 'unavailable',504 if str(exc)=='timeout' else 422)
     except Exception:
@@ -4305,6 +4315,7 @@ def _dk40118_download():
         r=_dk40118_send_file(_dk40118_io.BytesIO(raw),mimetype=mime,as_attachment=True,download_name=name)
         r.headers['Cache-Control']='private, no-store';return r
     except _dk40118_photo.PhotoError as exc:
+        app.logger.warning('DKVideo photo download category=%s',str(exc))
         if str(exc)=='size':return err('Fotoğraf 8 MB veya toplam 60 MB sınırını aşıyor.','Image exceeds 8 MB or total exceeds 60 MB.',413)
         if str(exc)=='timeout':return err('Fotoğraf işlemi zaman aşımına uğradı. Tek tek dene.','Photo request timed out. Try individual images.',504)
         if str(exc)=='invalid':return err('Geçersiz fotoğraf seçimi.','Invalid photo selection.',400)
