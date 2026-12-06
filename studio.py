@@ -4274,7 +4274,10 @@ def _dk40118_preview():
     data=request.get_json(silent=True)
     url=data.get('url') if isinstance(data,dict) else None
     canonical=_dk40118_photo.safe_url(url)
-    if not canonical or not _dk40118_same_origin():return _dk40118_previous_preview()
+    if not canonical:return _dk40118_previous_preview()
+    if not _dk40118_same_origin():
+        app.logger.warning('DKVideo photo preview origin rejected')
+        return _dk40118_preview_error('invalid',403)
     direct='/photo/' in canonical
     original=None
     if not direct:
