@@ -62,7 +62,7 @@ def request_metadata(value):
             raise ProviderError('schema')
         return payload
     except HTTPError as exc:
-        raise ProviderError('quota' if exc.code==429 else 'upstream_http') from None
+        raise ProviderError({401:'api_auth',403:'api_subscription',404:'api_endpoint',429:'quota'}.get(exc.code,'upstream_http')) from None
     except (URLError,OSError,ValueError):
         raise ProviderError('unavailable') from None
 
