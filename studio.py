@@ -4679,3 +4679,17 @@ _DK409_CSS += r"""
 _DK409_MENU_JS += r"""
 (()=>{const d=document.querySelector('.dkdrawer,#drawer');if(!d)return;d.querySelectorAll('#drawer-help,#drawer-tip').forEach(e=>e.hidden=true);})();
 """
+
+
+# V40.12.5: direct public Android APK download, separate iOS web installation.
+_DK409_MENU_JS += r"""
+(()=>{
+ const b=document.getElementById('drawer-install');if(!b)return;
+ const android=/Android/i.test(navigator.userAgent);
+ if(!android)return;
+ b.onclick=()=>{
+   document.getElementById('menu-close')?.click();
+   location.href='https://github.com/ikimsesizlersoka-bot/Zavix/releases/download/android-beta-0.1.3/DKVideo-Android-Beta-0.1.3.apk';
+ };
+})();
+"""
