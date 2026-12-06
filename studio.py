@@ -2671,12 +2671,15 @@ def dk_google_start():
         if int(_acct_redis('EVAL',_BRATE,1,_BPRE+'google-start',60))>30: return _beta_account_page('Daha sonra tekrar deneyin.',429)
         consent=request.method=='POST' and _beta_csrf_ok(request.form.get('csrf','')) and (request.form.get('terms')=='1' or bool(_dk40101_read()))
         if request.method=='POST' and not consent: return _beta_account_page('Kullanım koşullarını kabul edin.',400)
+        _android_challenge=request.form.get('android_challenge','') if request.method=='POST' else request.args.get('challenge','')
+        if not _acct_csrf_valid(_android_challenge): _android_challenge=''
+        if _android_challenge and request.method=='GET' and request.path!='/auth/android/start': _android_challenge=''
         link=None
         if request.args.get('link')=='1':
             current=_beta_current()
             if not current or current[2].get('email_verified') is not True: return _beta_account_page('Önce mevcut hesabınıza giriş yapın.',403)
             link={'name':current[0],'version':current[2]['version']}
-        if _acct_redis('SET',_BPRE+'google-state:'+state,json.dumps({'verifier':verifier,'link':link,'consent':consent,'android_challenge':request.form.get('android_challenge','') if consent and not link and _acct_csrf_valid(request.form.get('android_challenge','')) else ''}),'EX',600)!='OK': raise RuntimeError()
+        if _acct_redis('SET',_BPRE+'google-state:'+state,json.dumps({'verifier':verifier,'link':link,'consent':consent,'android_challenge':_android_challenge if not link else ''}),'EX',600)!='OK': raise RuntimeError()
         r=_acct_redirect('https://accounts.google.com/o/oauth2/v2/auth?'+_go_parse.urlencode({'client_id':cid,'redirect_uri':_go_callback(),'response_type':'code','scope':'openid email profile','state':state,'code_challenge':challenge,'code_challenge_method':'S256','prompt':'select_account'}),303)
         r.set_cookie(_GO_COOKIE,state,max_age=600,secure=True,httponly=True,samesite='Lax',path='/');r.headers['Cache-Control']='no-store';return r
     except Exception as exc:
@@ -2736,6 +2739,10 @@ def dk_google_callback():
         if not raw:
             stage="account_creation"
             if not state_data.get('consent'):
+                ac=state_data.get('android_challenge','')
+                if _acct_csrf_valid(ac):
+                    csrf=_beta_csrf()
+                    return finish(_beta_page('<main><h1>Hesap oluştur</h1><p>İlk Google kaydınız için kullanım koşullarını kabul edin.</p><form method="post" action="/auth/google/start"><input type="hidden" name="csrf" value="'+csrf+'"><input type="hidden" name="android_challenge" value="'+ac+'"><label><input type="checkbox" name="terms" value="1" required> <a href="/terms">Kullanım koşullarını</a> ve <a href="/privacy">gizlilik bildirimini</a> kabul ediyorum.</label><button class="download" type="submit">Google ile kayıt ol</button></form></main>',csrf=csrf))
                 return finish(_acct_redirect(_BETA+'?mode=register&google=1',303))
             recovery=secrets.token_urlsafe(32); data=json.loads(_beta_record(secrets.token_urlsafe(48),recovery));data['google_subject']=identity; data.update(terms_version=_DK408_TERMS,terms_accepted_at=int(time.time()))
             newraw=json.dumps(data,separators=(',',':'))
@@ -4708,8 +4715,8 @@ _DK409_MENU_JS += r"""
 def dk_android_auth_start():
     challenge=request.args.get('challenge','')
     if not _acct_csrf_valid(challenge): return _beta_page('<main>Geçersiz giriş isteği.</main>',400)
-    csrf=_beta_csrf()
-    return _beta_page('<main><h1>DKVideo · Google ile giriş</h1><form method="post" action="/auth/google/start"><input type="hidden" name="csrf" value="'+csrf+'"><input type="hidden" name="android_challenge" value="'+challenge+'"><label><input type="checkbox" name="terms" value="1" required> <a href="/terms">Kullanım koşullarını</a> ve <a href="/privacy">gizlilik bildirimini</a> okudum, kabul ediyorum.</label><button class="download" type="submit">Google ile devam et</button></form></main>',csrf=csrf)
+    # Existing accounts authenticate directly. New accounts still require explicit consent.
+    return dk_google_start()
 
 @app.post('/auth/android/redeem')
 def dk_android_auth_redeem():
