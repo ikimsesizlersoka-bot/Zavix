@@ -4618,3 +4618,27 @@ _DK409_CSS += r"""
 _DK409_MENU_JS += r"""
 (()=>{if(location.pathname==='/')document.querySelectorAll('#dkdownload .platforms>.dk-ref-shortcut').forEach(e=>e.remove())})();
 """
+
+
+# V40.12.2: plain close icon and visible PWA installation feedback.
+_DK409_CSS += r"""
+body .drawer #menu-close,body .dkmenu[open]>summary{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;outline-offset:2px}
+body .drawer #menu-close:before,body .drawer #menu-close:after{content:none!important}
+body .drawer #menu-close{font-size:28px!important;color:var(--dk-text)!important;flex:0 0 44px!important;width:44px!important;height:44px!important}
+body .drawer #menu-close:focus:not(:focus-visible),body .dkmenu[open]>summary:focus:not(:focus-visible){outline:none!important}
+"""
+_DK409_MENU_JS += r"""
+(()=>{
+ const b=document.getElementById('drawer-install'),native=document.getElementById('pwa-install'),hint=document.getElementById('pwa-hint');
+ if(!b)return;
+ const en=()=>document.documentElement.lang==='en'||localStorage.getItem('zavix-language')==='en';
+ const help=()=>alert(en()?'In Chrome, tap ⋮ → Install app or Add to home screen. Use a regular browser tab.':'Chrome’da sağ üstteki üç noktaya (⋮) bas ve Uygulamayı yükle veya Ana ekrana ekle seçeneğini seç. Gizli sekme kullanma.');
+ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ if(hint)new MutationObserver(()=>{if(hint.textContent.trim()){const message=hint.textContent;hint.textContent='';alert(message)}}).observe(hint,{childList:true,characterData:true,subtree:true});
+ b.onclick=()=>{
+   document.getElementById('menu-close')?.click();
+   if(standalone()){alert(en()?'DKVideo is already installed.':'DKVideo zaten yüklü.');return}
+   if(native&&hint){native.click()}else help();
+ };
+})();
+"""
