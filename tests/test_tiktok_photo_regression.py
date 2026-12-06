@@ -42,7 +42,8 @@ class PhotoTests(unittest.TestCase):
         with self.assertRaises(photo.PhotoError): photo.image_type(b'<html>error</html>')
     def test_metadata_fallback_is_present(self):
         n = next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='_dk40118_preview')
-        self.assertIn('and not metadata_only',ast.unparse(n))
+        guards = [x.test for x in ast.walk(n) if isinstance(x, ast.If) and isinstance(x.test, ast.BoolOp) and isinstance(x.test.op, ast.And)]
+        self.assertTrue(any(any(isinstance(v, ast.UnaryOp) and isinstance(v.op, ast.Not) and isinstance(v.operand, ast.Name) and v.operand.id == 'metadata_only' for v in g.values) for g in guards))
 
 if __name__ == '__main__':
     unittest.main()
