@@ -4379,7 +4379,7 @@ _dk40113_preview.SCRIPT=_dk40113_preview.SCRIPT.replace("metadataOnly:!!info?.me
 _dk40113_preview.SCRIPT=_dk40113_preview.SCRIPT.replace("const d=info.duration;", "if(info.kind==='photo'){get('preview-duration').textContent=info.photos.length+(document.documentElement.lang==='en'?' photos':' fotoğraf');get('preview-quality').textContent=document.documentElement.lang==='en'?'Photo post':'Fotoğraf paylaşımı';}else{const d=info.duration;")
 _dk40113_preview.SCRIPT=_dk40113_preview.SCRIPT.replace("r.length?r.map(n=>n+'p').join(' · '):t('unknown'));}document.dispatchEvent", "r.length?r.map(n=>n+'p').join(' · '):t('unknown'));}}document.dispatchEvent")
 _dk40113_preview.SCRIPT=_dk40113_preview.SCRIPT.replace('controller.abort(),35000','controller.abort(),55000')
-_dk40113_progress.SCRIPT=_dk40113_progress.SCRIPT.replace("let display={phase:", "const fmtOriginal=[...el('format').options].map(o=>o.cloneNode(true)),qualityOriginal=[...el('quality').options].map(o=>o.cloneNode(true));let photoMode=false,photoSource='',photoURLs=[],oldFormat=el('format').value,oldQuality=el('quality').value;\nfunction photoChoices(p){const list=Array.isArray(p?.photos)&&p.ready?p.photos:null;const on=!!list;if(!busy&&(on!==photoMode||(on&&photoSource!==p.url))){if(on){if(!photoMode){oldFormat=el('format').value;oldQuality=el('quality').value;}photoMode=true;photoSource=p.url;photoURLs=list;el('format').replaceChildren(new Option(tr('Fotoğraf · Görsel','Photo · Image'),'photo'));el('quality').replaceChildren();if(list.length>1)el('quality').add(new Option(tr('Tüm fotoğraflar','All photos')+' ('+list.length+')','all'));list.forEach((_,i)=>el('quality').add(new Option(tr('Fotoğraf ','Photo ')+(i+1),String(i))));}else{photoMode=false;photoSource='';photoURLs=[];el('format').replaceChildren(...fmtOriginal.map(o=>o.cloneNode(true)));el('quality').replaceChildren(...qualityOriginal.map(o=>o.cloneNode(true)));el('format').value=oldFormat;el('quality').value=oldQuality;el('quality').disabled=oldFormat==='mp3';}clearResult();}if(photoMode){const i=Number(el('quality').value);const src=photoURLs[Number.isInteger(i)?i:0];const cover=el('preview-cover');if(src&&cover&&cover.getAttribute('src')!==src){cover.src=src;cover.hidden=false;}}}\nlet display={phase:",1)
+_dk40113_progress.SCRIPT=_dk40113_progress.SCRIPT.replace("let display={phase:", "const fmtOriginal=[...el('format').options].map(o=>o.cloneNode(true)),qualityOriginal=[...el('quality').options].map(o=>o.cloneNode(true));let photoMode=false,photoSource='',photoURLs=[],oldFormat=el('format').value,oldQuality=el('quality').value;\nfunction photoChoices(p){const list=Array.isArray(p?.photos)&&p.ready?p.photos:null;const on=!!list;if(!busy&&(on!==photoMode||(on&&photoSource!==p.url))){if(on){if(!photoMode){oldFormat=el('format').value;oldQuality=el('quality').value;}photoMode=true;photoSource=p.url;photoURLs=list;el('format').replaceChildren(new Option(tr('Fotoğraf · Görsel','Photo · Image'),'photo'));el('quality').replaceChildren();if(list.length>1)el('quality').add(new Option(tr('Tüm fotoğraflar','All photos')+' ('+list.length+')','all'));list.forEach((_,i)=>el('quality').add(new Option(tr('Fotoğraf ','Photo ')+(i+1),String(i))));}else{photoMode=false;photoSource='';photoURLs=[];el('format').replaceChildren(...fmtOriginal.map(o=>o.cloneNode(true)));el('quality').replaceChildren(...qualityOriginal.map(o=>o.cloneNode(true)));el('format').value='mp4';el('quality').value='best';el('quality').disabled=false;}clearResult();}if(photoMode){const i=Number(el('quality').value);const src=photoURLs[Number.isInteger(i)?i:0];const cover=el('preview-cover');if(src&&cover&&cover.getAttribute('src')!==src){cover.src=src;cover.hidden=false;}}}\nlet display={phase:",1)
 _dk40113_progress.SCRIPT=_dk40113_progress.SCRIPT.replace("const ready=!!p?.ready", "photoChoices(p);const ready=!!p?.ready",1)
 _dk40113_progress.SCRIPT=_dk40113_progress.SCRIPT.replace("tr('↓ İndir','↓ Download');}","photoMode?tr('↓ Fotoğraf indir','↓ Download photo'):tr('↓ İndir','↓ Download');}",1)
 _dk40113_progress.SCRIPT=_dk40113_progress.SCRIPT.replace("timer=setTimeout(poll,1200);", "if(fmt!=='photo')timer=setTimeout(poll,1200);",1)
@@ -4435,7 +4435,19 @@ _DK409_MENU_JS += r"""
  }
  primary.onclick=()=>run(false);secondary.onclick=()=>run(true);
  document.addEventListener('dk-preview-state',refresh);
- input.addEventListener('input',refresh);
+ let lastInput=input.value.trim();
+ function resetNewLink(){
+   const next=input.value.trim();
+   if(next===lastInput)return;
+   lastInput=next;
+   if([...fmt.options].some(o=>o.value==='mp4')){
+     fmt.value='mp4';quality.value='best';quality.disabled=false;
+     fmt.dispatchEvent(new Event('change',{bubbles:true}));
+   }
+   refresh();
+ }
+ input.addEventListener('input',resetNewLink);
+ input.addEventListener('change',resetNewLink);
  new MutationObserver(refresh).observe(go,{attributes:true,attributeFilter:['hidden','disabled']});
  new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  function loading(){
@@ -4445,4 +4457,9 @@ _DK409_MENU_JS += r"""
  }
  new MutationObserver(loading).observe(msg,{childList:true,subtree:true});refresh();loading();
 })();
+"""
+
+# Center the native clipboard prompt even for installed Beta 0.1.3 clients.
+_DK409_CSS += r"""
+#dk-clipboard-offer{top:50%!important;left:50%!important;transform:translate(-50%,-50%)!important;max-width:280px!important;box-sizing:border-box}
 """
