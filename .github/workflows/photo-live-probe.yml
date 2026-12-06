@@ -74,3 +74,20 @@ jobs:
           python -m pip install gallery-dl
           python -m gallery_dl --version
           timeout 45s python -m gallery_dl --config-ignore --simulate --no-input --filter "extension in ('jpg','jpeg','png','webp')" "https://www.tiktok.com/@iz_birakan_videolar/photo/7710961567508024628"
+      - name: Verify actual image download
+        run: |
+          python - <<'PY'
+          import pathlib, tempfile, subprocess, sys
+          with tempfile.TemporaryDirectory() as folder:
+              subprocess.run([sys.executable, '-m', 'gallery_dl', '--config-ignore', '--no-input', '--filter', "extension in ('jpg','jpeg','png','webp')", '-D', folder, 'https://www.tiktok.com/@iz_birakan_videolar/photo/7710961567508024628'], check=True, timeout=45)
+              files=[p for p in pathlib.Path(folder).rglob('*') if p.is_file() and p.suffix.lower() in ('.jpg','.jpeg','.png','.webp')]
+              assert 1 <= len(files) <= 35, 'No image or excessive image count'
+              total=0
+              for p in files:
+                  raw=p.read_bytes()
+                  assert len(raw)<=8*1024*1024
+                  assert (raw.startswith(bytes.fromhex('ffd8ff')) and raw.endswith(bytes.fromhex('ffd9'))) or raw.startswith(bytes.fromhex('89504e470d0a1a0a')) or (raw[:4]==b'RIFF' and raw[8:12]==b'WEBP'), 'Invalid image signature'
+                  total+=len(raw)
+              assert total<=60*1024*1024
+              print('VERIFIED IMAGE DOWNLOAD:',len(files),'images;',total,'bytes')
+          PY
