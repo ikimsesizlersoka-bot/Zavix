@@ -4,6 +4,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg ca-certi
 RUN pip install --no-cache-dir 'Flask>=3.1,<4' 'gunicorn>=23,<26' curl_cffi
 # Use upstream yt-dlp nightly channel for current extractor fixes.
 RUN pip install --no-cache-dir --upgrade --pre 'yt-dlp[default]' && python -m yt_dlp --version
+RUN pip install --no-cache-dir gallery-dl==1.32.22
 WORKDIR /app
 RUN pip install --no-cache-dir huggingface_hub
 
