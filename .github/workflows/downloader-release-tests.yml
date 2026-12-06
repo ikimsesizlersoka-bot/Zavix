@@ -1,0 +1,32 @@
+name: Downloader release checks
+on:
+  push:
+    branches: [fix/downloader-release-tests]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --pre 'yt-dlp[default]' gallery-dl==1.32.22
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+      - run: python -m py_compile studio.py server.py preview.py progress.py optimize.py
+      - run: python tests/test_tiktok_photo_regression.py && python tests/test_photo_archive.py
+      - name: Verify generated MP4 and MP3 codecs
+        run: |
+          ffmpeg -v error -f lavfi -i testsrc2=size=320x240:rate=24 -f lavfi -i sine=frequency=440 -t 2 -c:v libx264 -c:a aac sample.mp4
+          ffmpeg -v error -i sample.mp4 -vn -c:a libmp3lame sample.mp3
+          python - <<'PY'
+          import json,subprocess,pathlib
+          for name,codecs in [('sample.mp4',{'h264','aac'}),('sample.mp3',{'mp3'})]:
+              data=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',name]))
+              assert codecs <= {s['codec_name'] for s in data['streams']}
+              assert 1.8 <= float(data['format']['duration']) <= 2.3
+              assert pathlib.Path(name).stat().st_size > 0
+              print('SYNTHETIC CODEC TEST OK',name)
+          PY
