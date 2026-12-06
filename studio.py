@@ -4467,3 +4467,43 @@ _DK409_CSS += r"""
 #dk-clipboard-offer button:last-child{background:#fff!important;color:#111!important;font-weight:700!important;border:1px solid #fff!important}
 #dk-clipboard-offer button:focus-visible{outline:2px solid #ddd;outline-offset:2px}
 """
+
+# Instagram-only routing; all other platforms delegate unchanged.
+import instagram_media as _dk_ig
+_dk_ig_previous_preview=app.view_functions['video_preview']
+def _dk_ig_preview():
+    data=request.get_json(silent=True)
+    url=_dk_ig.canonical(data.get('url')) if isinstance(data,dict) else None
+    if not url:return _dk_ig_previous_preview()
+    if not _dk40118_same_origin():return _dk40118_preview_error('invalid',403)
+    if not _dk40118_rate():return _dk40118_preview_error('busy',429)
+    if not _dk40118_slot.acquire(blocking=False):return _dk40118_preview_error('busy',429)
+    try:
+        result=_dk_ig.preview(url)
+        response=make_response(result);response.headers['Cache-Control']='private, no-store';return response
+    except _dk_ig.InstagramError as exc:
+        code=str(exc);app.logger.warning('DKVideo Instagram isolated preview category=%s',code)
+        return _dk40118_preview_error(code,504 if code=='timeout' else 422)
+    finally:_dk40118_slot.release()
+app.view_functions['video_preview']=_dk_ig_preview
+
+# Instagram API download routing, preserving existing non-Instagram handlers.
+_dk_ig_previous_download=app.view_functions['download']
+def _dk_ig_download():
+    data=request.get_json(silent=True)
+    url=_dk_ig.canonical(data.get('url')) if isinstance(data,dict) else None
+    if not url or not _dk_ig.provider_enabled():return _dk_ig_previous_download()
+    if not _dk40118_same_origin():return _dk40116_optimize.failure('rejected',403)
+    if not _dk40118_rate():return _dk40116_optimize.failure('busy',429)
+    if not _dk40118_slot.acquire(blocking=False):return _dk40116_optimize.failure('busy',429)
+    try:
+        raw,mime,name=_dk_ig.download(url,data.get('format'),data.get('quality'))
+        response=_dk40118_send_file(_dk40118_io.BytesIO(raw),mimetype=mime,as_attachment=True,download_name=name)
+        response.headers['Cache-Control']='private, no-store'
+        return response
+    except _dk_ig.InstagramError as exc:
+        code=str(exc);app.logger.warning('DKVideo Instagram API download category=%s',code)
+        safe=code if code in _dk40116_optimize.MESSAGES else 'unavailable'
+        return _dk40116_optimize.failure(safe,413 if safe=='size' else 504 if safe=='timeout' else 400 if safe in ('invalid','options') else 422)
+    finally:_dk40118_slot.release()
+app.view_functions['download']=_dk_ig_download

@@ -94,6 +94,14 @@ def video_preview():
                             except provider.ProviderError as exc:
                                 app.logger.warning('DKVideo preview provider result: %s',str(exc))
                                 if str(exc)=='restricted':return error('restricted',422)
+                    if host in ('instagram.com','www.instagram.com'):
+                        # Categorize Instagram errors without exposing URLs or upstream response bodies.
+                        category = ('login_required' if any(s in diagnostic for s in ('login','log in','sign in','cookies')) else
+                                    'rate_limit' if any(s in diagnostic for s in ('rate limit','429','too many requests')) else
+                                    'metadata_missing' if any(s in diagnostic for s in ('metadata','extract','json')) else 'unavailable')
+                        app.logger.warning('DKVideo Instagram preview category=%s',category)
+                        if category in ('login_required','rate_limit'):
+                            return error('restricted',422)
                     return error('unavailable', 422)
                 output.seek(0)
                 info = json.load(output)

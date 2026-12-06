@@ -24,7 +24,7 @@ ADD https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ljspeech/m
 ADD https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx.json /app/voices/en_US-ljspeech-medium.onnx.json
 RUN chmod 644 /app/voices/en_US-ljspeech-medium.onnx*
 
-COPY server.py index.html pwa.py stats.py preview.py progress.py analytics.py seo.py legal.py security.py optimize.py monitor.py studio.py media_provider.py ./
+COPY server.py index.html pwa.py stats.py preview.py progress.py analytics.py seo.py legal.py security.py optimize.py monitor.py studio.py media_provider.py instagram_media.py ./
 
 RUN useradd --create-home zavix
 USER zavix

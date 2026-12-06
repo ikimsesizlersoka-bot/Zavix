@@ -1,7 +1,7 @@
 name: Provider runtime checks
 on:
   push:
-    branches: [fix/provider-runtime, fix/central-media-engine, fix/compact-download-flow]
+    branches: [fix/provider-runtime, fix/central-media-engine, fix/compact-download-flow, fix/instagram-isolated]
   pull_request:
     branches: [main]
 permissions:
@@ -78,3 +78,65 @@ jobs:
           pathlib.Path('/tmp/compact-download.js').write_text(scripts[0])
           PY
           node --check /tmp/compact-download.js
+      - name: Verify Instagram isolation and routing
+        run: |
+          python - <<'PY'
+          import ast,pathlib
+          from unittest.mock import patch
+          import instagram_media as ig
+          url='https://www.instagram.com/reel/Example123/?igsh=test'
+          assert ig.canonical(url)=='https://www.instagram.com/reel/Example123/'
+          for u in ['https://vt.tiktok.com/abc/', 'https://instagram.com.evil.example/reel/abc/', 'https://instagram.com@evil.example/p/abc/']:
+              assert ig.canonical(u) is None
+          with patch.object(ig,'metadata',side_effect=ig.InstagramError('unavailable')),patch.object(ig,'photos') as photos:
+              try:ig.preview(url)
+              except ig.InstagramError:pass
+              else:raise AssertionError()
+              photos.assert_not_called()
+          with patch.object(ig,'metadata',side_effect=ig.InstagramError('restricted')),patch.object(ig,'photos') as photos:
+              try:ig.preview('https://instagram.com/p/Example123/')
+              except ig.InstagramError:pass
+              else:raise AssertionError()
+              photos.assert_not_called()
+          with patch.object(ig,'metadata',side_effect=ig.InstagramError('unavailable')),patch.object(ig,'photos',return_value={'title':'Instagram','urls':['https://s.cdninstagram.com/image.jpg']}):
+              assert ig.preview('https://instagram.com/p/Example123/')['kind']=='photo'
+          ast.parse(pathlib.Path('studio.py').read_text())
+          print('Instagram routing and access checks passed')
+          PY
+
+      - name: Instagram isolated adapter checks
+        run: |
+          python -m py_compile instagram_media.py
+          python - <<'PY'
+          import os,io,json,zipfile,subprocess,tempfile,pathlib
+          from unittest.mock import patch
+          import instagram_media as m
+          url='https://www.instagram.com/reel/DgmLSynq0YZ/'
+          assert m.canonical(url+'?igsh=test')==url
+          assert m.canonical('https://vt.tiktok.com/test/') is None
+          assert not m.cdn('https://cdninstagram.com.evil.example/a')
+          assert not m.cdn('https://user@cdninstagram.com/a')
+          assert m.category('login required')=='restricted'
+          class Fake:
+              def __init__(self,body):self.body=body
+              def open(self,*a,**kw):return io.BytesIO(self.body)
+          payload={'success':True,'data':{'shortcode':'DgmLSynq0YZ','type':'video','video_url':'https://scontent.cdninstagram.com/a.mp4','duration':1,'caption':'Fixture'}}
+          with patch.dict(os.environ,{'DKVIDEO_INSTAGRAM_API_KEY':'fixture-not-secret'}),patch.object(m,'build_opener',return_value=Fake(json.dumps(payload).encode())):
+              p=m.preview(url)
+              assert p['kind']=='video' and 'source' not in p
+              assert m.provider_metadata(url)['source']==payload['data']['video_url']
+          with tempfile.TemporaryDirectory() as d:
+              f=pathlib.Path(d)/'test.mp4'
+              subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=s=320x480:r=10','-f','lavfi','-i','sine=frequency=440','-t','1','-c:v','libx264','-c:a','aac',str(f)],check=True)
+              raw=f.read_bytes()
+              with patch.object(m,'fetch_media',return_value=raw):
+                  assert m.download(url,'mp4','best')[0]==raw
+                  audio=m.download(url,'mp3','best')
+                  assert audio[1]=='audio/mpeg' and len(audio[0])>100
+          photo={'kind':'photo','photos':['https://scontent.cdninstagram.com/1.jpg','https://scontent.cdninstagram.com/2.jpg']}
+          with patch.object(m,'provider_metadata',return_value=photo),patch.object(m,'fetch_media',return_value=bytes.fromhex('ffd8ff00ffd9')):
+              assert m.download(url,'photo','0')[1]=='image/jpeg'
+              z=m.download(url,'photo','all')
+              assert len(zipfile.ZipFile(io.BytesIO(z[0])).namelist())==2
+          print('Instagram isolated synthetic tests passed')
+          PY

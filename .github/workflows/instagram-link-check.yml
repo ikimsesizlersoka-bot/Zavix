@@ -1,0 +1,29 @@
+name: Instagram public link diagnostic
+on:
+  push:
+    branches: [fix/instagram-isolated]
+    paths: ['.github/workflows/instagram-link-check.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install 'gallery-dl==1.32.22' yt-dlp
+          python - <<'PY'
+          import subprocess, sys, re
+          url='https://www.instagram.com/reel/DgmLSynq0YZ/'
+          for name,args in [('yt-dlp',['yt_dlp','--ignore-config','--skip-download','--dump-single-json','--socket-timeout','8','--retries','0','--extractor-retries','0']),('gallery-dl',['gallery_dl','--config-ignore','--no-input','-g'])]:
+              try:
+                  p=subprocess.run([sys.executable,'-m',*args,'--',url],capture_output=True,text=True,timeout=30)
+                  log=p.stderr.lower()
+                  flags=[x for x in ['login','log in','sign in','private','403','429','404','rate limit','too many requests','cookies','challenge','timeout','metadata','unable to extract','unavailable'] if x in log]
+                  print(name,'exit=',p.returncode,'categories=',flags,'output_present=',bool(p.stdout.strip()))
+              except subprocess.TimeoutExpired: print(name,'timeout')
+          PY
