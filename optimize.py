@@ -100,7 +100,22 @@ def download_one():
                 code, status = classify(log)
                 # yt-dlp may report skipped filters on stdout, so use the generic error if unavailable.
                 app.logger.info('ZAVIX download result: %s',code)
-                return failure(code,status)
+                if code == 'tiktok':
+                    import media_provider as provider
+                    if provider.enabled() and host.endswith('tiktok.com'):
+                        try:
+                            info=provider.video_metadata(url)
+                            f=provider.download_media(info,tmp,fmt,quality)
+                        except provider.ProviderError as exc:
+                            category=str(exc)
+                            app.logger.info('DKVideo provider result: %s',category)
+                            if category in ('size','duration','format','timeout','restricted'):
+                                return failure(category,413 if category=='size' else 504 if category=='timeout' else 422)
+                            return failure(code,status)
+                    else:
+                        return failure(code,status)
+                else:
+                    return failure(code,status)
             size = f.stat().st_size
             if size > LIMIT:
                 return failure('size',413)

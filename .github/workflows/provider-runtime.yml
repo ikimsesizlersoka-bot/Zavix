@@ -1,0 +1,46 @@
+name: Provider runtime checks
+on:
+  push:
+    branches: [fix/provider-runtime]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+      - run: python -m py_compile media_provider.py optimize.py preview.py studio.py
+      - run: python tests/test_tiktok_photo_regression.py
+      - name: Test actual local MP4 and MP3 processing with synthetic media
+        run: |
+          python - <<'PY'
+          import io, tempfile, subprocess, pathlib, os
+          from unittest.mock import patch
+          import media_provider as m
+          with tempfile.TemporaryDirectory() as d:
+              p=pathlib.Path(d)/'fixture.mp4'
+              subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=c=blue:s=320x480:r=10','-f','lavfi','-i','sine=frequency=440','-t','1','-c:v','libx264','-c:a','aac',str(p)],check=True)
+              raw=p.read_bytes()
+              class Fake:
+                  def open(self,*args,**kwargs): return io.BytesIO(raw)
+              url='https://www.tiktok.com/@sample/video/123'
+              payload={'code':0,'data':{'id':'123','duration':1,'wmplay':'https://v16m.tiktokcdn-us.com/test.mp4','wm_size':len(raw)}}
+              with patch.dict(os.environ,{'DKVIDEO_PROVIDER_ENABLED':'1','DKVIDEO_RAPIDAPI_KEY':'test-not-real','DKVIDEO_PROVIDER_PATH':'/'}),patch.object(m,'request_metadata',return_value=payload) as call,patch.object(m,'build_opener',return_value=Fake()):
+                  info=m.video_metadata(url)
+                  assert m.video_metadata(url)==info and call.call_count==1
+                  assert m.download_media(info,d,'mp4','best').read_bytes()==raw
+                  mp3=m.download_media(info,d,'mp3','best')
+                  assert mp3.stat().st_size>0
+                  subprocess.run(['ffprobe','-v','error','-show_format',str(mp3)],check=True,stdout=subprocess.DEVNULL)
+                  try:m.download_media(info,d,'mp4','1080')
+                  except m.ProviderError as e:assert str(e)=='format'
+                  else:raise AssertionError('incorrect resolution accepted')
+              print('MP4, MP3, metadata cache and quality validation passed')
+          PY

@@ -105,3 +105,92 @@ def normalize_video(payload, expected_id):
             'thumbnail':media_url(d.get('cover')),
             'duration':duration,'resolutions':[],
             'source':source,'size':size}
+
+# Runtime: cache validated metadata; never send provider credentials to media hosts.
+import time
+import threading
+from collections import OrderedDict
+from urllib.parse import urljoin
+from pathlib import Path
+import subprocess
+
+_cache=OrderedDict()
+_guard=threading.Lock()
+LIMIT=60*1024*1024
+
+def resolve_video(value):
+    url=canonical_input(value)
+    for _ in range(5):
+        p=urlsplit(url)
+        match=re.fullmatch(r'/@[A-Za-z0-9_.-]+/video/([0-9]+)',p.path)
+        if match:
+            return url,match.group(1)
+        if p.hostname not in ('vt.tiktok.com','vm.tiktok.com'):
+            raise ProviderError('invalid')
+        try:
+            with build_opener(NoRedirect()).open(Request(url,method='HEAD'),timeout=5):
+                raise ProviderError('unavailable')
+        except HTTPError as e:
+            if e.code not in (301,302,303,307,308):
+                raise ProviderError('restricted' if e.code in (401,403,429) else 'unavailable') from None
+            url=canonical_input(urljoin(url,e.headers.get('Location','')))
+        except (URLError,OSError):
+            raise ProviderError('unavailable') from None
+    raise ProviderError('unavailable')
+
+def video_metadata(value):
+    if not enabled(): raise ProviderError('disabled')
+    url,expected=resolve_video(value)
+    with _guard:
+        entry=_cache.get(url)
+        if entry and entry[0]>time.monotonic(): return entry[1]
+        info=normalize_video(request_metadata(url),expected)
+        _cache[url]=(time.monotonic()+120,info)
+        _cache.move_to_end(url)
+        while len(_cache)>32: _cache.popitem(last=False)
+        return info
+
+def download_media(info, folder, fmt, quality):
+    if fmt not in ('mp4','mp3') or quality not in ('best','1080','720','480'):
+        raise ProviderError('options')
+    source=media_url(info.get('source'))
+    if not source: raise ProviderError('unavailable')
+    raw=Path(folder)/'source.mp4'
+    deadline=time.monotonic()+35
+    total=0
+    try:
+        with build_opener(NoRedirect()).open(Request(source,headers={'Accept':'video/mp4'}),timeout=8) as response,raw.open('wb') as f:
+            while True:
+                if time.monotonic()>deadline: raise ProviderError('timeout')
+                chunk=response.read(65536)
+                if not chunk: break
+                total+=len(chunk)
+                if total>LIMIT: raise ProviderError('size')
+                f.write(chunk)
+    except (HTTPError,URLError,OSError):
+        raise ProviderError('unavailable') from None
+    with raw.open('rb') as f:
+        if f.read(12)[4:8]!=b'ftyp': raise ProviderError('format')
+    try:
+        probe=subprocess.run(['ffprobe','-v','error','-protocol_whitelist','file','-show_format','-show_streams','-of','json',str(raw)],capture_output=True,timeout=10,check=True)
+        details=json.loads(probe.stdout)
+        duration=float(details['format']['duration'])
+        if not 0<duration<=300: raise ProviderError('duration')
+        streams=details['streams']
+        if not any(s.get('codec_type')=='video' for s in streams): raise ProviderError('format')
+        out=Path(folder)/('video.'+fmt)
+        if fmt=='mp3':
+            if not any(s.get('codec_type')=='audio' for s in streams): raise ProviderError('format')
+            subprocess.run(['ffmpeg','-nostdin','-v','error','-protocol_whitelist','file','-i',str(raw),'-vn','-map','0:a:0','-codec:a','libmp3lame','-q:a','2','-fs',str(LIMIT),str(out)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=35,check=True)
+        else:
+            if quality!='best':
+                video=next(s for s in streams if s.get('codec_type')=='video')
+                if min(int(video.get('width',0)),int(video.get('height',0)))!=int(quality):
+                    raise ProviderError('format')
+            out=raw
+        if not 0<out.stat().st_size<LIMIT: raise ProviderError('size')
+        return out
+    except subprocess.TimeoutExpired:
+        raise ProviderError('timeout') from None
+    except (subprocess.CalledProcessError,ValueError,KeyError,TypeError,OSError):
+        raise ProviderError('format') from None
