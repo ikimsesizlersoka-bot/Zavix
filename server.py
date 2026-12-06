@@ -13,7 +13,7 @@ ROUTES = {
     'youtube.com': r'/(?:watch|shorts/[A-Za-z0-9_-]+)',
     'm.youtube.com': r'/(?:watch|shorts/[A-Za-z0-9_-]+)',
     'youtu.be': r'/[A-Za-z0-9_-]+',
-    'www.tiktok.com': r'/@[A-Za-z0-9_.-]+/video/[0-9]+',
+    'www.tiktok.com': r'/@[A-Za-z0-9_.-]+/(?:video|photo)/[0-9]+',
     'vm.tiktok.com': r'/[A-Za-z0-9]+/?',
     'vt.tiktok.com': r'/[A-Za-z0-9]+/?',
     'www.instagram.com': r'/(?:reel|p)/[A-Za-z0-9_-]+/?',
