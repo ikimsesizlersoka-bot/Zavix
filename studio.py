@@ -4314,7 +4314,8 @@ def _dk40118_preview():
     if not direct:
         original=make_response(_dk40118_previous_preview())
         # Do not alter successful normal video previews or retry a denied request.
-        payload=original.get_json(silent=True) if original.status_code==200 else None
+        payload=original.get_json(silent=True)
+        if isinstance(payload,dict) and payload.get('error') in ('tiktok_unavailable','restricted'):return original
         metadata_only=isinstance(payload,dict) and payload.get('metadata_only') is True
         if original.status_code not in (400,422) and not metadata_only:return original
     if not _dk40118_slot.acquire(blocking=False):return original if original is not None else _dk40118_preview_error('busy',429)
@@ -4374,3 +4375,6 @@ _dk40113_progress.SCRIPT=_dk40113_progress.SCRIPT.replace("el('format').disabled
 _DK409_MENU_JS+=r"""
 (()=>{if(location.pathname!=='/')return;const change=()=>{const en=document.documentElement.lang==='en';const label=document.getElementById('link-label');if(label)label.textContent=en?'CONTENT LINK':'İÇERİK BAĞLANTISI';const title=document.querySelector('.hero h1 span:last-child');if(title)title.textContent=en?'Download your content.':'İçeriğini indir.';};change();new MutationObserver(change).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});})();
 """
+
+# Explicit upstream failure: do not suggest a known unavailable download.
+_dk40113_preview.SCRIPT=_dk40113_preview.SCRIPT.replace("metadata_only:'TikTok önizlemesi", "tiktok_unavailable:'TikTok bu videoyu sunucuya sağlamadı. Başka bir izinli video dene.',restricted:'İçeriğe erişim kısıtlı.',metadata_only:'TikTok önizlemesi").replace("metadata_only:'TikTok preview only", "tiktok_unavailable:'TikTok did not provide this video. Try another authorized video.',restricted:'Content access is restricted.',metadata_only:'TikTok preview only")
