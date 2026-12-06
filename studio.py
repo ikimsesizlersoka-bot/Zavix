@@ -4670,3 +4670,12 @@ _DK409_MENU_JS += r"""
  };
 })();
 """
+
+
+# V40.12.4: remove redundant download instructions from side navigation.
+_DK409_CSS += r"""
+#drawer-help,#drawer-tip{display:none!important}
+"""
+_DK409_MENU_JS += r"""
+(()=>{const d=document.querySelector('.dkdrawer,#drawer');if(!d)return;d.querySelectorAll('#drawer-help,#drawer-tip').forEach(e=>e.hidden=true);})();
+"""
