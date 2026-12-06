@@ -1,0 +1,27 @@
+name: Publish DKVideo Android beta APK
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-android-beta.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish verified Android build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location 'https://sdmntprpolandcentral.oaiusercontent.com/files/00000000-4d3c-820a-ba1d-d2616f176c14/raw?se=2026-12-06T22%3A14%3A49Z&sp=r&sv=2026-06-06&sr=b&scid=7cfc5dc7-8cfd-5ea9-ab9c-10d11f3207b4&skoid=e5f84a89-964a-4fd3-92c2-c2cb3a12ea16&sktid=a48cca56-e6da-484e-a814-9c849652bcb3&skt=2026-12-06T04%3A34%3A31Z&ske=2026-12-07T04%3A34%3A31Z&sks=b&skv=2026-06-06&sig=uK1Lc8MY1/qq/cJQMu7vL/jY6qbfdUtyqKOxi3P95y8%3D' -o artifact.zip
+          echo '00b684cb823d474bce29edb8e2c4446d16855a64abfd3c0e19e80d669431fa0c  artifact.zip' | sha256sum -c -
+          unzip -j artifact.zip 'DKVideo-Android-Beta-0.1.3.apk'
+          test -s DKVideo-Android-Beta-0.1.3.apk
+          if ! gh release view android-beta-0.1.3 >/dev/null 2>&1; then
+            gh release create android-beta-0.1.3 --target "${GITHUB_SHA}" --title 'DKVideo Android Beta 0.1.3' --notes 'Android 10+ test build.' --prerelease DKVideo-Android-Beta-0.1.3.apk
+          else
+            gh release upload android-beta-0.1.3 DKVideo-Android-Beta-0.1.3.apk --clobber
+          fi
