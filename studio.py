@@ -2676,7 +2676,7 @@ def dk_google_start():
             current=_beta_current()
             if not current or current[2].get('email_verified') is not True: return _beta_account_page('Önce mevcut hesabınıza giriş yapın.',403)
             link={'name':current[0],'version':current[2]['version']}
-        if _acct_redis('SET',_BPRE+'google-state:'+state,json.dumps({'verifier':verifier,'link':link,'consent':consent}),'EX',600)!='OK': raise RuntimeError()
+        if _acct_redis('SET',_BPRE+'google-state:'+state,json.dumps({'verifier':verifier,'link':link,'consent':consent,'android_challenge':request.form.get('android_challenge','') if consent and not link and _acct_csrf_valid(request.form.get('android_challenge','')) else ''}),'EX',600)!='OK': raise RuntimeError()
         r=_acct_redirect('https://accounts.google.com/o/oauth2/v2/auth?'+_go_parse.urlencode({'client_id':cid,'redirect_uri':_go_callback(),'response_type':'code','scope':'openid email profile','state':state,'code_challenge':challenge,'code_challenge_method':'S256','prompt':'select_account'}),303)
         r.set_cookie(_GO_COOKIE,state,max_age=600,secure=True,httponly=True,samesite='Lax',path='/');r.headers['Cache-Control']='no-store';return r
     except Exception as exc:
@@ -2767,6 +2767,15 @@ def dk_google_callback():
                 _acct_redis('EVAL',lua,2,key,_dk_emailkey(email),current_raw,name,json.dumps(current_data,separators=(',',':')))
         # Render an intermediate same-origin page so Strict session cookies work after OAuth.
         stage="session_creation"
+        android_challenge=state_data.get('android_challenge','')
+        if _acct_csrf_valid(android_challenge):
+            handoff=secrets.token_urlsafe(32)
+            key=_BPRE+'android-handoff:'+android_challenge+':'+handoff
+            if _acct_redis('SET',key,json.dumps({'name':name,'version':data['version']}),'EX',120,'NX')!='OK': raise RuntimeError('handoff')
+            target='intent://oauth/complete?code='+handoff+'#Intent;scheme=dkvideo;package=com.dkvideo.android.beta012;end'
+            r=_beta_page('<main><h1>Google girişi tamamlandı</h1><p>DKVideo uygulamasına dön.</p><a class="download" href="'+target+'">DKVideo uygulamasını aç</a></main>',script='window.location.href='+json.dumps(target)+';')
+            r.headers['Referrer-Policy']='no-referrer'
+            return finish(r)
         r=_beta_login_response(name,data['version'])
         token_cookie=r.headers.getlist('Set-Cookie')
         # Commit a same-origin document before navigating with the Strict cookie.
@@ -4693,3 +4702,30 @@ _DK409_MENU_JS += r"""
  };
 })();
 """
+
+# V40.12.6: external Google authorization with one-use proof-bound Android handoff.
+@app.get('/auth/android/start')
+def dk_android_auth_start():
+    challenge=request.args.get('challenge','')
+    if not _acct_csrf_valid(challenge): return _beta_page('<main>Geçersiz giriş isteği.</main>',400)
+    csrf=_beta_csrf()
+    return _beta_page('<main><h1>DKVideo · Google ile giriş</h1><form method="post" action="/auth/google/start"><input type="hidden" name="csrf" value="'+csrf+'"><input type="hidden" name="android_challenge" value="'+challenge+'"><label><input type="checkbox" name="terms" value="1" required> <a href="/terms">Kullanım koşullarını</a> ve <a href="/privacy">gizlilik bildirimini</a> okudum, kabul ediyorum.</label><button class="download" type="submit">Google ile devam et</button></form></main>',csrf=csrf)
+
+@app.post('/auth/android/redeem')
+def dk_android_auth_redeem():
+    import base64 as _b64
+    if not request.content_length or request.content_length>1024 or request.mimetype!='application/x-www-form-urlencoded':return _beta_page('<main>Geçersiz giriş isteği.</main>',400)
+    code=request.form.get('code','');proof=request.form.get('proof','')
+    if not _acct_csrf_valid(code) or not _acct_csrf_valid(proof):return _beta_page('<main>Geçersiz giriş isteği.</main>',400)
+    challenge=_b64.urlsafe_b64encode(_acct_hash.sha256(proof.encode('ascii')).digest()).decode().rstrip('=')
+    try:
+        raw=_acct_redis('EVAL',"local v=redis.call('GET',KEYS[1]); if v then redis.call('DEL',KEYS[1]) end; return v",1,_BPRE+'android-handoff:'+challenge+':'+code)
+        if not raw:raise ValueError()
+        item=json.loads(raw);name=item['name'];version=item['version']
+        data=json.loads(_acct_redis('GET',_beta_userkey(name)) or '{}')
+        if data.get('blocked') or data.get('version')!=version:raise ValueError()
+        r=_beta_login_response(name,version)
+        page=_beta_page('<main><p>Giriş tamamlanıyor…</p><a href="/">Ana sayfa</a></main>',script='window.location.replace("/");')
+        for c in r.headers.getlist('Set-Cookie'):page.headers.add('Set-Cookie',c)
+        page.headers['Referrer-Policy']='no-referrer';return page
+    except Exception:return _beta_page('<main><p>Giriş süresi doldu. Tekrar deneyin.</p><a href="/studio-beta">Giriş yap</a></main>',400)
