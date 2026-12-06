@@ -63,8 +63,10 @@ def request_metadata(value):
         return payload
     except HTTPError as exc:
         raise ProviderError({401:'api_auth',403:'api_subscription',404:'api_endpoint',429:'quota'}.get(exc.code,'upstream_http')) from None
-    except (URLError,OSError,ValueError):
-        raise ProviderError('unavailable') from None
+    except (URLError,OSError):
+        raise ProviderError('api_connection') from None
+    except ValueError:
+        raise ProviderError('api_json') from None
 
 
 # Map the documented example response, not an inferred photo schema.
@@ -97,8 +99,12 @@ def normalize_video(payload, expected_id):
     # Preserve attribution; use the documented watermarked source only.
     source=media_url(d.get('wmplay'))
     size=d.get('wm_size')
-    if not source or type(size) is not int or not 0<size<=60*1024*1024:
-        raise ProviderError('unavailable')
+    if not source:
+        raise ProviderError('media_source_missing')
+    if type(size) is not int or size<=0:
+        raise ProviderError('media_size_missing')
+    if size>60*1024*1024:
+        raise ProviderError('size')
     title=d.get('title')
     return {'kind':'video','platform':'TikTok','id':expected_id,
             'title':title[:240] if isinstance(title,str) else '',
@@ -128,15 +134,18 @@ def resolve_video(value):
         if p.hostname not in ('vt.tiktok.com','vm.tiktok.com'):
             raise ProviderError('invalid')
         try:
-            with build_opener(NoRedirect()).open(Request(url,method='HEAD'),timeout=5):
-                raise ProviderError('unavailable')
+            with build_opener(NoRedirect()).open(Request(url,method='GET',headers={'Accept':'text/html'}),timeout=5):
+                raise ProviderError('short_no_redirect')
         except HTTPError as e:
             if e.code not in (301,302,303,307,308):
-                raise ProviderError('restricted' if e.code in (401,403,429) else 'unavailable') from None
-            url=canonical_input(urljoin(url,e.headers.get('Location','')))
+                raise ProviderError('restricted' if e.code in (401,403,429) else 'short_http') from None
+            try:
+                url=canonical_input(urljoin(url,e.headers.get('Location','')))
+            except ProviderError:
+                raise ProviderError('short_destination') from None
         except (URLError,OSError):
-            raise ProviderError('unavailable') from None
-    raise ProviderError('unavailable')
+            raise ProviderError('short_connection') from None
+    raise ProviderError('short_redirect_limit')
 
 def video_metadata(value):
     if not enabled(): raise ProviderError('disabled')

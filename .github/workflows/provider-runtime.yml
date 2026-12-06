@@ -1,7 +1,7 @@
 name: Provider runtime checks
 on:
   push:
-    branches: [fix/provider-runtime, fix/central-media-engine]
+    branches: [fix/provider-runtime, fix/central-media-engine, fix/compact-download-flow]
   pull_request:
     branches: [main]
 permissions:
@@ -68,3 +68,13 @@ jobs:
                       else:raise AssertionError('missing error')
           print('Safe diagnostic checks passed')
           PY
+      - name: Check compact download script syntax
+        run: |
+          python - <<'PY'
+          import ast,pathlib
+          tree=ast.parse(pathlib.Path('studio.py').read_text())
+          scripts=[n.value.value for n in tree.body if isinstance(n,ast.AugAssign) and isinstance(n.target,ast.Name) and n.target.id=='_DK409_MENU_JS' and isinstance(n.value,ast.Constant) and 'dk-direct-actions' in str(n.value.value)]
+          assert len(scripts)==1
+          pathlib.Path('/tmp/compact-download.js').write_text(scripts[0])
+          PY
+          node --check /tmp/compact-download.js
