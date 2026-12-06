@@ -4729,3 +4729,22 @@ def dk_android_auth_redeem():
         for c in r.headers.getlist('Set-Cookie'):page.headers.add('Set-Cookie',c)
         page.headers['Referrer-Policy']='no-referrer';return page
     except Exception:return _beta_page('<main><p>Giriş süresi doldu. Tekrar deneyin.</p><a href="/studio-beta">Giriş yap</a></main>',400)
+
+
+# V40.12.7: resolve published APK version at the server; retain working beta fallback.
+@app.get('/download/android-apk')
+def dk_android_apk_download():
+    latest='https://github.com/ikimsesizlersoka-bot/Zavix/releases/download/android-beta-0.1.4/DKVideo-Android-Beta-0.1.4.apk'
+    fallback='https://github.com/ikimsesizlersoka-bot/Zavix/releases/download/android-beta-0.1.3/DKVideo-Android-Beta-0.1.3.apk'
+    try:
+        req=_go_http.Request('https://api.github.com/repos/ikimsesizlersoka-bot/Zavix/releases/tags/android-beta-0.1.4',headers={'Accept':'application/vnd.github+json','User-Agent':'DKVideo'})
+        with _go_http.urlopen(req,timeout=4) as res:
+            release=json.loads(res.read(131072))
+        if not any(a.get('browser_download_url')==latest and a.get('state')=='uploaded' and a.get('size',0)>0 for a in release.get('assets',[])):
+            return _beta_page('<main><h1>Android güncellemesi hazırlanıyor</h1><p>Yeni APK henüz yayınlanmadı.</p><a href="/">Ana sayfa</a></main>',503)
+        response=_acct_redirect(latest,302);response.headers['Cache-Control']='no-store';return response
+    except Exception:
+        return _beta_page('<main><h1>APK bağlantısı şu anda doğrulanamadı</h1><p>Tekrar dene.</p><a href="/">Ana sayfa</a></main>',503)
+_DK409_MENU_JS += r"""
+(()=>{const b=document.getElementById('drawer-install');if(!b||!/Android/i.test(navigator.userAgent))return;b.onclick=()=>{document.getElementById('menu-close')?.click();location.href='/download/android-apk'}})();
+"""
