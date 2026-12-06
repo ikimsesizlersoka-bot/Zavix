@@ -25,6 +25,20 @@ class PhotoTests(unittest.TestCase):
         for scope in ('webapp.video-detail','webapp.photo-detail'):
             info = photo.parse_page(page(self.item(),scope),'123')
             self.assertEqual(info['urls'], ['https://p16.tiktokcdn.com/a.jpg','https://p16.tiktokcdn-eu.com/b.jpg'])
+    def test_alternate_photo_fields(self):
+        item = self.item()
+        item['imagePost']['images'] = [{'imageUrl': {'url_list': ['https://p16.tiktokcdn.com/a.jpg']}}]
+        self.assertEqual(photo.parse_page(page(item,'webapp.photo-detail'),'123')['urls'], ['https://p16.tiktokcdn.com/a.jpg'])
+    def test_diagnostic_categories(self):
+        with self.assertRaises(photo.PhotoError) as caught:
+            photo.parse_page(b'<html></html>', '123')
+        self.assertEqual(str(caught.exception), 'metadata_missing')
+        item = self.item()
+        item.pop('imagePost')
+        with self.assertRaises(photo.PhotoError) as caught:
+            photo.parse_page(page(item), '123')
+        self.assertEqual(str(caught.exception), 'images_missing')
+        self.assertEqual(photo.safe_url('https://www.tiktok.com/t/ABC/'), 'https://www.tiktok.com/t/ABC/')
     def test_private_and_wrong_id(self):
         item = self.item()
         item['privateItem'] = True
