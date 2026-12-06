@@ -76,9 +76,17 @@ def video_preview():
                '--use-extractors', 'default,-generic', '--socket-timeout', '12',
                '--retries', '0', '--extractor-retries', '0', '--no-warnings', '--', url]
         try:
-            with tempfile.TemporaryFile() as output:
-                result = subprocess.run(cmd, stdout=output, stderr=None, timeout=30, check=False)
-                if result.returncode or output.tell() > 4 * 1024 * 1024:
+            with tempfile.TemporaryFile() as output, tempfile.TemporaryFile() as errors:
+                result = subprocess.run(cmd, stdout=output, stderr=errors, timeout=30, check=False)
+                if result.returncode:
+                    errors.seek(max(0, errors.seek(0, 2)-65536))
+                    log = errors.read().decode('utf-8', 'replace').lower()
+                    if '10231' in log and host.endswith('tiktok.com'):
+                        return error('tiktok_unavailable', 422)
+                    if any(x in log for x in ('private video','login required','age-restricted','sign in','http error 403')):
+                        return error('restricted', 422)
+                    return error('unavailable', 422)
+                if output.tell() > 4 * 1024 * 1024:
                     return error('unavailable', 422)
                 output.seek(0)
                 info = json.load(output)
