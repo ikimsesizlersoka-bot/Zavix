@@ -4642,3 +4642,31 @@ _DK409_MENU_JS += r"""
  };
 })();
 """
+
+
+# V40.12.3: platform-specific installation UI, no private artifact URLs.
+_DK409_MENU_JS += r"""
+(()=>{
+ const b=document.getElementById('drawer-install');if(!b)return;
+ const ua=navigator.userAgent;
+ const ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const android=/Android/i.test(ua);
+ const en=()=>document.documentElement.lang==='en'||localStorage.getItem('zavix-language')==='en';
+ const label=b.querySelector('span[data-tr]')||b.querySelector('span');
+ const tr=ios?'Web sürümünü yükle':android?'Android APK indir':'Uygulamayı yükle';
+ const eng=ios?'Install web app':android?'Download Android APK':'Install app';
+ if(label){label.textContent=en()?eng:tr;label.dataset.tr=tr}
+ const previous=b.onclick;
+ b.onclick=()=>{
+   if(!ios&&!android){previous?.();return}
+   document.getElementById('menu-close')?.click();
+   const dialog=document.createElement('dialog');dialog.className='dk40102-dialog';
+   const title=document.createElement('h2');title.textContent=en()?eng:tr;
+   const p=document.createElement('p');
+   p.textContent=ios?(en()?'Open DKVideo in Safari, tap Share, then Add to Home Screen and Add.':'DKVideo’yu Safari’de aç. Paylaş simgesine, ardından Ana Ekrana Ekle ve Ekle seçeneklerine dokun.'):(en()?'The public APK download is not available yet. You can install the web version instead.':'APK beta sürümünün herkese açık indirme bağlantısı henüz hazır değil. İstersen web sürümünü yükleyebilirsin.');
+   dialog.append(title,p);
+   if(android){const web=document.createElement('button');web.type='button';web.className='dk40102-primary';web.textContent=en()?'Install web app':'Web sürümünü yükle';web.onclick=()=>{dialog.close();previous?.()};dialog.append(web)}
+   const close=document.createElement('button');close.type='button';close.textContent=en()?'Close':'Kapat';close.onclick=()=>dialog.close();dialog.append(close);dialog.addEventListener('close',()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal();
+ };
+})();
+"""
