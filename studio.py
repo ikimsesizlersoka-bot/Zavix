@@ -4159,10 +4159,10 @@ def _dk40118_make_photo_support():
         try:
             if not p.parts: raise PhotoError('metadata_missing')
             root=json.loads(''.join(p.parts)); scope=root.get('__DEFAULT_SCOPE__') or {}; detail=scope.get('webapp.photo-detail') or scope.get('webapp.video-detail') or {}
-            if detail.get('statusCode',0) not in (0,'0',None): raise PhotoError('unavailable')
+            if detail.get('statusCode',0) not in (0,'0',None): raise PhotoError('upstream_denied')
             item=detail['itemInfo']['itemStruct']
-            if str(item.get('id'))!=str(postid): raise PhotoError('unavailable')
-            if item.get('privateItem') or item.get('secret') or (item.get('author') or {}).get('privateAccount'): raise PhotoError('unavailable')
+            if str(item.get('id'))!=str(postid): raise PhotoError('id_mismatch')
+            if item.get('privateItem') or item.get('secret') or (item.get('author') or {}).get('privateAccount'): raise PhotoError('private_post')
             imgs=(item.get('imagePost') or {}).get('images')
             if not imgs: raise PhotoError('images_missing')
             if not isinstance(imgs,list) or not 1<=len(imgs)<=MAX_PHOTOS: raise PhotoError('unavailable')
