@@ -34,7 +34,7 @@ def cdn(value):
 def metadata(value):
     url=canonical(value)
     if not url:raise InstagramError('invalid')
-    cmd=[sys.executable,'-m','yt_dlp','--ignore-config','--no-playlist','--playlist-items','1','--skip-download','--dump-single-json','--use-extractors','instagram','--socket-timeout','8','--retries','0','--extractor-retries','0','--',url]
+    cmd=[sys.executable,'-m','yt_dlp','--ignore-config','--no-playlist','--playlist-items','1','--skip-download','--dump-single-json','--use-extractors','default,-generic','--socket-timeout','8','--retries','0','--extractor-retries','0','--',url]
     try:
         with tempfile.TemporaryFile() as out,tempfile.TemporaryFile() as err:
             p=subprocess.run(cmd,stdout=out,stderr=err,timeout=18,check=False)
@@ -54,3 +54,29 @@ def metadata(value):
     sizes=sorted({min(f['width'],f['height']) for f in formats if type(f.get('width')) is int and type(f.get('height')) is int and 0<min(f['width'],f['height'])<=10000},reverse=True)
     thumb=data.get('thumbnail')
     return {'platform':'Instagram','kind':'video','title':str(data.get('title') or '')[:240],'thumbnail':thumb if cdn(thumb) else None,'duration':data.get('duration') if type(data.get('duration')) in (int,float) else None,'resolutions':sizes[:12]}
+
+def photos(value):
+    url=canonical(value)
+    if not url:raise InstagramError('invalid')
+    if '/reel/' in url:raise InstagramError('unavailable')
+    cmd=[sys.executable,'-m','gallery_dl','--config-ignore','--no-input','--range','1-36','--filter',"extension in ('jpg','jpeg','png','webp')",'-g',url]
+    try:
+        with tempfile.TemporaryDirectory(prefix='dk-ig-') as folder,tempfile.TemporaryFile() as out,tempfile.TemporaryFile() as err:
+            p=subprocess.run(cmd,cwd=folder,stdin=subprocess.DEVNULL,stdout=out,stderr=err,timeout=18,check=False)
+            if p.returncode:
+                err.seek(max(0,err.seek(0,2)-65536))
+                raise InstagramError(category(err.read().decode('utf-8','replace')))
+            if out.tell()>1024*1024:raise InstagramError('unavailable')
+            out.seek(0)
+            urls=list(dict.fromkeys(u.strip() for u in out.read().decode('utf-8','replace').splitlines() if cdn(u.strip())))
+    except subprocess.TimeoutExpired:raise InstagramError('timeout') from None
+    except OSError:raise InstagramError('unavailable') from None
+    if not 1<=len(urls)<=35:raise InstagramError('unavailable')
+    return {'title':'Instagram','urls':urls}
+
+def preview(value):
+    try:return metadata(value)
+    except InstagramError as e:
+        if str(e)!='unavailable' or '/reel/' in (canonical(value) or ''):raise
+    info=photos(value)
+    return {'platform':'Instagram','kind':'photo','title':info['title'],'thumbnail':info['urls'][0],'duration':None,'resolutions':[],'photos':info['urls']}
