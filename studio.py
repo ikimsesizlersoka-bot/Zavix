@@ -4461,5 +4461,9 @@ _DK409_MENU_JS += r"""
 
 # Center the native clipboard prompt even for installed Beta 0.1.3 clients.
 _DK409_CSS += r"""
-#dk-clipboard-offer{top:50%!important;left:50%!important;transform:translate(-50%,-50%)!important;max-width:280px!important;box-sizing:border-box}
+#dk-clipboard-offer{top:50%!important;left:50%!important;transform:translate(-50%,-50%)!important;max-width:280px!important;box-sizing:border-box;background:#252525!important;color:#fff!important;border:1px solid #a0a0a0!important;box-shadow:0 0 0 100vmax rgba(0,0,0,.55),0 8px 28px rgba(0,0,0,.65)!important;z-index:2147483000!important}
+#dk-clipboard-offer>div:first-child{font-size:14px!important;font-weight:700!important}
+#dk-clipboard-offer button:first-child{background:#333!important;color:#fff!important;border:1px solid #888!important}
+#dk-clipboard-offer button:last-child{background:#fff!important;color:#111!important;font-weight:700!important;border:1px solid #fff!important}
+#dk-clipboard-offer button:focus-visible{outline:2px solid #ddd;outline-offset:2px}
 """
