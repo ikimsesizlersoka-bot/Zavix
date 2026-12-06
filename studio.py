@@ -4643,51 +4643,6 @@ body .drawer #menu-close:before,body .drawer #menu-close:after{content:none!impo
 body .drawer #menu-close{font-size:28px!important;color:var(--dk-text)!important;flex:0 0 44px!important;width:44px!important;height:44px!important}
 body .drawer #menu-close:focus:not(:focus-visible),body .dkmenu[open]>summary:focus:not(:focus-visible){outline:none!important}
 """
-_DK409_MENU_JS += r"""
-(()=>{
- const b=document.getElementById('drawer-install'),native=document.getElementById('pwa-install'),hint=document.getElementById('pwa-hint');
- if(!b)return;
- const en=()=>document.documentElement.lang==='en'||localStorage.getItem('zavix-language')==='en';
- const help=()=>alert(en()?'In Chrome, tap ⋮ → Install app or Add to home screen. Use a regular browser tab.':'Chrome’da sağ üstteki üç noktaya (⋮) bas ve Uygulamayı yükle veya Ana ekrana ekle seçeneğini seç. Gizli sekme kullanma.');
- const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
- if(hint)new MutationObserver(()=>{if(hint.textContent.trim()){const message=hint.textContent;hint.textContent='';alert(message)}}).observe(hint,{childList:true,characterData:true,subtree:true});
- b.onclick=()=>{
-   document.getElementById('menu-close')?.click();
-   if(standalone()){alert(en()?'DKVideo is already installed.':'DKVideo zaten yüklü.');return}
-   if(native&&hint){native.click()}else help();
- };
-})();
-"""
-
-
-# V40.12.3: platform-specific installation UI, no private artifact URLs.
-_DK409_MENU_JS += r"""
-(()=>{
- const b=document.getElementById('drawer-install');if(!b)return;
- const ua=navigator.userAgent;
- const ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
- const android=/Android/i.test(ua);
- const en=()=>document.documentElement.lang==='en'||localStorage.getItem('zavix-language')==='en';
- const label=b.querySelector('span[data-tr]')||b.querySelector('span');
- const tr=ios?'Web sürümünü yükle':android?'Android APK indir':'Uygulamayı yükle';
- const eng=ios?'Install web app':android?'Download Android APK':'Install app';
- if(label){label.textContent=en()?eng:tr;label.dataset.tr=tr}
- const previous=b.onclick;
- b.onclick=()=>{
-   if(!ios&&!android){previous?.();return}
-   document.getElementById('menu-close')?.click();
-   const dialog=document.createElement('dialog');dialog.className='dk40102-dialog';
-   const title=document.createElement('h2');title.textContent=en()?eng:tr;
-   const p=document.createElement('p');
-   p.textContent=ios?(en()?'Open DKVideo in Safari, tap Share, then Add to Home Screen and Add.':'DKVideo’yu Safari’de aç. Paylaş simgesine, ardından Ana Ekrana Ekle ve Ekle seçeneklerine dokun.'):(en()?'The public APK download is not available yet. You can install the web version instead.':'APK beta sürümünün herkese açık indirme bağlantısı henüz hazır değil. İstersen web sürümünü yükleyebilirsin.');
-   dialog.append(title,p);
-   if(android){const web=document.createElement('button');web.type='button';web.className='dk40102-primary';web.textContent=en()?'Install web app':'Web sürümünü yükle';web.onclick=()=>{dialog.close();previous?.()};dialog.append(web)}
-   const close=document.createElement('button');close.type='button';close.textContent=en()?'Close':'Kapat';close.onclick=()=>dialog.close();dialog.append(close);dialog.addEventListener('close',()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal();
- };
-})();
-"""
-
-
 # V40.12.4: remove redundant download instructions from side navigation.
 _DK409_CSS += r"""
 #drawer-help,#drawer-tip{display:none!important}
@@ -4696,19 +4651,6 @@ _DK409_MENU_JS += r"""
 (()=>{const d=document.querySelector('.dkdrawer,#drawer');if(!d)return;d.querySelectorAll('#drawer-help,#drawer-tip').forEach(e=>e.hidden=true);})();
 """
 
-
-# V40.12.5: direct public Android APK download, separate iOS web installation.
-_DK409_MENU_JS += r"""
-(()=>{
- const b=document.getElementById('drawer-install');if(!b)return;
- const android=/Android/i.test(navigator.userAgent);
- if(!android)return;
- b.onclick=()=>{
-   document.getElementById('menu-close')?.click();
-   location.href='https://github.com/ikimsesizlersoka-bot/Zavix/releases/download/android-beta-0.1.3/DKVideo-Android-Beta-0.1.3.apk';
- };
-})();
-"""
 
 # V40.12.6: external Google authorization with one-use proof-bound Android handoff.
 @app.get('/auth/android/start')
@@ -4743,9 +4685,7 @@ def dk_android_auth_redeem():
 def dk_android_apk_download():
     latest='https://github.com/ikimsesizlersoka-bot/Zavix/releases/download/android-beta-0.1.4/DKVideo-Android-Beta-0.1.4.apk'
     response=_acct_redirect(latest,302);response.headers['Cache-Control']='no-store';return response
-_DK409_MENU_JS += r"""
-(()=>{const b=document.getElementById('drawer-install');if(!b||!/Android/i.test(navigator.userAgent))return;b.onclick=()=>{document.getElementById('menu-close')?.click();location.href='/download/android-apk'}})();
-"""
+
 
 # V40.12.8: compact monochrome OAuth consent; direct download, no API dependency.
 _DK409_CSS += r"""
