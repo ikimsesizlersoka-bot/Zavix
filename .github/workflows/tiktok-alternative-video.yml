@@ -1,0 +1,36 @@
+name: Alternative public video compatibility
+on:
+  push:
+    branches: [fix/tiktok-video-diagnostics]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install gallery-dl==1.32.22
+      - name: Check normal public video extraction support
+        run: |
+          python - <<'PY'
+          import subprocess,sys,urllib.parse,re
+          url='https://vt.tiktok.com/ZSs7phsy1/'
+          p=subprocess.run([sys.executable,'-m','gallery_dl','--config-ignore','--no-input','--range','1-2','-o','extractor.tiktok.videos=true','--filter',"extension == 'mp4'",'-g',url],capture_output=True,text=True,timeout=35)
+          hosts=[]
+          for line in p.stdout.splitlines():
+              try:
+                  u=urllib.parse.urlsplit(line)
+                  if u.scheme=='https' and u.hostname:
+                      hosts.append(u.hostname)
+              except ValueError:
+                  pass
+          print('Public video extractor exit:',p.returncode,'media count:',len(hosts),'hosts:',hosts)
+          print('No credentials, proxy, access bypass, or raw media URLs used.')
+          if p.returncode or not hosts:
+              print('Alternative extractor did not provide public video media.')
+              sys.exit(1)
+          PY
