@@ -65,3 +65,43 @@ def request_metadata(value):
         raise ProviderError('quota' if exc.code==429 else 'upstream_http') from None
     except (URLError,OSError,ValueError):
         raise ProviderError('unavailable') from None
+
+
+# Map the documented example response, not an inferred photo schema.
+def media_url(value):
+    if not isinstance(value,str) or len(value)>8192:
+        return None
+    try:
+        p=urlsplit(value)
+        h=p.hostname or ''
+        suffixes=('tiktokcdn.com','tiktokcdn-us.com','tiktokcdn-eu.com','tiktokcdn-eu.net','tokcdn.com')
+        if p.scheme=='https' and not p.username and not p.password and p.port in (None,443) and any(h==s or h.endswith('.'+s) for s in suffixes):
+            return value
+    except ValueError:
+        pass
+    return None
+
+def normalize_video(payload, expected_id):
+    if not isinstance(payload,dict) or type(payload.get('code')) is not int or payload['code']!=0:
+        raise ProviderError('upstream_denied')
+    d=payload.get('data')
+    if not isinstance(d,dict):
+        raise ProviderError('schema')
+    if not isinstance(expected_id,str) or not re.fullmatch(r'[0-9]+',expected_id) or str(d.get('id'))!=expected_id:
+        raise ProviderError('id_mismatch')
+    if any(d.get(k) for k in ('private','privateItem','secret','is_live')):
+        raise ProviderError('restricted')
+    duration=d.get('duration')
+    if type(duration) not in (int,float) or not 0<duration<=300:
+        raise ProviderError('duration')
+    # Preserve attribution; use the documented watermarked source only.
+    source=media_url(d.get('wmplay'))
+    size=d.get('wm_size')
+    if not source or type(size) is not int or not 0<size<=60*1024*1024:
+        raise ProviderError('unavailable')
+    title=d.get('title')
+    return {'kind':'video','platform':'TikTok','id':expected_id,
+            'title':title[:240] if isinstance(title,str) else '',
+            'thumbnail':media_url(d.get('cover')),
+            'duration':duration,'resolutions':[],
+            'source':source,'size':size}
