@@ -1,0 +1,46 @@
+name: Media adapter regression checks
+on:
+  push:
+    branches: [fix/authorized-provider-adapter]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile studio.py media_provider.py preview.py optimize.py
+      - run: python tests/test_tiktok_photo_regression.py
+      - name: Verify provider mapping and photo routes without external requests
+        run: |
+          python - <<'PY'
+          import ast,pathlib,media_provider as m
+          from unittest.mock import patch
+          with patch.dict('os.environ',{},clear=True):
+              assert not m.enabled()
+          sample={'code':0,'data':{'id':'123','title':'Example','duration':12,'wmplay':'https://v16m.tiktokcdn-us.com/test.mp4','wm_size':10000,'cover':'https://p19.tiktokcdn-us.com/test.jpg'}}
+          assert m.normalize_video(sample,'123')['kind']=='video'
+          for bad in ('124','abc'):
+              try:m.normalize_video(sample,bad)
+              except m.ProviderError:pass
+              else:raise AssertionError('wrong id accepted')
+          assert not m.media_url('https://tiktokcdn.com.evil.example/a')
+          assert not m.media_url('https://user@tiktokcdn.com/a')
+          tree=ast.parse(pathlib.Path('studio.py').read_text())
+          node=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='_dk40118_make_photo_support')
+          ns={}
+          exec(compile(ast.Module(body=[node],type_ignores=[]),'photo','exec'),ns)
+          p=ns[node.name]()
+          assert p.safe_url('https://instagram.com/p/ABC/?x=1')=='https://www.instagram.com/p/ABC/'
+          assert p.safe_url('https://twitter.com/user/status/123/photo/1')=='https://x.com/user/status/123'
+          assert p.safe_url('https://p.twimg.com/test.jpg',True)
+          assert p.safe_url('https://s.cdninstagram.com/test.jpg',True)
+          assert not p.safe_url('https://cdninstagram.com.evil.example/test.jpg',True)
+          print('PROVIDER AND PHOTO ROUTING CHECKS OK')
+          PY

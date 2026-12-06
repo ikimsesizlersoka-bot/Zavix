@@ -4123,6 +4123,11 @@ def _dk40118_make_photo_support():
     MAX_TOTAL = 60 * 1024 * 1024
     PAGE_MAX = 4 * 1024 * 1024
     POST = re.compile(r'/@[A-Za-z0-9_.-]+/photo/([0-9]+)/?')
+    IG_POST = re.compile(r'/(?:p|reel)/[A-Za-z0-9_-]+/?')
+    X_POST = re.compile(r'/[A-Za-z0-9_]+/status/[0-9]+(?:/photo/[0-9]+)?/?')
+    def photo_platform(value):
+        host=urlsplit(value).hostname
+        return 'Instagram' if host in ('www.instagram.com','instagram.com') else 'X' if host in ('x.com','twitter.com','www.x.com','www.twitter.com','mobile.twitter.com','mobile.x.com') else 'TikTok'
     SHORT = re.compile(r'/[A-Za-z0-9]+/?')
     CDNS = ('tiktokcdn.com','tiktokcdn-us.com','tiktokcdn-eu.com','tiktokcdn-eu.net','tiktokcdn.net','tiktokcdn.com.cn','tiktokv.com','byteoversea.com')
     class PhotoError(Exception): pass
@@ -4138,7 +4143,9 @@ def _dk40118_make_photo_support():
             p=urlsplit(url); h=p.hostname or ''
             if p.scheme!='https' or p.username is not None or p.password is not None or p.port not in (None,443): return None
             if cdn:
-                return url if any(h==s or h.endswith('.'+s) for s in CDNS) else None
+                return url if any(h==s or h.endswith('.'+s) for s in CDNS+('cdninstagram.com','fbcdn.net','twimg.com')) else None
+            if h in ('www.instagram.com','instagram.com') and IG_POST.fullmatch(p.path): return 'https://www.instagram.com'+p.path.rstrip('/')+'/'
+            if h in ('x.com','twitter.com','www.x.com','www.twitter.com','mobile.twitter.com','mobile.x.com') and X_POST.fullmatch(p.path): return 'https://x.com'+re.sub(r'/photo/[0-9]+/?$','',p.path).rstrip('/')
             if h in ('www.tiktok.com','tiktok.com','m.tiktok.com') and POST.fullmatch(p.path): return 'https://www.tiktok.com'+p.path.rstrip('/')
             if h in ('vt.tiktok.com','vm.tiktok.com') and SHORT.fullmatch(p.path): return 'https://'+h+p.path
             if h=='www.tiktok.com' and re.fullmatch(r'/t/[A-Za-z0-9]+/?',p.path): return 'https://'+h+p.path
@@ -4228,7 +4235,7 @@ def _dk40118_make_photo_support():
         if len(raw)>1024*1024: raise PhotoError('size')
         urls=list(dict.fromkeys(line.strip() for line in raw.decode('utf-8','replace').splitlines() if safe_url(line.strip(),True)))
         if not 1<=len(urls)<=MAX_PHOTOS: raise PhotoError('gallery_unavailable')
-        return {'title':'TikTok','urls':urls}
+        return {'title':photo_platform(url),'urls':urls}
 
     def metadata(url):
         key=safe_url(url)
@@ -4236,6 +4243,12 @@ def _dk40118_make_photo_support():
         with LOCK:
             entry=CACHE.get(key)
             if entry and entry[0]>time.monotonic(): return entry[1]
+        if photo_platform(key)!='TikTok':
+            result=gallery_metadata(key)
+            with LOCK:
+                CACHE[key]=(time.monotonic()+120,result); CACHE.move_to_end(key)
+                while len(CACHE)>32: CACHE.popitem(last=False)
+            return result
         try:
             final,raw=fetch(key,PAGE_MAX,time.monotonic()+12)
             match=POST.fullmatch(urlsplit(final).path)
@@ -4317,11 +4330,13 @@ def _dk40118_preview():
         payload=original.get_json(silent=True) if original.status_code==200 else None
         metadata_only=isinstance(payload,dict) and payload.get('metadata_only') is True
         if original.status_code not in (400,422) and not metadata_only:return original
+        failure_payload=original.get_json(silent=True)
+        if isinstance(failure_payload,dict) and failure_payload.get('error') in ('restricted','tiktok_unavailable'):return original
     if not _dk40118_slot.acquire(blocking=False):return original if original is not None else _dk40118_preview_error('busy',429)
     try:
         if direct and not _dk40118_rate():return _dk40118_preview_error('busy',429)
         info=_dk40118_photo.metadata(canonical)
-        result={'platform':'TikTok','title':info['title'],'thumbnail':info['urls'][0],
+        result={'platform':('Instagram' if 'instagram.com/' in canonical else 'X' if canonical.startswith('https://x.com/') else 'TikTok'),'title':info['title'],'thumbnail':info['urls'][0],
                 'duration':None,'resolutions':[],'kind':'photo','photos':info['urls']}
         r=make_response(result);r.headers['Cache-Control']='private, no-store';return r
     except _dk40118_photo.PhotoError as exc:
@@ -4341,7 +4356,7 @@ def _dk40118_download():
     def err(tr,eng,status):
         r=make_response({'error':eng if en else tr},status);r.headers['Cache-Control']='private, no-store';return r
     if not _dk40118_same_origin():return err('İstek reddedildi.','Request rejected.',403)
-    if not _dk40118_photo.safe_url(data.get('url')):return err('Geçerli TikTok fotoğraf bağlantısı gerekli.','A valid TikTok photo link is required.',400)
+    if not _dk40118_photo.safe_url(data.get('url')):return err('Geçerli bir fotoğraf bağlantısı gerekli.','A valid photo link is required.',400)
     if not _dk40118_rate():return err('Sunucu yoğun. Tekrar dene.','Server busy. Try again.',429)
     if not _dk40118_slot.acquire(blocking=False):return err('Başka bir içerik işleniyor.','Another item is being processed.',429)
     try:
