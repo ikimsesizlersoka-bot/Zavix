@@ -4550,3 +4550,60 @@ _DK409_MENU_JS += r"""
  if(current)current.classList.add('dk-glass-current');
 })();
 """
+
+
+# V40.12: unified monochrome visual system, reference-based surfaces.
+_DK409_CSS += r"""
+:root{--dk-ref-surface:linear-gradient(155deg,#292a2c,#1a1b1d);--dk-ref-edge:#55565a;--dk-ref-button:linear-gradient(180deg,#fafafa,#c4c5c7);--dk-ref-wave:radial-gradient(ellipse at 72% 100%,#66676b80,transparent 64%);--dk-glass-bg:linear-gradient(150deg,rgba(48,49,52,.93),rgba(29,30,32,.96) 45%,rgba(54,55,58,.92));--dk-glass-width:min(76vw,340px)}
+@media(prefers-color-scheme:dark){:root{--dk-bg:#151618;--dk-card:#202123;--dk-field:#252628;--dk-line:#48494c;--dk-hover:#343537;--dk-text:#f7f7f7;--dk-sub:#bcbdbf;--dk-action:#e4e4e5;--dk-action-text:#141414}}
+@media(prefers-color-scheme:light){:root{--dk-ref-surface:linear-gradient(150deg,#fff,#ececee);--dk-ref-edge:#c6c7ca;--dk-ref-button:linear-gradient(180deg,#55565a,#202123);--dk-ref-wave:radial-gradient(ellipse at 72% 100%,#b7b8bc80,transparent 64%);--dk-glass-bg:linear-gradient(150deg,rgba(255,255,255,.97),rgba(231,232,234,.96));--dk-action-text:#fff}}
+body{background:var(--dk-bg)!important;color:var(--dk-text)!important}
+main>header,.dkhead{isolation:isolate;min-height:76px!important;border:0!important;position:sticky!important;top:0;background:var(--dk-bg)!important}
+main>header:before,.dkhead:before{content:'';position:absolute;z-index:-1;inset:0 -14px -9px;background:var(--dk-ref-wave);border-radius:0 0 65% 28% / 0 0 34% 24%;pointer-events:none}
+.dkhead:has(.dkmenu[open]):before{display:none}
+.brand,.dklogo{letter-spacing:-.6px!important;font-weight:800!important}
+#menu-open,.dkmenu>summary{font-size:0!important;width:42px!important;height:42px!important;display:grid!important;place-items:center!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+#menu-open:before,.dkmenu:not([open])>summary:before{content:'';width:22px;height:16px;border-top:2px solid currentColor;border-bottom:2px solid currentColor;background:linear-gradient(currentColor,currentColor) center/100% 2px no-repeat;border-radius:1px}
+.dkmenu:not([open])>summary span{display:none!important}
+.dkmenu[open]>summary:after{font-size:24px!important}
+.panel,.feature,.linkbox,.choices select,.dkaccountgroup,.dkprofilehead,.history-entry{background:var(--dk-ref-surface)!important;border:1px solid var(--dk-ref-edge)!important;border-radius:16px!important;box-shadow:inset 0 1px 0 #ffffff0c!important}
+.download,#go,.dk40102-dialog .dk40102-primary{background:var(--dk-ref-button)!important;color:var(--dk-action-text)!important;border:1px solid var(--dk-ref-edge)!important;border-radius:16px!important;box-shadow:inset 0 1px 1px #ffffff55!important;min-height:46px;font-weight:750!important}
+input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{border-radius:12px!important}
+.bottom-nav,.dkbottom{background:var(--dk-ref-surface)!important;border-top:1px solid var(--dk-ref-edge)!important}
+.dk-ref-home .hero{text-align:center!important;padding:24px 4px 16px!important}
+.dk-ref-home .hero h1{font-size:clamp(22px,5.6vw,34px)!important;line-height:1.2!important;font-weight:800!important;letter-spacing:-.5px!important;margin:8px 0!important}
+.dk-ref-home .hero .eyebrow{display:none!important}
+.dk-ref-home .hero p{font-size:12px!important;margin:10px 0 0!important}
+.dk-ref-home #dkdownload>.panel{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+.dk-ref-home .linkbox{min-height:52px!important;border-radius:17px!important}
+.dk-ref-home #go{width:100%!important;min-height:48px!important;font-size:17px!important}
+.dk-ref-home .platforms{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important;margin:20px 0 10px!important}
+.dk-ref-home .platforms>span,.dk-ref-home .platforms>a{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:8px!important;min-height:84px!important;padding:10px 4px!important;background:var(--dk-ref-surface)!important;border:1px solid var(--dk-ref-edge)!important;border-radius:15px!important;text-align:center!important;font-size:12px!important;color:var(--dk-text)!important;text-decoration:none!important}
+.dk-ref-home .platforms svg{width:30px!important;height:30px!important;margin:0!important}
+.dk-ref-home .platforms .dk4010-brandicon{filter:grayscale(1)!important}
+.dk-ref-home .platforms .unavailable{opacity:.85}
+.dkdrawer,.drawer{left:0!important;top:8px!important;bottom:8px!important;border-radius:0 26px 26px 0!important;border-left:0!important;box-shadow:inset -1px 0 2px #ffffff30,8px 0 30px #0006!important}
+.dkmenu[open]>summary{left:calc(var(--dk-glass-width) - 48px)!important}
+.dkdrawer .dk40101-head,.drawer .drawer-head{min-height:90px!important;background:var(--dk-ref-wave)!important;font-size:23px!important;letter-spacing:-.7px!important;border-radius:0 0 65% 20% / 0 0 22% 12%!important}
+.dkdrawer .dk-glass-brand,.drawer .dk-glass-brand{width:38px;height:38px}
+.dkdrawer a,.drawer .drawer-row,.dkdrawer .dk4010-guide>summary,.drawer .dk4010-guide>summary{background:transparent!important;border:0!important;border-bottom:1px solid var(--dk-line)!important;border-radius:0!important;margin:0!important;min-height:44px!important;font-size:14px!important}
+.dkdrawer .dk-glass-current,.drawer .dk-glass-current{border:1px solid var(--dk-ref-edge)!important;border-radius:16px!important;background:var(--dk-glass-selected)!important;box-shadow:inset 0 1px 2px #ffffff55,0 0 12px #ffffff19!important}
+.dkdrawer .dk4010-brandicon,.drawer .dk4010-brandicon{filter:grayscale(1)!important}
+"""
+_DK409_MENU_JS += r"""
+(()=>{
+ if(location.pathname!=='/')return;
+ document.body.classList.add('dk-ref-home');
+ const h=document.querySelector('#dkdownload .hero h1');
+ const en=()=>{try{return (localStorage.getItem('zavix-language')||document.documentElement.lang||'tr').startsWith('en')}catch{return false}};
+ if(h){const update=()=>{const t=en()?'Download social media videos quickly and easily':'Sosyal Medya Videoları Hızlı ve Kolayca İndirin';if(h.textContent!==t)h.textContent=t};update();document.getElementById('language')?.addEventListener('click',()=>queueMicrotask(update))}
+ const input=document.getElementById('url');if(input)input.placeholder=en()?'Paste video link...':'Video bağlantısını yapıştır...';
+ const tiles=document.querySelector('#dkdownload .platforms');
+ if(tiles&&!tiles.querySelector('.dk-ref-shortcut')){
+   const make=(label,eng,shape,action)=>{const a=document.createElement('a');a.className='dk-ref-shortcut';a.href='#';const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.7');svg.setAttribute('aria-hidden','true');const p=document.createElementNS(svg.namespaceURI,'path');p.setAttribute('d',shape);svg.append(p);const t=document.createElement('span');t.textContent=en()?eng:label;a.append(svg,t);a.addEventListener('click',e=>{e.preventDefault();action()});return a};
+   const open=(guide)=>{document.getElementById('menu-open')?.click();const d=document.querySelector('#drawer');const target=guide?d?.querySelector('.dk40101-social'):Array.from(d?.querySelectorAll('h3')||[]).find(e=>/studio|stüdyo/i.test(e.textContent));requestAnimationFrame(()=>target?.scrollIntoView({block:'start',behavior:'smooth'}))};
+   tiles.append(make('Stüdyo','Studio','M3 8h18v13H3zM3 8l2-5 16 2-2 4M8 4l3 5m3-4 3 4M10 12l5 3-5 3z',()=>open(false)),make('Sosyal medya rehberi','Social media guide','M12 5v16M12 6C8 3 4 3 2 5v14c4-2 7-1 10 2 3-3 6-4 10-2V5c-2-2-6-2-10 1z',()=>open(true)));
+   const x=[...tiles.children].find(e=>e.textContent.trim()==='X');const yt=tiles.querySelector('.unavailable');if(x&&yt)tiles.insertBefore(yt,x);
+ }
+})();
+"""
