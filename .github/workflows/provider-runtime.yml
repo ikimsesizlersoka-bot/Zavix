@@ -1,7 +1,7 @@
 name: Provider runtime checks
 on:
   push:
-    branches: [fix/provider-runtime, fix/central-media-engine, fix/compact-download-flow]
+    branches: [fix/provider-runtime, fix/central-media-engine, fix/compact-download-flow, fix/instagram-isolated]
   pull_request:
     branches: [main]
 permissions:
@@ -78,3 +78,28 @@ jobs:
           pathlib.Path('/tmp/compact-download.js').write_text(scripts[0])
           PY
           node --check /tmp/compact-download.js
+      - name: Verify Instagram isolation and routing
+        run: |
+          python - <<'PY'
+          import ast,pathlib
+          from unittest.mock import patch
+          import instagram_media as ig
+          url='https://www.instagram.com/reel/Example123/?igsh=test'
+          assert ig.canonical(url)=='https://www.instagram.com/reel/Example123/'
+          for u in ['https://vt.tiktok.com/abc/', 'https://instagram.com.evil.example/reel/abc/', 'https://instagram.com@evil.example/p/abc/']:
+              assert ig.canonical(u) is None
+          with patch.object(ig,'metadata',side_effect=ig.InstagramError('unavailable')),patch.object(ig,'photos') as photos:
+              try:ig.preview(url)
+              except ig.InstagramError:pass
+              else:raise AssertionError()
+              photos.assert_not_called()
+          with patch.object(ig,'metadata',side_effect=ig.InstagramError('restricted')),patch.object(ig,'photos') as photos:
+              try:ig.preview('https://instagram.com/p/Example123/')
+              except ig.InstagramError:pass
+              else:raise AssertionError()
+              photos.assert_not_called()
+          with patch.object(ig,'metadata',side_effect=ig.InstagramError('unavailable')),patch.object(ig,'photos',return_value={'title':'Instagram','urls':['https://s.cdninstagram.com/image.jpg']}):
+              assert ig.preview('https://instagram.com/p/Example123/')['kind']=='photo'
+          ast.parse(pathlib.Path('studio.py').read_text())
+          print('Instagram routing and access checks passed')
+          PY
