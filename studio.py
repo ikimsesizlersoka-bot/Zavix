@@ -4124,7 +4124,7 @@ def _dk40118_make_photo_support():
     PAGE_MAX = 4 * 1024 * 1024
     POST = re.compile(r'/@[A-Za-z0-9_.-]+/photo/([0-9]+)/?')
     SHORT = re.compile(r'/[A-Za-z0-9]+/?')
-    CDNS = ('tiktokcdn.com','tiktokcdn-us.com','tiktokcdn-eu.com','tiktokcdn-eu.net','tiktokcdn.net','tiktokcdn.com.cn')
+    CDNS = ('tiktokcdn.com','tiktokcdn-us.com','tiktokcdn-eu.com','tiktokcdn-eu.net','tiktokcdn.net','tiktokcdn.com.cn','tiktokv.com','byteoversea.com')
     class PhotoError(Exception): pass
     class NoRedirect(HTTPRedirectHandler):
         def redirect_request(self, req, fp, code, msg, headers, newurl): return None
@@ -4139,7 +4139,7 @@ def _dk40118_make_photo_support():
             if p.scheme!='https' or p.username is not None or p.password is not None or p.port not in (None,443): return None
             if cdn:
                 return url if any(h==s or h.endswith('.'+s) for s in CDNS) else None
-            if h=='www.tiktok.com' and POST.fullmatch(p.path): return 'https://www.tiktok.com'+p.path.rstrip('/')
+            if h in ('www.tiktok.com','tiktok.com','m.tiktok.com') and POST.fullmatch(p.path): return 'https://www.tiktok.com'+p.path.rstrip('/')
             if h in ('vt.tiktok.com','vm.tiktok.com') and SHORT.fullmatch(p.path): return 'https://'+h+p.path
         except ValueError: pass
         return None
@@ -4156,7 +4156,7 @@ def _dk40118_make_photo_support():
     def parse_page(raw, postid):
         p=Embedded(); p.feed(raw.decode('utf-8','replace')); p.close()
         try:
-            root=json.loads(''.join(p.parts)); detail=root['__DEFAULT_SCOPE__']['webapp.video-detail']
+            root=json.loads(''.join(p.parts)); scope=root.get('__DEFAULT_SCOPE__') or {}; detail=scope.get('webapp.video-detail') or scope.get('webapp.photo-detail') or {}
             if detail.get('statusCode',0) not in (0,'0',None): raise PhotoError('unavailable')
             item=detail['itemInfo']['itemStruct']
             if str(item.get('id'))!=str(postid): raise PhotoError('unavailable')
@@ -4180,7 +4180,7 @@ def _dk40118_make_photo_support():
             if not url: raise PhotoError('unavailable')
             remaining=deadline-time.monotonic()
             if remaining<=0: raise PhotoError('timeout')
-            req=Request(url,headers={'User-Agent':'Mozilla/5.0','Accept':'image/jpeg,image/png,image/webp' if cdn else 'text/html'})
+            req=Request(url,headers={'User-Agent':'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36','Accept':'image/jpeg,image/png,image/webp' if cdn else 'text/html,application/xhtml+xml','Accept-Language':'en-US,en;q=0.9'})
             try:
                 with OPENER.open(req,timeout=min(5,remaining)) as res:
                     raw=bytearray()
