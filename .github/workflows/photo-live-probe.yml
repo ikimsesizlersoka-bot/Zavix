@@ -1,0 +1,32 @@
+name: Public photo live probe
+on:
+  push:
+    branches: [fix/photo-live-probe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python - <<'PY'
+          import ast, pathlib, urllib.request, urllib.error, json
+          tree=ast.parse(pathlib.Path('studio.py').read_text())
+          n=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='_dk40118_make_photo_support')
+          ns={}
+          exec(compile(ast.Module(body=[n],type_ignores=[]),'photo','exec'),ns)
+          photo=ns[n.name]()
+          for url in ('https://vt.tiktok.com/ZSsWoCFHK/', 'https://www.tiktok.com/@iz_birakan_videolar/photo/7710961567508024628'):
+              try:
+                  info=photo.metadata(url)
+                  print('metadata OK; image count:',len(info['urls']))
+                  raw,mime,name=photo.download(url,'0')
+                  print('download OK:',mime,len(raw))
+              except photo.PhotoError as e:
+                  print('extractor failed:',str(e))
+          PY
