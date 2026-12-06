@@ -4607,3 +4607,14 @@ _DK409_MENU_JS += r"""
  }
 })();
 """
+
+
+# V40.12.1: keep only the four original platform tiles on the home screen.
+_DK409_CSS += r"""
+.dk-ref-home .platforms{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.dk-ref-home .platforms>.dk-ref-shortcut{display:none!important}
+.dk-ref-home .platforms .dk4010-brandicon,.dkdrawer .dk4010-brandicon,.drawer .dk4010-brandicon{filter:none!important}
+"""
+_DK409_MENU_JS += r"""
+(()=>{if(location.pathname==='/')document.querySelectorAll('#dkdownload .platforms>.dk-ref-shortcut').forEach(e=>e.remove())})();
+"""
