@@ -125,3 +125,116 @@ def preview(value):
         except InstagramError as e:
             if str(e)!='unavailable':raise
     return public_card(value)
+
+# APIWren documented public-post API, isolated from TikTok credentials.
+import os,time,threading,io,zipfile,math
+from urllib.parse import urlencode
+from collections import OrderedDict
+API_HOST='instagram-reels-downloader-videos-carousels-music-reels.p.rapidapi.com'
+LIMIT=60*1024*1024
+_cache=OrderedDict()
+_guard=threading.Lock()
+def provider_enabled():return bool(os.environ.get('DKVIDEO_INSTAGRAM_API_KEY'))
+def provider_metadata(value):
+    url=canonical(value)
+    if not url:raise InstagramError('invalid')
+    with _guard:
+        entry=_cache.get(url)
+        if entry and entry[0]>time.monotonic():return entry[1]
+        req=Request('https://'+API_HOST+'/reel?'+urlencode({'url':url}),headers={'X-RapidAPI-Key':os.environ['DKVIDEO_INSTAGRAM_API_KEY'],'X-RapidAPI-Host':API_HOST,'Accept':'application/json'})
+        try:
+            with build_opener(_NoRedirect()).open(req,timeout=20) as res:raw=res.read(262145)
+            if len(raw)>262144:raise InstagramError('unavailable')
+            payload=json.loads(raw)
+        except HTTPError as e:raise InstagramError({401:'api_auth',403:'api_subscription',429:'quota'}.get(e.code,'unavailable')) from None
+        except (OSError,ValueError):raise InstagramError('unavailable') from None
+        if not isinstance(payload,dict):raise InstagramError('unavailable')
+        if payload.get('success') is False or 'error' in payload:
+            err=payload.get('error');code=err.get('code') if isinstance(err,dict) else None
+            raise InstagramError('restricted' if code in ('restricted','not_found') else 'unavailable')
+        d=payload.get('data')
+        if not isinstance(d,dict) or d.get('shortcode')!=url.rstrip('/').split('/')[-1] or d.get('type') not in ('video','photo','carousel'):raise InstagramError('unavailable')
+        if any(d.get(k) for k in ('private','is_private','restricted')):raise InstagramError('restricted')
+        title=d.get('caption');title=title[:240] if isinstance(title,str) else 'Instagram'
+        thumb=d.get('thumbnail_url');duration=d.get('duration')
+        duration=duration if type(duration) in (int,float) and math.isfinite(duration) and 0<duration<=300 else None
+        video=d.get('video_url')
+        items=d.get('items') or []
+        if not isinstance(items,list) or len(items)>35:raise InstagramError('unavailable')
+        if cdn(video):
+            if duration is None:raise InstagramError('duration')
+            result={'platform':'Instagram','kind':'video','title':title,'thumbnail':thumb if cdn(thumb) else None,'duration':duration,'resolutions':[],'source':video}
+        else:
+            if d.get('type')=='video' or not items or any(not isinstance(i,dict) or i.get('type') not in ('photo','image') or not cdn(i.get('image_url')) for i in items):raise InstagramError('unavailable')
+            urls=[i['image_url'] for i in items]
+            result={'platform':'Instagram','kind':'photo','title':title,'thumbnail':urls[0],'duration':None,'resolutions':[],'photos':urls}
+        _cache[url]=(time.monotonic()+120,result)
+        while len(_cache)>32:_cache.popitem(last=False)
+        return result
+
+_previous_preview=preview
+def preview(value):
+    if not provider_enabled():return _previous_preview(value)
+    return {k:v for k,v in provider_metadata(value).items() if k!='source'}
+
+def fetch_media(url,limit,deadline):
+    if not cdn(url):raise InstagramError('unavailable')
+    try:
+        with build_opener(_NoRedirect()).open(Request(url),timeout=10) as res:
+            chunks=[];size=0
+            while True:
+                if time.monotonic()>deadline:raise InstagramError('timeout')
+                b=res.read(65536)
+                if not b:break
+                size+=len(b)
+                if size>limit:raise InstagramError('size')
+                chunks.append(b)
+            return b''.join(chunks)
+    except HTTPError as e:raise InstagramError('restricted' if e.code in (401,403,429) else 'unavailable') from None
+    except OSError:raise InstagramError('unavailable') from None
+
+def download(value,fmt,quality):
+    info=provider_metadata(value)
+    deadline=time.monotonic()+55
+    if fmt=='photo':
+        if info['kind']!='photo':raise InstagramError('options')
+        urls=info['photos']
+        if quality=='all':indices=list(range(len(urls)))
+        elif isinstance(quality,str) and re.fullmatch(r'[0-9]{1,2}',quality) and int(quality)<len(urls):indices=[int(quality)]
+        else:raise InstagramError('options')
+        files=[];total=0
+        for i in indices:
+            raw=fetch_media(urls[i],min(8*1024*1024,LIMIT-total),deadline)
+            if raw.startswith(b'\xff\xd8\xff') and raw.endswith(b'\xff\xd9'):ext,mime='jpg','image/jpeg'
+            elif raw.startswith(b'\x89PNG\r\n\x1a\n'):ext,mime='png','image/png'
+            elif raw[:4]==b'RIFF' and raw[8:12]==b'WEBP':ext,mime='webp','image/webp'
+            else:raise InstagramError('format')
+            total+=len(raw);files.append((f'DKVideo-{i+1:02d}.{ext}',mime,raw))
+        if len(files)==1:
+            n,m,b=files[0];return b,m,n
+        out=io.BytesIO()
+        with zipfile.ZipFile(out,'w',compression=zipfile.ZIP_STORED) as z:
+            for n,m,b in files:z.writestr(n,b)
+        if out.tell()>LIMIT:raise InstagramError('size')
+        return out.getvalue(),'application/zip','DKVideo-photos.zip'
+    if info['kind']!='video' or fmt not in ('mp4','mp3') or quality not in ('best','1080','720','480'):raise InstagramError('options')
+    raw=fetch_media(info['source'],LIMIT,deadline)
+    if raw[4:8]!=b'ftyp':raise InstagramError('format')
+    with tempfile.TemporaryDirectory(prefix='dk-ig-save-') as folder:
+        p=Path(folder)/'source.mp4';p.write_bytes(raw)
+        try:
+            probe=subprocess.run(['ffprobe','-v','error','-protocol_whitelist','file','-show_format','-show_streams','-of','json',str(p)],capture_output=True,timeout=10,check=True)
+            d=json.loads(probe.stdout);duration=float(d['format']['duration'])
+            if not 0<duration<=300:raise InstagramError('duration')
+            v=next((s for s in d['streams'] if s.get('codec_type')=='video'),None)
+            if not v:raise InstagramError('format')
+            if fmt=='mp4':
+                if quality!='best' and min(int(v.get('width',0)),int(v.get('height',0)))!=int(quality):raise InstagramError('format')
+                return raw,'video/mp4','DKVideo.mp4'
+            if not any(s.get('codec_type')=='audio' for s in d['streams']):raise InstagramError('format')
+            out=Path(folder)/'audio.mp3'
+            subprocess.run(['ffmpeg','-nostdin','-v','error','-protocol_whitelist','file','-i',str(p),'-vn','-codec:a','libmp3lame','-q:a','2','-fs',str(LIMIT),str(out)],timeout=35,check=True,capture_output=True)
+            if not 0<out.stat().st_size<LIMIT:raise InstagramError('size')
+            return out.read_bytes(),'audio/mpeg','DKVideo.mp3'
+        except subprocess.TimeoutExpired:raise InstagramError('timeout') from None
+        except (OSError,ValueError,KeyError,subprocess.CalledProcessError):raise InstagramError('format') from None
