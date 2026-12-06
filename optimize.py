@@ -42,10 +42,10 @@ def classify(log):
         return 'duration', 422
     if 'requested format is not available' in s or 'no video formats' in s:
         return 'format', 422
+    if any(x in s for x in ('sign in','login required','private video','http error 403','http error 429','not a bot','age-restricted','not available in your country')):
+        return 'restricted', 422
     if '10231' in s:
         return 'tiktok', 422
-    if any(x in s for x in ('sign in','login required','private video','http error 403','http error 429','not a bot','age-restricted')):
-        return 'restricted', 422
     if 'timed out' in s or 'timeout' in s:
         return 'timeout', 504
     return 'unavailable', 422
@@ -103,12 +103,13 @@ def download_one():
                 if code == 'tiktok':
                     import media_provider as provider
                     if provider.enabled() and host.endswith('tiktok.com'):
+                        app.logger.warning('DKVideo authorized provider invoked for download')
                         try:
                             info=provider.video_metadata(url)
                             f=provider.download_media(info,tmp,fmt,quality)
                         except provider.ProviderError as exc:
                             category=str(exc)
-                            app.logger.info('DKVideo provider result: %s',category)
+                            app.logger.warning('DKVideo provider result: %s',category)
                             if category in ('size','duration','format','timeout','restricted'):
                                 return failure(category,413 if category=='size' else 504 if category=='timeout' else 422)
                             return failure(code,status)

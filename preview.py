@@ -87,11 +87,12 @@ def video_preview():
                     if '10231' in diagnostic and host.endswith('tiktok.com'):
                         import media_provider as provider
                         if provider.enabled():
+                            app.logger.warning('DKVideo authorized provider invoked for preview')
                             try:
                                 info=provider.video_metadata(url)
                                 return jsonify({k:info[k] for k in ('title','platform','thumbnail','duration','resolutions','kind')})
                             except provider.ProviderError as exc:
-                                app.logger.info('DKVideo preview provider result: %s',str(exc))
+                                app.logger.warning('DKVideo preview provider result: %s',str(exc))
                                 if str(exc)=='restricted':return error('restricted',422)
                     return error('unavailable', 422)
                 output.seek(0)

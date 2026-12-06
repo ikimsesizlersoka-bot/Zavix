@@ -1,7 +1,7 @@
 name: Provider runtime checks
 on:
   push:
-    branches: [fix/provider-runtime]
+    branches: [fix/provider-runtime, fix/central-media-engine]
   pull_request:
     branches: [main]
 permissions:
@@ -43,4 +43,28 @@ jobs:
                   except m.ProviderError as e:assert str(e)=='format'
                   else:raise AssertionError('incorrect resolution accepted')
               print('MP4, MP3, metadata cache and quality validation passed')
+          PY
+      - name: Test safe error classification and API HTTP diagnostics
+        run: |
+          python - <<'PY'
+          import ast,pathlib,os
+          from unittest.mock import patch
+          from urllib.error import HTTPError
+          import media_provider as m
+          node=next(n for n in ast.parse(pathlib.Path('optimize.py').read_text()).body if isinstance(n,ast.FunctionDef) and n.name=='classify')
+          ns={}
+          exec(compile(ast.Module(body=[node],type_ignores=[]),'classifier','exec'),ns)
+          assert ns['classify']('10231')==('tiktok',422)
+          assert ns['classify']('10231 private video')==('restricted',422)
+          assert ns['classify']('10231 not available in your country')==('restricted',422)
+          class Fake:
+              def __init__(self,status): self.status=status
+              def open(self,*a,**kw): raise HTTPError('https://tiktok-scraper7.p.rapidapi.com/',self.status,'test',{},None)
+          with patch.dict(os.environ,{'DKVIDEO_PROVIDER_ENABLED':'1','DKVIDEO_RAPIDAPI_KEY':'test-not-real','DKVIDEO_PROVIDER_PATH':'/'}):
+              for status,category in [(401,'api_auth'),(403,'api_subscription'),(404,'api_endpoint'),(429,'quota'),(502,'upstream_http')]:
+                  with patch.object(m,'build_opener',return_value=Fake(status)):
+                      try:m.request_metadata('https://www.tiktok.com/@sample/video/123')
+                      except m.ProviderError as e:assert str(e)==category
+                      else:raise AssertionError('missing error')
+          print('Safe diagnostic checks passed')
           PY
