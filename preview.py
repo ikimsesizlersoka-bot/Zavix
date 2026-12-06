@@ -77,8 +77,22 @@ def video_preview():
                '--retries', '0', '--extractor-retries', '0', '--no-warnings', '--', url]
         try:
             with tempfile.TemporaryFile() as output:
-                result = subprocess.run(cmd, stdout=output, stderr=None, timeout=30, check=False)
+                with tempfile.TemporaryFile() as errors:
+                    result = subprocess.run(cmd, stdout=output, stderr=errors, timeout=30, check=False)
+                    errors.seek(max(0,errors.seek(0,2)-65536))
+                    diagnostic=errors.read().decode('utf-8','replace').lower()
                 if result.returncode or output.tell() > 4 * 1024 * 1024:
+                    if any(x in diagnostic for x in ('sign in','login required','private video','http error 403','http error 429','age-restricted','not available in your country')):
+                        return error('restricted',422)
+                    if '10231' in diagnostic and host.endswith('tiktok.com'):
+                        import media_provider as provider
+                        if provider.enabled():
+                            try:
+                                info=provider.video_metadata(url)
+                                return jsonify({k:info[k] for k in ('title','platform','thumbnail','duration','resolutions','kind')})
+                            except provider.ProviderError as exc:
+                                app.logger.info('DKVideo preview provider result: %s',str(exc))
+                                if str(exc)=='restricted':return error('restricted',422)
                     return error('unavailable', 422)
                 output.seek(0)
                 info = json.load(output)
