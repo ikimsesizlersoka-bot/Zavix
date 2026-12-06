@@ -4159,10 +4159,10 @@ def _dk40118_make_photo_support():
         try:
             if not p.parts: raise PhotoError('metadata_missing')
             root=json.loads(''.join(p.parts)); scope=root.get('__DEFAULT_SCOPE__') or {}; detail=scope.get('webapp.photo-detail') or scope.get('webapp.video-detail') or {}
-            if detail.get('statusCode',0) not in (0,'0',None): raise PhotoError('unavailable')
+            if detail.get('statusCode',0) not in (0,'0',None): raise PhotoError('upstream_denied')
             item=detail['itemInfo']['itemStruct']
-            if str(item.get('id'))!=str(postid): raise PhotoError('unavailable')
-            if item.get('privateItem') or item.get('secret') or (item.get('author') or {}).get('privateAccount'): raise PhotoError('unavailable')
+            if str(item.get('id'))!=str(postid): raise PhotoError('id_mismatch')
+            if item.get('privateItem') or item.get('secret') or (item.get('author') or {}).get('privateAccount'): raise PhotoError('private_post')
             imgs=(item.get('imagePost') or {}).get('images')
             if not imgs: raise PhotoError('images_missing')
             if not isinstance(imgs,list) or not 1<=len(imgs)<=MAX_PHOTOS: raise PhotoError('unavailable')
@@ -4209,16 +4209,47 @@ def _dk40118_make_photo_support():
             except (OSError,ValueError): raise PhotoError('network_error') from None
         raise PhotoError('redirect_limit')
 
+    def gallery_metadata(url):
+        # Public URLs only, no user credentials or external configuration.
+        import subprocess
+        import sys
+        import tempfile
+        import os
+        with tempfile.TemporaryDirectory(prefix='dk-photo-') as folder:
+            output=os.path.join(folder,'urls.txt')
+            try:
+                with open(output,'wb') as out:
+                    # -g emits media URLs; never download arbitrary files with this subprocess.
+                    proc=subprocess.run([sys.executable,'-m','gallery_dl','--config-ignore','--no-input','--range','1-36','--filter',"extension in ('jpg','jpeg','png','webp')",'-g',url],cwd=folder,stdin=subprocess.DEVNULL,stdout=out,stderr=subprocess.DEVNULL,timeout=22,check=False)
+                if proc.returncode!=0: raise PhotoError('gallery_unavailable')
+                with open(output,'rb') as src: raw=src.read(1024*1024+1)
+            except subprocess.TimeoutExpired: raise PhotoError('timeout') from None
+            except OSError: raise PhotoError('gallery_unavailable') from None
+        if len(raw)>1024*1024: raise PhotoError('size')
+        urls=list(dict.fromkeys(line.strip() for line in raw.decode('utf-8','replace').splitlines() if safe_url(line.strip(),True)))
+        if not 1<=len(urls)<=MAX_PHOTOS: raise PhotoError('gallery_unavailable')
+        return {'title':'TikTok','urls':urls}
+
     def metadata(url):
         key=safe_url(url)
         if not key: raise PhotoError('unavailable')
         with LOCK:
             entry=CACHE.get(key)
             if entry and entry[0]>time.monotonic(): return entry[1]
-        final,raw=fetch(key,PAGE_MAX,time.monotonic()+12)
-        match=POST.fullmatch(urlsplit(final).path)
-        if not match: raise PhotoError('not_photo')
-        result=parse_page(raw,match.group(1))
+        try:
+            final,raw=fetch(key,PAGE_MAX,time.monotonic()+12)
+            match=POST.fullmatch(urlsplit(final).path)
+            if not match: raise PhotoError('not_photo')
+            try:
+                result=parse_page(raw,match.group(1))
+            except PhotoError as exc:
+                if str(exc) not in ('unavailable','metadata_missing','images_missing','image_urls_missing','cdn_unavailable'): raise
+                result=gallery_metadata(final)
+        except PhotoError as exc:
+            if str(exc) not in ('unavailable','metadata_missing'): raise
+            # A short link may be resolved by the alternate engine, but accept only photo outputs.
+            if POST.fullmatch(urlsplit(key).path): result=gallery_metadata(key)
+            else: raise
         with LOCK:
             CACHE[key]=(time.monotonic()+120,result); CACHE.move_to_end(key)
             while len(CACHE)>32: CACHE.popitem(last=False)
