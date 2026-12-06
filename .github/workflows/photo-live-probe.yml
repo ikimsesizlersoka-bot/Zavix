@@ -54,6 +54,11 @@ jobs:
                   if p.parts:
                       root=json.loads(''.join(p.parts))
                       scope=root.get('__DEFAULT_SCOPE__') or {}
+                      print('root keys:',list(root)[:30])
+                      print('scope keys:',list(scope)[:40])
+                      for k,v in scope.items():
+                          if isinstance(v,dict):
+                              print('scope structure:',k,'keys:',list(v)[:20])
                       print('detail scopes:',[k for k in scope if 'detail' in k][:15])
                       for k in ('webapp.video-detail','webapp.photo-detail'):
                           d=scope.get(k) or {}
