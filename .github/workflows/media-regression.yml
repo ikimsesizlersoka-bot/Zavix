@@ -1,0 +1,32 @@
+name: Media regression checks
+on:
+  push:
+    branches: [fix/photo-live-probe]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check source and photo regression
+        run: |
+          python -m py_compile studio.py server.py preview.py progress.py
+          python tests/test_tiktok_photo_regression.py
+      - name: Audit platform and format support
+        run: |
+          python - <<'PY'
+          import pathlib, ast
+          server=pathlib.Path('server.py').read_text()
+          preview=pathlib.Path('preview.py').read_text()
+          studio=pathlib.Path('studio.py').read_text()
+          for platform,host in [('TikTok','www.tiktok.com'),('Instagram','www.instagram.com'),('X','x.com'),('YouTube','www.youtube.com')]:
+              print(platform, 'host declared:', host in server, 'MP4/MP3 base path:', all(x in server for x in ("'mp4'","'mp3'")), 'actual download: UNVERIFIED')
+          print('YouTube preview restriction:', "error('youtube', 422)" in preview)
+          print('Photo adapter:', '_dk40118_make_photo_support' in studio)
+          print('This audit does not establish successful platform downloads.')
+          PY
