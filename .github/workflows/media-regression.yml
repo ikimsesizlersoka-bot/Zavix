@@ -30,3 +30,21 @@ jobs:
           print('Photo adapter:', '_dk40118_make_photo_support' in studio)
           print('This audit does not establish successful platform downloads.')
           PY
+      - name: Test media conversion and file validation
+        run: |
+          ffmpeg -version | head -n 1
+          python - <<'PY'
+          import subprocess, tempfile, pathlib, json
+          with tempfile.TemporaryDirectory() as d:
+              p=pathlib.Path(d)
+              video=p/'sample.mp4'
+              audio=p/'sample.mp3'
+              subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','testsrc2=size=320x240:rate=24','-f','lavfi','-i','sine=frequency=440:sample_rate=44100','-t','2','-c:v','libx264','-c:a','aac','-shortest',str(video)],check=True,timeout=30)
+              subprocess.run(['ffmpeg','-v','error','-i',str(video),'-vn','-c:a','libmp3lame','-q:a','2',str(audio)],check=True,timeout=30)
+              for file,codec in [(video,'h264'),(audio,'mp3')]:
+                  data=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(file)]))
+                  assert any(s['codec_name']==codec for s in data['streams'])
+                  assert float(data['format']['duration'])>=1.9
+                  assert file.stat().st_size>0
+                  print('VERIFIED LOCAL MEDIA:',file.suffix,codec,file.stat().st_size,'bytes')
+          PY
