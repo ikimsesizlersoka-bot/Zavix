@@ -4389,3 +4389,60 @@ _dk40113_progress.SCRIPT=_dk40113_progress.SCRIPT.replace("el('format').disabled
 _DK409_MENU_JS+=r"""
 (()=>{if(location.pathname!=='/')return;const change=()=>{const en=document.documentElement.lang==='en';const label=document.getElementById('link-label');if(label)label.textContent=en?'CONTENT LINK':'İÇERİK BAĞLANTISI';const title=document.querySelector('.hero h1 span:last-child');if(title)title.textContent=en?'Download your content.':'İçeriğini indir.';};change();new MutationObserver(change).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});})();
 """
+
+# Compact download-only presentation. Existing request, permission and save paths remain intact.
+_DK409_CSS += r"""
+#dkdownload .preview-card{grid-template-columns:76px minmax(0,1fr)!important;gap:10px!important;padding:10px!important}
+#dkdownload .preview-cover{max-height:104px;object-fit:contain}
+#dkdownload .preview-title{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#dkdownload .dk-direct-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+#dkdownload .dk-direct-actions[hidden]{display:none!important}
+#dkdownload .dk-direct-actions button{border:1px solid var(--dk-line);background:var(--dk-field);color:var(--dk-text);border-radius:10px;padding:10px 6px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+#dkdownload .dk-direct-actions button:disabled{opacity:.5}
+#dkdownload .dk-direct-actions button:first-child{background:var(--dk-action);color:var(--dk-action-text)}
+#dkdownload .dk-loading-dot{display:inline-block;width:11px;height:11px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:dkPreviewSpin .7s linear infinite;margin-right:7px;vertical-align:-1px}
+@keyframes dkPreviewSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#dkdownload .dk-loading-dot{animation:none}}
+"""
+_DK409_MENU_JS += r"""
+(()=>{
+ if(location.pathname!=='/')return;
+ const input=document.getElementById('url'),form=document.getElementById('form'),go=document.getElementById('go'),fmt=document.getElementById('format'),quality=document.getElementById('quality'),msg=document.getElementById('preview-message');
+ if(!input||!form||!go||!fmt||!quality||!msg)return;
+ const row=document.createElement('div');row.className='dk-direct-actions';row.hidden=true;
+ const primary=document.createElement('button'),secondary=document.createElement('button');
+ primary.type=secondary.type='button';row.append(primary,secondary);go.before(row);
+ const en=()=>document.documentElement.lang==='en';
+ function refresh(){
+   const p=window.dkDownloadPreview?.snapshot();
+   const photo=Array.isArray(p?.photos)&&p.photos.length>0;
+   const usable=!!p?.ready&&!p.fallback&&!p.metadataOnly&&p.url===input.value.trim();
+   row.hidden=!usable;primary.disabled=secondary.disabled=go.disabled||input.disabled;
+   primary.textContent=photo?(en()?'Download photo':'Fotoğraf indir'):(en()?'Download video':'Video indir');
+   secondary.textContent=photo?(en()?'Download all':'Tümünü indir'):(en()?'Download MP3':'MP3 indir');
+   secondary.hidden=photo&&p.photos.length<2;
+   if(photo&&p.photos.length<2)row.style.gridTemplateColumns='1fr';else row.style.gridTemplateColumns='';
+   go.style.display=usable?'none':'';
+ }
+ function run(all){
+   const p=window.dkDownloadPreview?.snapshot();if(!p?.ready||go.disabled||input.disabled)return;
+   if(Array.isArray(p.photos)&&p.photos.length){
+     fmt.value='photo';
+     quality.value=all&&p.photos.length>1?'all':quality.value==='all'?'0':quality.value;
+   }else{fmt.value=all?'mp3':'mp4';fmt.dispatchEvent(new Event('change',{bubbles:true}));}
+   quality.dispatchEvent(new Event('change',{bubbles:true}));
+   form.requestSubmit();
+ }
+ primary.onclick=()=>run(false);secondary.onclick=()=>run(true);
+ document.addEventListener('dk-preview-state',refresh);
+ input.addEventListener('input',refresh);
+ new MutationObserver(refresh).observe(go,{attributes:true,attributeFilter:['hidden','disabled']});
+ new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+ function loading(){
+   const text=msg.textContent;
+   if(!/^(Önizleme hazırlanıyor|Preparing preview)/.test(text)||msg.querySelector('.dk-loading-dot'))return;
+   const dot=document.createElement('span');dot.className='dk-loading-dot';dot.setAttribute('aria-hidden','true');msg.prepend(dot);
+ }
+ new MutationObserver(loading).observe(msg,{childList:true,subtree:true});refresh();loading();
+})();
+"""
