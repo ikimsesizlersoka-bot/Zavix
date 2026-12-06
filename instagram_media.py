@@ -80,3 +80,48 @@ def preview(value):
         if str(e)!='unavailable' or '/reel/' in (canonical(value) or ''):raise
     info=photos(value)
     return {'platform':'Instagram','kind':'photo','title':info['title'],'thumbnail':info['urls'][0],'duration':None,'resolutions':[],'photos':info['urls']}
+
+# Standard public HTML metadata, used only when the extractor reports missing
+# metadata, never when login, rate limits or other access restrictions appear.
+from html.parser import HTMLParser
+from urllib.request import Request, build_opener, HTTPRedirectHandler
+from urllib.error import HTTPError, URLError
+
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self,*args):return None
+
+class _OpenGraph(HTMLParser):
+    def __init__(self):
+        super().__init__();self.fields={}
+    def handle_starttag(self,tag,attrs):
+        if tag!='meta':return
+        a=dict(attrs);key=a.get('property') or a.get('name')
+        if key in ('og:title','og:description','og:image','og:type','og:url') and a.get('content'):
+            self.fields.setdefault(key,a['content'])
+
+def public_card(value):
+    url=canonical(value)
+    if not url:raise InstagramError('invalid')
+    try:
+        with build_opener(_NoRedirect()).open(Request(url,headers={'Accept':'text/html'}),timeout=6) as response:
+            raw=response.read(1024*1024+1)
+    except HTTPError as e:
+        raise InstagramError('restricted' if e.code in (301,302,303,307,308,401,403,429) else 'unavailable') from None
+    except (URLError,OSError):raise InstagramError('unavailable') from None
+    if len(raw)>1024*1024:raise InstagramError('unavailable')
+    parser=_OpenGraph();parser.feed(raw.decode('utf-8','replace'));d=parser.fields
+    if canonical(d.get('og:url'))!=url or not cdn(d.get('og:image')):raise InstagramError('unavailable')
+    if not d.get('og:title') and not d.get('og:description'):raise InstagramError('unavailable')
+    return {'platform':'Instagram','title':(d.get('og:description') or d.get('og:title'))[:240],'thumbnail':d['og:image'],'duration':None,'resolutions':[],'metadata_only':True}
+
+def preview(value):
+    try:return metadata(value)
+    except InstagramError as e:
+        if str(e)!='unavailable':raise
+    if '/reel/' not in (canonical(value) or ''):
+        try:
+            info=photos(value)
+            return {'platform':'Instagram','kind':'photo','title':info['title'],'thumbnail':info['urls'][0],'duration':None,'resolutions':[],'photos':info['urls']}
+        except InstagramError as e:
+            if str(e)!='unavailable':raise
+    return public_card(value)
