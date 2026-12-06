@@ -4271,7 +4271,9 @@ def _dk40118_preview():
     if not direct:
         original=make_response(_dk40118_previous_preview())
         # Do not alter successful normal video previews or retry a denied request.
-        if original.status_code not in (400,422):return original
+        payload=original.get_json(silent=True) if original.status_code==200 else None
+        metadata_only=isinstance(payload,dict) and payload.get('metadata_only') is True
+        if original.status_code not in (400,422) and not metadata_only:return original
     if not _dk40118_slot.acquire(blocking=False):return original if original is not None else _dk40118_preview_error('busy',429)
     try:
         if direct and not _dk40118_rate():return _dk40118_preview_error('busy',429)
