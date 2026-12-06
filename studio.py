@@ -4330,6 +4330,8 @@ def _dk40118_preview():
         payload=original.get_json(silent=True) if original.status_code==200 else None
         metadata_only=isinstance(payload,dict) and payload.get('metadata_only') is True
         if original.status_code not in (400,422) and not metadata_only:return original
+        failure_payload=original.get_json(silent=True)
+        if isinstance(failure_payload,dict) and failure_payload.get('error') in ('restricted','tiktok_unavailable'):return original
     if not _dk40118_slot.acquire(blocking=False):return original if original is not None else _dk40118_preview_error('busy',429)
     try:
         if direct and not _dk40118_rate():return _dk40118_preview_error('busy',429)
