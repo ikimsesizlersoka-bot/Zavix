@@ -31,7 +31,7 @@ def cdn(value):
         return isinstance(value,str) and len(value)<=4000 and p.scheme=='https' and not p.username and not p.password and p.port in (None,443) and any(p.hostname==s or p.hostname.endswith('.'+s) for s in ('cdninstagram.com','fbcdn.net'))
     except (ValueError,TypeError,AttributeError):return False
 
-def metadata(value):
+def metadata(value, include_source=False):
     url=canonical(value)
     if not url:raise InstagramError('invalid')
     cmd=[sys.executable,'-m','yt_dlp','--ignore-config','--no-playlist','--playlist-items','1','--skip-download','--dump-single-json','--use-extractors','default,-generic','--socket-timeout','8','--retries','0','--extractor-retries','0','--',url]
@@ -53,7 +53,12 @@ def metadata(value):
     if not formats:raise InstagramError('unavailable')
     sizes=sorted({min(f['width'],f['height']) for f in formats if type(f.get('width')) is int and type(f.get('height')) is int and 0<min(f['width'],f['height'])<=10000},reverse=True)
     thumb=data.get('thumbnail')
-    return {'platform':'Instagram','kind':'video','title':str(data.get('title') or '')[:240],'thumbnail':thumb if cdn(thumb) else None,'duration':data.get('duration') if type(data.get('duration')) in (int,float) else None,'resolutions':sizes[:12]}
+    result={'platform':'Instagram','kind':'video','title':str(data.get('title') or '')[:240],'thumbnail':thumb if cdn(thumb) else None,'duration':data.get('duration') if type(data.get('duration')) in (int,float) else None,'resolutions':sizes[:12]}
+    if include_source:
+        candidates=[f for f in formats if cdn(f.get('url')) and f.get('protocol') in ('https','http') and f.get('ext')=='mp4' and f.get('acodec') not in (None,'none') and not f.get('has_drm')]
+        if not candidates:raise InstagramError('unavailable')
+        result['source']=candidates[-1]['url']
+    return result
 
 def photos(value):
     url=canonical(value)
@@ -194,7 +199,7 @@ def fetch_media(url,limit,deadline):
     except OSError:raise InstagramError('unavailable') from None
 
 def download(value,fmt,quality):
-    info=provider_metadata(value)
+    info=resolve_media(value)
     deadline=time.monotonic()+55
     if fmt=='photo':
         if info['kind']!='photo':raise InstagramError('options')
@@ -238,3 +243,34 @@ def download(value,fmt,quality):
             return out.read_bytes(),'audio/mpeg','DKVideo.mp3'
         except subprocess.TimeoutExpired:raise InstagramError('timeout') from None
         except (OSError,ValueError,KeyError,subprocess.CalledProcessError):raise InstagramError('format') from None
+
+# A single Instagram-only resolution path for preview and download.
+_direct_cache=OrderedDict()
+_direct_guard=threading.Lock()
+def resolve_media(value):
+    url=canonical(value)
+    if not url:raise InstagramError('invalid')
+    with _direct_guard:
+        entry=_direct_cache.get(url)
+        if entry and entry[0]>time.monotonic():return entry[1]
+    try:
+        info=metadata(url,include_source=True)
+    except InstagramError as e:
+        if str(e)!='unavailable':raise
+        info=None
+        if '/reel/' not in url:
+            try:
+                p=photos(url)
+                info={'platform':'Instagram','kind':'photo','title':p['title'],'thumbnail':p['urls'][0],'duration':None,'resolutions':[],'photos':p['urls']}
+            except InstagramError as pe:
+                if str(pe)!='unavailable':raise
+        if info is None:
+            if not provider_enabled():raise InstagramError('unavailable')
+            info=provider_metadata(url)
+    with _direct_guard:
+        _direct_cache[url]=(time.monotonic()+120,info)
+        while len(_direct_cache)>32:_direct_cache.popitem(last=False)
+    return info
+
+def preview(value):
+    return {k:v for k,v in resolve_media(value).items() if k!='source'}
