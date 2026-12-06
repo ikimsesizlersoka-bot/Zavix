@@ -4507,3 +4507,46 @@ def _dk_ig_download():
         return _dk40116_optimize.failure(safe,413 if safe=='size' else 504 if safe=='timeout' else 400 if safe in ('invalid','options') else 422)
     finally:_dk40118_slot.release()
 app.view_functions['download']=_dk_ig_download
+
+
+# V40.11.9: monochrome frosted navigation drawer; existing routes and menu state retained.
+_DK409_CSS += r"""
+:root{--dk-glass-width:min(82vw,340px);--dk-glass-bg:linear-gradient(155deg,rgba(58,58,58,.97),rgba(20,20,20,.96) 43%,rgba(39,39,39,.97));--dk-glass-edge:#777;--dk-glass-row:rgba(255,255,255,.055);--dk-glass-selected:rgba(255,255,255,.19);--dk-glass-shade:rgba(0,0,0,.46)}
+@media(prefers-color-scheme:light){:root{--dk-glass-bg:linear-gradient(155deg,rgba(255,255,255,.98),rgba(235,235,235,.97));--dk-glass-edge:#b8b8b8;--dk-glass-row:rgba(0,0,0,.045);--dk-glass-selected:rgba(0,0,0,.11);--dk-glass-shade:rgba(0,0,0,.23)}}
+body.dk40101-open .dkhead>.dklogo,body.dk40101-open main>header>.brand,body.dk40101-open main>header>.header-tools,body.dk40101-open .dkbottom,body.dk40101-open .bottom-nav{visibility:visible!important}
+.shade,.dk-glass-overlay{position:fixed!important;inset:0!important;background:var(--dk-glass-shade)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);z-index:99!important;animation:dkGlassFade .25s ease both}
+.dk-glass-overlay[hidden],.shade[hidden]{display:none!important}
+.dkhead:has(.dkmenu[open]){z-index:105!important;background:transparent!important;box-shadow:none!important}
+.dkhead:has(.dkmenu[open])>.dklogo{filter:blur(12px);pointer-events:none}
+.dkdrawer,.drawer{position:fixed!important;inset:8px auto 8px 8px!important;width:var(--dk-glass-width)!important;max-width:340px!important;max-height:calc(100dvh - 16px)!important;height:auto!important;background:var(--dk-glass-bg)!important;border:1px solid var(--dk-glass-edge)!important;border-radius:24px!important;box-shadow:inset 0 1px 1px #ffffff30,8px 10px 30px #0005!important;padding:0 12px 12px!important}
+.dkmenu[open] .dkdrawer,.drawer:not([hidden]){animation:dkGlassSlide .28s cubic-bezier(.2,.75,.25,1) both}
+.dkmenu[open]>summary{left:calc(var(--dk-glass-width) - 42px)!important;top:19px!important;border-radius:50%!important;background:var(--dk-glass-row)!important;border:1px solid var(--dk-line)!important}
+.dkdrawer .dk40101-head,.drawer .drawer-head{background:transparent!important;border-bottom:1px solid var(--dk-line)!important;min-height:70px!important;margin-bottom:10px!important}
+.dk-glass-brand{width:30px;height:30px;object-fit:contain;border-radius:7px;flex:none}
+.dkdrawer .dk40101-head,.drawer .drawer-head{justify-content:flex-start!important}
+.drawer #menu-close{margin-left:auto!important;border-radius:50%!important;background:var(--dk-glass-row)!important;border:1px solid var(--dk-line)!important}
+.dkdrawer a,.drawer .drawer-row,.dkdrawer .dk4010-guide>summary,.drawer .dk4010-guide>summary{background:var(--dk-glass-row)!important;border:1px solid transparent!important;border-radius:12px!important;margin:4px 0!important;min-height:42px!important;padding:9px 10px!important}
+.dkdrawer a:hover,.drawer .drawer-row:hover,.dkdrawer .dk4010-guide>summary:hover,.drawer .dk4010-guide>summary:hover,.dk-glass-current{background:var(--dk-glass-selected)!important;border-color:var(--dk-glass-edge)!important}
+.dk-glass-current{box-shadow:inset 0 1px 1px #ffffff28!important}
+.dkdrawer .dk409-search,.drawer .dk409-search{border-radius:12px!important}
+@keyframes dkGlassFade{from{opacity:0}to{opacity:1}}
+@keyframes dkGlassSlide{from{transform:translateX(calc(-100% - 12px));opacity:.4}to{transform:translateX(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){.shade,.dk-glass-overlay,.dkmenu[open] .dkdrawer,.drawer:not([hidden]){animation:none!important}}
+"""
+_DK409_MENU_JS += r"""
+(()=>{
+ const d=document.querySelector('.dkdrawer,#drawer');if(!d)return;
+ const outer=d.closest('.dkmenu');
+ const head=d.querySelector('.dk40101-head,.drawer-head');
+ const logo=document.querySelector('.brand img,.dklogo img');
+ if(head&&logo&&!head.querySelector('img')){const img=logo.cloneNode(true);img.className='dk-glass-brand';img.alt='';head.prepend(img)}
+ if(outer){
+   const overlay=document.createElement('div');overlay.className='dk-glass-overlay';overlay.hidden=true;overlay.setAttribute('aria-hidden','true');document.body.append(overlay);
+   const sync=()=>{overlay.hidden=!outer.open;outer.querySelector('summary')?.setAttribute('aria-expanded',String(outer.open))};
+   outer.addEventListener('toggle',sync);overlay.addEventListener('click',()=>{outer.open=false});sync();
+ }
+ const path=location.pathname;
+ const current=[...d.querySelectorAll('a[href]')].find(a=>{try{return new URL(a.href).pathname===path}catch{return false}})||(path==='/'?d.querySelector('#drawer-home'):null);
+ if(current)current.classList.add('dk-glass-current');
+})();
+"""
