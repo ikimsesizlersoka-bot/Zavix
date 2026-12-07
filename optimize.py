@@ -107,10 +107,7 @@ def download_one():
                     return failure(code,status)
                 def primary_failed(value, folder, fmt, quality):
                     raise EngineError(code)
-                # No trusted authorization source is configured yet. Fail closed.
-                # Never take permission assertions from client request JSON.
-                def access_check(value):
-                    return None
+                from access_policy import access_check
                 try:
                     f = next_download(url,tmp,fmt,quality,primary_failed,access_check)
                 except EngineError as exc:
