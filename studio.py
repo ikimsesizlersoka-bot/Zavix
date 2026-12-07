@@ -5412,3 +5412,49 @@ _DK411_HTML += r"""
 #ed .edclip .edfilm img{object-fit:contain!important;object-position:center!important;border-right:1px solid #ffffff14;box-sizing:border-box}
 </style>
 """
+
+# Timeline controls: share the actual project clock and scale; keep imported media intact.
+_DK411_JS = _DK411_JS.replace(
+ "function timelineClock(){const h=$('edPlayhead');if(h)h.style.left=(time*pixelsPerSecond)+'px'}",
+ r"""function timelineClock(){const h=$('edPlayhead'),view=$('edTimeline');if(!h||!view)return;const x=time*pixelsPerSecond;h.style.setProperty('left',x+'px','important');if(playing&&(x<view.scrollLeft||x>view.scrollLeft+view.clientWidth-16))view.scrollLeft=Math.max(0,x-view.clientWidth*.35)}
+function timelineMinScale(){return Math.min(20,Math.max(1,($('edTimeline').clientWidth-2)/Math.max(1,total())))}
+function timelineZoom(next){if(busy||loading||!clips.length)return;const view=$('edTimeline'),anchor=time*pixelsPerSecond-view.scrollLeft;pixelsPerSecond=clamp(next,timelineMinScale(),160);refresh();view.scrollLeft=Math.max(0,time*pixelsPerSecond-anchor)}
+function timelineFit(){if(busy||loading||!clips.length)return;pixelsPerSecond=timelineMinScale();refresh();$('edTimeline').scrollLeft=0}
+""",1
+).replace(
+ "$('edZoomIn').disabled=pixelsPerSecond>=100||busy||playing||loading;",
+ "$('edZoomIn').disabled=pixelsPerSecond>=160||busy||loading||!clips.length;",1
+).replace(
+ "$('edZoomOut').disabled=pixelsPerSecond<=20||busy||playing||loading;",
+ "$('edZoomOut').disabled=pixelsPerSecond<=timelineMinScale()+.001||busy||loading||!clips.length;",1
+).replace(
+ "$('edZoomIn').onclick=()=>{if(busy||playing||loading)return;pixelsPerSecond=Math.min(100,pixelsPerSecond*1.4);refresh()};",
+ "$('edZoomIn').onclick=()=>timelineZoom(pixelsPerSecond*1.4);",1
+).replace(
+ "$('edZoomOut').onclick=()=>{if(busy||playing||loading)return;pixelsPerSecond=Math.max(20,pixelsPerSecond/1.4);refresh()};",
+ "$('edZoomOut').onclick=()=>timelineZoom(pixelsPerSecond/1.4);",1
+).replace(
+ "$('edRuler').addEventListener('click',e=>{if(busy||playing||loading)return;scrub((e.clientX-$('edRuler').getBoundingClientRect().left)/pixelsPerSecond)});",
+ r"""const rulerDrag=$('edRuler');let seekPointer=null;
+function timelineSeek(e){if(busy||loading||playing||!clips.length)return;const t=clamp((e.clientX-rulerDrag.getBoundingClientRect().left)/pixelsPerSecond,0,total());time=t;clock();return t}
+rulerDrag.addEventListener('pointerdown',e=>{if(busy||loading||playing||!clips.length||e.button!==0)return;seekPointer=e.pointerId;rulerDrag.setPointerCapture(e.pointerId);timelineSeek(e)});
+rulerDrag.addEventListener('pointermove',e=>{if(e.pointerId===seekPointer)timelineSeek(e)});
+rulerDrag.addEventListener('pointerup',e=>{if(e.pointerId!==seekPointer)return;seekPointer=null;const t=timelineSeek(e);if(t!==undefined)scrub(t)});
+rulerDrag.addEventListener('pointercancel',()=>{seekPointer=null;if(!playing&&!busy)scrub(time)});
+""",1
+).replace(
+ "zoomFull.onclick=()=>{for(let i=0;i<6;i++)$('edZoomOut').click()};",
+ "zoomFull.onclick=()=>$('edTimeline').dispatchEvent(new Event('dk-timeline-fit'));",1
+).replace(
+ "const frameFields=",
+ "$('edTimeline').addEventListener('dk-timeline-fit',timelineFit);const frameFields=",1
+)
+_DK411_HTML += r"""
+<style>
+#ed #edTimelineInner{position:relative!important;flex:none!important}
+#ed #edTrack{display:flex!important;flex-wrap:nowrap!important;justify-content:flex-start!important}
+#ed #edTrack .edclip{flex:0 0 auto!important;max-width:none!important;min-width:0!important}
+#ed #edPlayhead{position:absolute!important;right:auto!important;transform:none!important;pointer-events:none!important}
+#ed #edRuler{touch-action:none!important}
+</style>
+"""
