@@ -4814,6 +4814,17 @@ _DK411_JS = _DK411_JS.replace(
 function layerStart(key){return clamp(Number(settings[key+'At'])||0,0,Math.max(0,total()-.25))}
 function layerDuration(key){const remaining=Math.max(0,total()-layerStart(key));return key==='voice'&&settings.voice?Math.min(remaining,assets.get(settings.voice).el.duration):remaining}
 function setLayerStart(key,value){mutate(()=>{settings[key+'At']=Math.round(clamp(value,0,Math.max(0,total()-.25))*100)/100})}
+async function renderWaveform(button,key,duration,label){
+ const a=assets.get(settings[key]);if(!a)return;
+ const wave=document.createElement('canvas');wave.setAttribute('aria-hidden','true');wave.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.55';
+ const name=document.createElement('span');name.textContent=label;name.style.cssText='position:relative;z-index:1;pointer-events:none;text-shadow:0 1px 3px #000;color:#fff';
+ button.replaceChildren(wave,name);button.setAttribute('aria-label',label);button.style.background='#414141';
+ try{
+  if(!a.wavePromise)a.wavePromise=(async()=>{const C=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!C)throw Error('Ses dalgası desteklenmiyor');const decoder=new C(1,1,22050);const data=await decoder.decodeAudioData(await a.file.arrayBuffer());const count=Math.max(1,Math.ceil(data.duration*100)),peaks=new Float32Array(count);for(let channel=0;channel<data.numberOfChannels;channel++){const pcm=data.getChannelData(channel);for(let i=0;i<count;i++){const start=Math.floor(i*pcm.length/count),end=Math.min(pcm.length,Math.floor((i+1)*pcm.length/count));let peak=peaks[i];for(let j=start;j<end;j++)peak=Math.max(peak,Math.abs(pcm[j]));peaks[i]=peak}}return {peaks,duration:data.duration}})().catch(()=>null);
+  const data=await a.wavePromise;if(!button.isConnected)return;if(!data){button.title+=' · Ses dalgası okunamadı';return}
+  const w=Math.max(1,Math.min(4096,Math.round(button.clientWidth))),h=Math.max(1,button.clientHeight);wave.width=w;wave.height=h;const c=wave.getContext('2d');c.fillStyle='#eee';for(let x=0;x<w;x+=3){let peak=0;const t=x/w*duration,end=Math.min(duration,(x+3)/w*duration);for(let u=t;u<end;u+=.01){const local=key==='music'?u%data.duration:u;if(local>=data.duration)continue;peak=Math.max(peak,data.peaks[Math.min(data.peaks.length-1,Math.floor(local*100))]||0)}const half=peak*(h/2-1);c.fillRect(x,h/2-half,1.5,Math.max(1,2*half))}
+ }catch{if(button.isConnected)button.title+=' · Ses dalgası okunamadı'}
+}
 function bindLayerDrag(b,key){
  b.style.touchAction='none';b.title='Katmanı sürükle veya ok tuşlarını kullan';let drag=null;
  b.addEventListener('pointerdown',e=>{if(b.disabled||e.button!==0||drag)return;drag={id:e.pointerId,x:e.clientX,start:layerStart(key),moved:false};b.setPointerCapture(e.pointerId)});
@@ -4831,7 +4842,7 @@ function timelineRefresh(){
  const step=pixelsPerSecond>=70?1:pixelsPerSecond>=35?2:5;
  for(let t=0;t<=width/pixelsPerSecond;t+=step){const tick=document.createElement('span');tick.style.left=(t*pixelsPerSecond)+'px';tick.textContent=fmt(t);ruler.append(tick)}
  const lanes=[['edMusicLane',settings.music?'♫ '+assets.get(settings.music).name:'',layerDuration('music'),'sound','music'],['edVoiceLane',settings.voice?'Seslendirme':'',layerDuration('voice'),'sound','voice'],['edTextLane',settings.text||'',layerDuration('text'),'text','text']];
- for(const [id,label,duration,tab,key] of lanes){const lane=$(id);lane.replaceChildren();if(!label||!duration)continue;const b=document.createElement('button');b.type='button';b.textContent=label;b.style.width=Math.max(1,duration*pixelsPerSecond)+'px';b.disabled=busy||playing||loading;b.style.left=(layerStart(key)*pixelsPerSecond)+'px';b.onclick=()=>selectTab(tab);bindLayerDrag(b,key);lane.append(b)}
+ for(const [id,label,duration,tab,key] of lanes){const lane=$(id);lane.replaceChildren();if(!label||!duration)continue;const b=document.createElement('button');b.type='button';b.textContent=label;b.style.width=Math.max(1,duration*pixelsPerSecond)+'px';b.disabled=busy||playing||loading;b.style.left=(layerStart(key)*pixelsPerSecond)+'px';b.onclick=()=>selectTab(tab);bindLayerDrag(b,key);lane.append(b);if(key!=='text')renderWaveform(b,key,duration,label)}
  $('edZoomIn').disabled=pixelsPerSecond>=100||busy||playing||loading;
  $('edZoomOut').disabled=pixelsPerSecond<=20||busy||playing||loading;
  timelineClock();
