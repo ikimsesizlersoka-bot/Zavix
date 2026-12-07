@@ -4861,3 +4861,28 @@ const frameFields=""",1
  "b.disabled=busy||playing||loading;clock()}",
  "b.disabled=busy||playing||loading;timelineRefresh();clock()}",1
 )
+
+
+# Studio phase 2: independent picture-in-picture video track.
+_DK411_HTML = _DK411_HTML.replace('<div id="edMusicLane"', '<div id="edOverlayLane" class="edlane" aria-label="Video bindirme"></div><div id="edMusicLane"',1).replace('<button data-tab="sound">','<button data-tab="overlay">▣ Bindirme</button><button data-tab="sound">',1).replace('<section class="edpanel" data-panel="sound" hidden>', '<section class="edpanel" data-panel="overlay" hidden><div class="edrow"><button id="edOverlayAdd" type="button">＋ Video</button><button id="edOverlayRemove" type="button">Kaldır</button><input id="edOverlayFile" type="file" accept="video/mp4,video/webm,video/quicktime" hidden></div><label for="edOverlaySize">Boyut</label><input id="edOverlaySize" type="range" min=".2" max="1" step=".05"><label for="edOverlayX">Yatay konum</label><input id="edOverlayX" type="range" min="0" max="1" step=".05"><label for="edOverlayY">Dikey konum</label><input id="edOverlayY" type="range" min="0" max="1" step=".05"><label for="edOverlayAlpha">Şeffaflık</label><input id="edOverlayAlpha" type="range" min=".1" max="1" step=".05"><label for="edOverlayVolume">Ses seviyesi</label><input id="edOverlayVolume" type="range" min="0" max="1" step=".05"></section><section class="edpanel" data-panel="sound" hidden>',1).replace('Bu yazı tüm kliplerde görünür.','Metnin başlangıcını zaman çizelgesinde taşıyabilirsin.',1)
+_DK411_JS = _DK411_JS.replace(
+ "function layerDuration(key){",
+ r"""function overlayAt(t){const a=assets.get(settings.overlay),local=t-layerStart('overlay');return a&&local>=0&&local<layerDuration('overlay')?{a,local}:null}
+function drawOverlay(t){const p=overlayAt(t);if(!p)return;const el=p.a.el,w=cv.width,h=cv.height;if(!el.videoWidth||!el.videoHeight)return;const scale=Math.min(w/el.videoWidth,h/el.videoHeight)*(settings.overlaySize??.45),dw=el.videoWidth*scale,dh=el.videoHeight*scale;ctx.save();ctx.globalAlpha=settings.overlayAlpha??1;try{ctx.drawImage(el,(w-dw)*(settings.overlayX??1),(h-dh)*(settings.overlayY??1),dw,dh)}finally{ctx.restore()}}
+async function syncOverlay(t,play){const a=assets.get(settings.overlay);if(!a)return;const p=overlayAt(t);if(!p){a.el.pause();return}if(!play||a.el.paused||Math.abs(a.el.currentTime-p.local)>.25)await seekMedia(a.el,p.local);if(play){a.gain.gain.value=settings.overlayVolume??0;if(a.el.paused)await a.el.play()}}
+const overlayFields=[['edOverlaySize','overlaySize',.45],['edOverlayX','overlayX',1],['edOverlayY','overlayY',1],['edOverlayAlpha','overlayAlpha',1],['edOverlayVolume','overlayVolume',0]];
+$('edOverlayAdd').onclick=()=>$('edOverlayFile').click();
+$('edOverlayFile').onchange=async()=>{const f=$('edOverlayFile').files[0];$('edOverlayFile').value='';if(!f||busy||playing||loading||!clips.length)return;loading=true;refresh();try{const id=await asset(f,'video');remember();settings.overlay=id;settings.overlayAt=0;await syncOverlay(time,false);status('Bindirme eklendi.')}catch(e){status(e.message)}finally{loading=false;refresh();draw(time)}};
+$('edOverlayRemove').onclick=()=>mutate(()=>{assets.get(settings.overlay)?.el.pause();settings.overlay=null});
+for(const [id,key,def] of overlayFields)$(id).onchange=()=>{const v=Number($(id).value);mutate(()=>{settings[key]=v})};
+function overlayControls(){const locked=busy||playing||loading;$('edOverlayAdd').disabled=locked||!clips.length;$('edOverlayRemove').disabled=locked||!settings.overlay;for(const [id,key,def] of overlayFields){$(id).disabled=locked||!settings.overlay;$(id).value=settings[key]??def}}
+function layerDuration(key){""",1
+).replace("key==='voice'&&settings.voice?Math.min(remaining,assets.get(settings.voice).el.duration):remaining","(key==='voice'||key==='overlay')&&settings[key]?Math.min(remaining,assets.get(settings[key]).el.duration):remaining").replace(
+ "const lanes=[['edMusicLane'", "const lanes=[['edOverlayLane',settings.overlay?assets.get(settings.overlay).name:'',layerDuration('overlay'),'overlay','overlay'],['edMusicLane'",1
+).replace("if(key!=='text')renderWaveform","if(key==='music'||key==='voice')renderWaveform",1).replace(
+ "if(settings.text&&t>=layerStart('text'))", "drawOverlay(t);if(settings.text&&t>=layerStart('text'))",1
+).replace("if(version===seekSerial){draw(time);clock()}","if(version===seekSerial){try{await syncOverlay(time,false)}catch(e){status(e.message)}if(version===seekSerial){draw(time);clock()}}",1).replace(
+ "await startBackground(offset);const p=locate(offset);","await startBackground(offset);await syncOverlay(offset,true);const p=locate(offset);",1
+).replace("timelineRefresh();clock()}","overlayControls();timelineRefresh();clock()}",1).replace(
+ "const withAudio=!!(settings.music||settings.voice||", "const withAudio=!!(settings.music||settings.voice||(settings.overlay&&(settings.overlayVolume??0)>0)||",1
+)
