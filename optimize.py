@@ -100,23 +100,22 @@ def download_one():
                 code, status = classify(log)
                 # yt-dlp may report skipped filters on stdout, so use the generic error if unavailable.
                 app.logger.info('ZAVIX download result: %s',code)
-                if code == 'tiktok':
-                    import media_provider as provider
-                    if provider.enabled() and host.endswith('tiktok.com'):
-                        app.logger.warning('DKVideo authorized provider invoked for download')
-                        try:
-                            info=provider.video_metadata(url)
-                            f=provider.download_media(info,tmp,fmt,quality)
-                        except provider.ProviderError as exc:
-                            category=str(exc)
-                            app.logger.warning('DKVideo provider result: %s',category)
-                            if category in ('size','duration','format','timeout','restricted'):
-                                return failure(category,413 if category=='size' else 504 if category=='timeout' else 422)
-                            return failure(code,status)
-                    else:
-                        return failure(code,status)
-                else:
+                # Only verified technical failures may enter the Next router.
+                from engine_router import EngineError, TECHNICAL
+                from next_download import download as next_download
+                if code not in TECHNICAL:
                     return failure(code,status)
+                def primary_failed(value, folder, fmt, quality):
+                    raise EngineError(code)
+                # No trusted authorization source is configured yet. Fail closed.
+                # Never take permission assertions from client request JSON.
+                def access_check(value):
+                    return None
+                try:
+                    f = next_download(url,tmp,fmt,quality,primary_failed,access_check)
+                except EngineError as exc:
+                    category = str(exc)
+                    return failure(category, 504 if category=='timeout' else 422) if category in MESSAGES else failure(code,status)
             size = f.stat().st_size
             if size > LIMIT:
                 return failure('size',413)
