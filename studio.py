@@ -5458,3 +5458,43 @@ _DK411_HTML += r"""
 #ed #edRuler{touch-action:none!important}
 </style>
 """
+
+# Mobile timeline: continuous pinch zoom, one unbroken preview per clip, live playhead.
+_DK411_JS = _DK411_JS.replace(
+ "function clock(){",
+ "function clock(){timelineClock();",1
+).replace(
+ "const x=time*pixelsPerSecond;h.style.setProperty('left',x+'px','important');",
+ "const x=time*pixelsPerSecond;h.style.setProperty('left','0px','important');h.style.setProperty('transform','translate3d('+x+'px,0,0)','important');",1
+).replace(
+ "function timelineMinScale(){return Math.min(20,Math.max(1,($('edTimeline').clientWidth-2)/Math.max(1,total())))}",
+ "function timelineMinScale(){return Math.min(160,Math.max(1,($('edTimeline').clientWidth-2)/Math.max(.25,total())))}",1
+).replace(
+ "const count=Math.max(1,Math.ceil(parseFloat(b.style.width)/48));for(let j=0;j<count;j++){const frame=document.createElement('img');frame.src=frames[Math.min(frames.length-1,Math.floor(j*frames.length/count))];frame.alt='';film.append(frame)}img.replaceWith(film)",
+ "const frame=document.createElement('img');frame.src=frames[0];frame.alt='';film.append(frame);img.replaceWith(film)",1
+).replace(
+ "for(let i=0;i<3;i++)f.append(im.cloneNode());",
+ "f.append(im.cloneNode());",1
+).replace(
+ "$('edTimeline').addEventListener('dk-timeline-fit',timelineFit);",
+ r"""const pinchView=$('edTimeline');let pinch=null,pinchFrame=0,pinchTarget=null,pinchSuppress=0;
+function pinchDistance(t){return Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY)}
+function pinchCenter(t){return (t[0].clientX+t[1].clientX)/2-pinchView.getBoundingClientRect().left}
+function applyPinch(){pinchFrame=0;if(!pinchTarget)return;const p=pinchTarget;pinchTarget=null;pixelsPerSecond=p.scale;refresh();pinchView.scrollLeft=Math.max(0,p.anchor*p.scale-p.center)}
+pinchView.addEventListener('touchstart',e=>{if(e.touches.length!==2||busy||loading||!clips.length)return;e.preventDefault();seekPointer=null;const center=pinchCenter(e.touches);pinch={distance:Math.max(1,pinchDistance(e.touches)),scale:pixelsPerSecond,anchor:(pinchView.scrollLeft+center)/pixelsPerSecond};pinchSuppress=performance.now()+400},{passive:false});
+pinchView.addEventListener('touchmove',e=>{if(!pinch||e.touches.length!==2)return;e.preventDefault();pinchTarget={scale:clamp(pinch.scale*pinchDistance(e.touches)/pinch.distance,timelineMinScale(),160),anchor:pinch.anchor,center:pinchCenter(e.touches)};if(!pinchFrame)pinchFrame=requestAnimationFrame(applyPinch)},{passive:false});
+function endPinch(e){if(!pinch)return;if(e.touches.length<2){pinch=null;pinchSuppress=performance.now()+400;if(pinchFrame){cancelAnimationFrame(pinchFrame);applyPinch()}}}
+pinchView.addEventListener('touchend',endPinch);pinchView.addEventListener('touchcancel',endPinch);
+pinchView.addEventListener('click',e=>{if(performance.now()<pinchSuppress){e.preventDefault();e.stopImmediatePropagation()}},true);
+$('edTimeline').addEventListener('dk-timeline-fit',timelineFit);""",1
+)
+_DK411_HTML += r"""
+<style>
+#ed #edZoomInHead,#ed #edZoomOutHead{display:none!important}
+#ed #edTimeline{touch-action:pan-x!important}
+#ed #edPlayhead{will-change:transform;z-index:12!important;background:#fff!important;transition:none!important}
+#ed #edTrack .edclip .edfilm{display:block!important;background:#141319!important}
+#ed #edTrack .edclip .edfilm img{display:block!important;width:100%!important;max-width:none!important;height:100%!important;object-fit:contain!important;border:0!important;opacity:1!important}
+#ed #edTrack .edclip .edposter{background-repeat:no-repeat!important;background-size:contain!important;background-position:center!important}
+</style>
+"""
