@@ -4696,12 +4696,3 @@ body:has(input[name="android_challenge"]) input[type=checkbox]{width:18px!import
 body:has(input[name="android_challenge"]) a{color:inherit!important}
 body:has(input[name="android_challenge"]) button{width:100%;background:var(--dk-action,#ddd)!important;color:var(--dk-action-text,#111)!important;border-radius:12px}
 """
-
-# Home-only welcome screen; no media, account or API changes.
-_DK409_CSS += r"""
-#dk-mustafa-welcome{position:fixed;inset:0;z-index:2147483647;background:#080808;color:#fff;display:grid;place-items:center;font:600 32px system-ui,sans-serif;letter-spacing:1px;animation:dkMustafaExit .25s ease 1.5s forwards}
-@keyframes dkMustafaExit{to{opacity:0;visibility:hidden;pointer-events:none}}
-"""
-_DK409_MENU_JS += r"""
-(()=>{if(location.pathname!=='/'||document.getElementById('dk-mustafa-welcome'))return;const e=document.createElement('div');e.id='dk-mustafa-welcome';e.textContent='mustafa';e.setAttribute('role','status');document.body.appendChild(e);setTimeout(()=>e.remove(),1800);})();
-"""
