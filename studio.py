@@ -5327,3 +5327,41 @@ _DK411_HTML += r"""
 #ed .edclip .edfilm img{min-width:0}
 </style>
 """
+
+
+# Mobile decoder lifecycle: only keep the active video source loaded.
+_DK411_JS = _DK411_JS.replace(
+"function waitEvent(el,ev,ms=15000)",
+"function waitEvent(el,ev,ms=15000)",1
+).replace(
+"async function asset(file,kind){",
+r"""let decodedVideo=null;
+function releaseVideo(a){if(!a||a.kind!=='video')return;a.el.pause();a.el.removeAttribute('src');a.el.load();if(decodedVideo===a)decodedVideo=null}
+async function ensureVideo(a){if(a.kind!=='video')return;if(decodedVideo===a&&a.el.readyState>=2&&!a.el.error)return;if(decodedVideo&&decodedVideo!==a&&decodedVideo.id!==settings.overlay)releaseVideo(decodedVideo);if(!a.el.getAttribute('src')||a.el.error){const ready=waitEvent(a.el,'loadedmetadata');a.el.src=a.url;a.el.load();await ready}if(a.el.readyState<2)await waitEvent(a.el,'loadeddata');decodedVideo=a}
+async function sampleFrame(el){if(el.readyState<2)await waitEvent(el,'loadeddata');const t=Math.min(.35,Math.max(0,el.duration/2));if(t>0.045)await seekMedia(el,t);await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));const c=document.createElement('canvas');c.width=160;c.height=90;const x=c.getContext('2d');const scale=Math.max(160/el.videoWidth,90/el.videoHeight),w=el.videoWidth*scale,h=el.videoHeight*scale;x.drawImage(el,(160-w)/2,(90-h)/2,w,h);return c.toDataURL('image/jpeg',.8)}
+async function asset(file,kind){if(kind==='video'&&decodedVideo&&decodedVideo.id!==settings.overlay)releaseVideo(decodedVideo);""",1
+).replace(
+"const id=String(++serial);let poster='';if(kind==='video'){try{const c=document.createElement('canvas');c.width=160;c.height=90;const x=c.getContext('2d');const scale=Math.max(160/el.videoWidth,90/el.videoHeight),w=el.videoWidth*scale,h=el.videoHeight*scale;x.drawImage(el,(160-w)/2,(90-h)/2,w,h);poster=c.toDataURL('image/jpeg',.75)}catch{}}assets.set(id,{id,kind,el,url,name:file.name||'AI medya',file,poster});return id",
+r"""const id=String(++serial),duration=kind==='image'?3:el.duration;let poster='';if(kind==='video'){try{poster=await sampleFrame(el)}catch{}}
+const a={id,kind,el,url,name:file.name||'AI medya',file,poster,duration};assets.set(id,a);if(kind==='video')decodedVideo=a;return id""",1
+).replace(
+"a.kind==='image'?3:a.el.duration","a.kind==='image'?3:a.duration",1
+).replace(
+"max=a.kind==='image'?30:a.el.duration","max=a.kind==='image'?30:a.duration",1
+).replace(
+"try{await seekMedia(a.el,p.c.start+p.local)}catch(e){status(e.message)}",
+"try{await ensureVideo(a);await seekMedia(a.el,p.c.start+p.local)}catch(e){status(e.message)}",1
+).replace(
+"if(a.kind==='video'){await seekMedia(a.el,p.c.start+p.local);a.gain.gain.value",
+"if(a.kind==='video'){await ensureVideo(a);await seekMedia(a.el,p.c.start+p.local);a.gain.gain.value",1
+).replace(
+"if(a.poster&&/Android/i.test(navigator.userAgent))return [a.poster,a.poster,a.poster];",
+"if(/Android/i.test(navigator.userAgent))return a.poster?[a.poster,a.poster,a.poster]:[];",1
+)
+# Video source is visible to the compositor but stays behind the editor, not display:none.
+_DK411_HTML += r"""
+<style>
+#ed .edmedia{position:fixed!important;left:0;top:0;width:160px!important;height:90px!important;opacity:.001!important;overflow:hidden!important;pointer-events:none!important;z-index:-1!important}
+#ed .edmedia video{display:block!important;width:160px!important;height:90px!important;max-width:none!important;max-height:none!important}
+</style>
+"""
