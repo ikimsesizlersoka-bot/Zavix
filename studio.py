@@ -4722,3 +4722,66 @@ _DK411_HTML += r"""
 }
 </style>
 """
+
+# V40.13 Studio-only workspace layout. Preserve the original editor engine.
+_DK411_HTML = _DK411_HTML.replace(
+    '<div class="edpreview"><canvas',
+    '<div class="edpreview" id="edViewport"><canvas',1
+).replace(
+    '<div class="edrow"><button id="edPlay">',
+    '<div class="edrow edtransport"><button type="button" id="edExpand" aria-label="Önizlemeyi büyüt" aria-pressed="false">⛶</button><button id="edPlay">',1
+).replace(
+    '<div class="edrow"><span>Medya</span>',
+    '<div class="edrow edtrackhead"><span>Zaman çizelgesi</span>',1
+).replace(
+    '<div id="edTrack" class="edtrack" aria-label="Klipler"></div>',
+    '<div class="edruler" aria-hidden="true"><span>Klipler</span><span>Medya sırası</span></div><div id="edTrack" class="edtrack" aria-label="Klipler"></div>',1
+).replace(
+    '<p class="edfoot"><a class="edlink" href="/studio-beta/create?classic=1">',
+    '<details class="edfoot"><summary>Diğer araçlar</summary><p><a class="edlink" href="/studio-beta/create?classic=1">',1
+).replace('Klasik video aracı</a></p></div>','Klasik video aracı</a></p></details></div>',1)
+_DK411_HTML += r"""
+<style>
+#ed{padding-bottom:24px!important}
+#ed .edpreview{background:#161616;height:clamp(160px,36dvh,380px)}
+#ed .edtransport{margin:5px 0;flex-wrap:nowrap}
+#ed .edtransport #edPlay{font-size:12px;white-space:nowrap}
+#ed .edtransport #edTime{white-space:nowrap;font-variant-numeric:tabular-nums}
+#ed .edtransport #edExpand{min-width:38px;font-size:20px}
+#ed .edtrackhead{margin:8px 0 2px;font-size:12px}
+#ed .edruler{display:flex;justify-content:space-between;padding:4px 5px;color:var(--edmuted);font-size:10px;background:var(--edcard);border-radius:6px 6px 0 0}
+#ed .edtrack{background:var(--edcard);border-radius:0 0 8px 8px;padding:6px;min-height:66px}
+#ed .edtrack:empty::before{content:"＋ Medya ekle";align-self:center;margin:auto;color:var(--edmuted);font-size:12px}
+#ed .edtools{position:sticky;bottom:0;background:var(--edbg);z-index:4;padding:6px 0;gap:5px;border-top:1px solid var(--edline)}
+#ed .edtools button{border-color:transparent!important;background:transparent!important;font-size:12px}
+#ed .edtools button[aria-pressed=true]{outline:none;background:var(--edcard)!important;border-color:var(--edline)!important}
+#ed .edtools button span{display:block;font-size:20px;line-height:1.15}
+#ed .edtools button small{display:block;font-size:11px}
+#ed .edpanel{margin:5px 0}
+#ed.ed-expanded .edpreview{height:66dvh!important}
+#ed .edfoot summary{cursor:pointer}
+</style>
+"""
+_DK411_JS += r"""
+(()=>{
+ const root=document.getElementById('ed'), expand=document.getElementById('edExpand');
+ if(!root||!expand)return;
+ expand.addEventListener('click',()=>{
+   const on=root.classList.toggle('ed-expanded');
+   expand.setAttribute('aria-pressed',String(on));
+   expand.setAttribute('aria-label',on?'Önizlemeyi küçült':'Önizlemeyi büyüt');
+   window.dispatchEvent(new Event('resize'));
+   if(on)root.querySelector('.edpreview').scrollIntoView({block:'start'});
+ });
+ const track=document.getElementById('edTrack'), add=document.getElementById('edAdd');
+ track.addEventListener('click',e=>{if(e.target===track&&!track.children.length&&!add.disabled)add.click()});
+ for(const b of root.querySelectorAll('#edTools button')){
+   const label=b.textContent.trim(), split=label.indexOf(' ');
+   if(split<0)continue;
+   const icon=document.createElement('span'), name=document.createElement('small');
+   icon.textContent=label.slice(0,split);icon.setAttribute('aria-hidden','true');
+   name.textContent=label.slice(split+1);b.setAttribute('aria-label',name.textContent);
+   b.replaceChildren(icon,name);
+ }
+})();
+"""
