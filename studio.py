@@ -4508,7 +4508,7 @@ _dk_ig_previous_download=app.view_functions['download']
 def _dk_ig_download():
     data=request.get_json(silent=True)
     url=_dk_ig.canonical(data.get('url')) if isinstance(data,dict) else None
-    if not url or not _dk_ig.provider_enabled():return _dk_ig_previous_download()
+    if not url:return _dk_ig_previous_download()
     if not _dk40118_same_origin():return _dk40116_optimize.failure('rejected',403)
     if not _dk40118_rate():return _dk40116_optimize.failure('busy',429)
     if not _dk40118_slot.acquire(blocking=False):return _dk40116_optimize.failure('busy',429)
