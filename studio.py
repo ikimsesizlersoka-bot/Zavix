@@ -5150,3 +5150,57 @@ _DK411_HTML += r"""
 #ed [data-panel=ai]>p{font-size:11px;margin:5px 0}
 </style>
 """
+
+
+# Approved purple visual identity; keep the existing dual toolbar layout and media engine.
+_DK411_HTML += r"""
+<style>
+#ed{--edbg:#15141c;--edcard:#22212b;--edpanel:#1b1a22;--edline:#45414f;--edtext:#f7f5fc;--edmuted:#bcb8ca;--edaccent:#b396ff;--edsound:#47315f;background:radial-gradient(ellipse at 0 0,#302045 0,transparent 24%),var(--edbg)!important;color:var(--edtext)}
+#ed .edhead{background:transparent!important}
+#ed .edbrandmark{color:#b58cff;text-shadow:0 0 10px #a878ff66;font-weight:800}
+#ed #edExport{background:linear-gradient(165deg,#ede4ff,#b797fb 70%,#a781f1)!important;color:#171022!important;border-color:#c6aaff!important}
+#ed #edExport:disabled{opacity:.8}
+#ed .edpreviewgroup,#ed .edpreviewgroup .edpreview{background:transparent!important}
+#ed #edCanvas{outline:1px solid #b69af7!important;outline-offset:-1px;box-shadow:0 0 12px #9970e51f}
+#ed .edpreviewgroup:has(#edCenterPlay:disabled) #edCanvas{outline-color:#b69af7!important}
+#ed .edpreview{position:relative}
+#ed .edemptybrand{position:absolute;display:none;overflow:hidden;isolation:isolate;border-radius:9px;background:#08070c;color:white;align-items:center;justify-content:center;flex-direction:column;gap:3px;cursor:pointer}
+#ed .edemptybrand:before{content:'';position:absolute;z-index:-1;width:150%;height:45%;left:-18%;bottom:-19%;border-radius:50%;transform:rotate(-30deg);background:linear-gradient(170deg,transparent 15%,#3a216a 49%,#8c56dd 51%,#1a102d 58%,#08070c 70%);box-shadow:0 -8px 24px #6035ab55}
+#ed .edemptybrand svg{width:42px;height:42px;fill:none;stroke:#b48aff;stroke-width:4;stroke-linejoin:round}
+#ed .edemptybrand strong{font-size:19px;line-height:1.1}
+#ed .edemptybrand small{font-size:13px;color:#c8c2d2;font-weight:600}
+#ed .edemptybrand[aria-hidden=false]{display:flex}
+#ed .edratioBadge,#ed #edExpand{background:#24222cda!important;border-color:#524b61!important}
+#ed #edSeek{accent-color:#bc9bff!important}
+#ed .edworkspace{background:linear-gradient(155deg,#201f28,#191820)!important;border:1px solid #35313f}
+#ed .edquick,#ed .edtools{background:linear-gradient(150deg,#22212b,#191820)!important;border:1px solid #46414f;border-radius:12px;padding:4px!important}
+#ed .edquick button,#ed .edtools button{background:transparent!important;border-color:transparent!important;color:#f4f2f9!important}
+#ed .edquick button:disabled,#ed .edtools button:disabled{opacity:.42}
+#ed .edquick button[aria-pressed=true],#ed .edtools button[aria-pressed=true],#ed .edquick button.edactive,#ed .edtools button.edactive{background:linear-gradient(145deg,#503878,#241936 65%,#52377f)!important;border:1px solid #b28aff!important;box-shadow:inset 0 0 8px #ad7aff44,0 0 8px #9761ee33}
+#ed .edtools{box-shadow:0 5px 12px -7px #b487ffb3}
+#ed .edpanel{background:#22202b!important;border-color:#524860!important}
+#ed button:focus-visible,#ed a:focus-visible{outline-color:#c6acff}
+@media(prefers-color-scheme:light){
+#ed{--edbg:#f2eef8;--edcard:#fff;--edpanel:#e9e3f1;--edline:#cec3dc;--edtext:#252030;--edmuted:#62576e;background:radial-gradient(ellipse at 0 0,#e1d4fa,transparent 30%),var(--edbg)!important}
+#ed .edworkspace,#ed .edquick,#ed .edtools{background:#ebe5f4!important;border-color:#cec3dc}
+#ed .edquick button,#ed .edtools button{color:#30263e!important}
+#ed .edquick button.edactive,#ed .edtools button.edactive,#ed .edquick button[aria-pressed=true],#ed .edtools button[aria-pressed=true]{color:white!important}
+#ed .edpanel{background:#f7f3fb!important;border-color:#cec3dc!important}
+}
+</style>
+"""
+_DK411_JS += r"""
+(()=>{
+ const root=document.getElementById('ed'),canvas=document.getElementById('edCanvas'),preview=document.getElementById('edViewport'),track=document.getElementById('edTrack'),add=document.getElementById('edAdd');
+ if(!root||!canvas||!preview||!track||!add)return;
+ const mark=root.querySelector('.edbrandmark');if(mark){mark.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" style="width:25px;height:25px;stroke:#b58cff;stroke-width:3;fill:none;stroke-linejoin:round"><path d="M5 4Q5 2 7 3L21 11Q23 12 21 13L7 21Q5 22 5 20Z"/><path d="m10 9 5 3-5 3Z"/></svg>'}
+ const brand=document.createElement('div');brand.className='edemptybrand';brand.setAttribute('aria-hidden','true');brand.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 5Q6 2 9 4L28 14Q31 16 28 18L9 28Q6 30 6 27Z"/><path d="m13 11 8 5-8 5Z"/></svg><strong>DKVideo</strong><small>Stüdyo</small>';preview.insertBefore(brand,canvas.nextSibling);
+ brand.onclick=()=>{if(!add.disabled)add.click()};
+ function sync(){const empty=!track.querySelector('.edclip');brand.setAttribute('aria-hidden',String(!empty));brand.style.width=canvas.offsetWidth+'px';brand.style.height=canvas.offsetHeight+'px';brand.style.left=(canvas.offsetLeft)+'px';brand.style.top=(canvas.offsetTop)+'px'}
+ // UI-only overlay: never paint branding onto the exported video canvas.
+ new MutationObserver(sync).observe(track,{childList:true});if(window.ResizeObserver)new ResizeObserver(sync).observe(canvas);window.addEventListener('resize',sync);sync();
+ const bars=[...root.querySelectorAll('.edquick button,#edTools button')];
+ for(const b of bars)b.addEventListener('click',()=>{if(b.hidden)return;for(const other of bars)other.classList.remove('edactive');b.classList.add('edactive')});
+ root.querySelector('.edclosepanel')?.addEventListener('click',()=>{for(const b of bars)b.classList.remove('edactive')});
+})();
+"""
