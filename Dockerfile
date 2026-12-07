@@ -30,8 +30,8 @@ COPY interapi_diagnostic.py interapi_adapter.py tiktok_alternative.py engine_rou
 COPY engine_policy.cjs test_engine_policy.cjs ./
 RUN apt-get update && apt-get install -y --no-install-recommends nodejs && node test_engine_policy.cjs && rm -rf /var/lib/apt/lists/*
 RUN pip install --no-cache-dir quickjs==1.19.4
-COPY quickjs_policy.py test_quickjs_policy.py next_download.py ./
-RUN python -m unittest test_quickjs_policy test_engine_router
+COPY quickjs_policy.py test_quickjs_policy.py next_download.py access_policy.py test_access_policy.py ./
+RUN python -m unittest test_quickjs_policy test_engine_router test_access_policy
 RUN useradd --create-home zavix
 USER zavix
 EXPOSE 10000
