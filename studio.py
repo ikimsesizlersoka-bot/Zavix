@@ -4998,3 +4998,113 @@ _DK411_JS += r"""
  sync();
 })();
 """
+
+
+# Studio approved reference: compact workspace, two tool rows and contextual controls.
+_DK411_HTML += r"""
+<style>
+#ed{--edbg:#202226;--edcard:#303238;--edpanel:#27292e;--edline:#50535a;padding:6px 8px 10px!important;min-height:0!important}
+#ed .edhead{position:static;border:0;background:var(--edbg)!important;border-radius:10px;padding:4px 3px 8px!important}
+#ed .edhead strong.edbrand{font-size:13px;line-height:1.15}
+#ed #edExport:disabled{opacity:.7}
+#ed .edpreviewgroup{border-radius:13px;background:var(--edpanel);padding:5px;margin:3px 0 8px}
+#ed .edpreviewgroup .edpreview{margin:0!important;height:clamp(180px,35dvh,430px);border:0;background:var(--edpanel)!important}
+#ed #edCanvas{border-radius:9px!important}
+#ed .edpreviewgroup .edtransport{background:transparent;margin:0!important;padding:5px 3px 0}
+#ed #edExpand{position:absolute;z-index:2;min-height:29px!important;width:29px;padding:3px!important;font-size:17px!important;background:#292c32df!important;color:white!important}
+#ed #edCenterPlay{background:transparent!important;border:0!important;box-shadow:none!important;font-size:32px;color:white!important;text-shadow:0 2px 8px #0009}
+#ed .edratioBadge{z-index:2;font-size:10px}
+#ed .edworkspace{background:var(--edpanel);border-radius:12px;padding:7px 5px 5px}
+#ed .edtrackhead{margin:0 0 4px!important;padding:0 2px}
+#ed .edtrackhead>span{font-size:13px}
+#ed .edtrackhead button{min-width:30px;min-height:29px!important;padding:2px 6px!important}
+#ed .edtimelineshell{display:flex;align-items:flex-start;gap:6px}
+#ed #edAdd{flex:0 0 49px;width:49px;min-height:58px!important;padding:4px!important;margin-top:25px!important;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:10px;line-height:1.2}
+#ed #edAdd span{font-size:23px;line-height:1}
+#ed .edtimeline{flex:1;min-width:0;background:transparent;border:0;border-radius:0}
+#ed #edTrack{background:transparent;height:48px;min-height:48px!important}
+#ed #edRuler{background:transparent;height:24px}
+#ed #edRuler span{font-size:9px}
+#ed .edlane{border:0;background:transparent;height:25px}
+#ed .edlane:empty{display:none}
+#ed .edlane button{top:1px;height:22px;min-height:22px!important}
+#ed #edMusicLane button,#ed #edVoiceLane button{background:#423653!important;border-color:#766397!important}
+#ed #edMusicLane canvas,#ed #edVoiceLane canvas{filter:brightness(.85) sepia(.5) hue-rotate(215deg) saturate(2)}
+#ed #edPlayhead{background:#f1f1f2;border-radius:2px;z-index:3}
+#ed #edPlayhead:before{content:'';position:absolute;top:1px;left:-2px;width:6px;height:6px;background:#f1f1f2;border-radius:50%}
+#ed .edquick{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:8px 0}
+#ed .edquick button,#ed .edtools button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0!important;min-height:43px!important;padding:4px 1px!important;font-size:10px;border-radius:8px!important;white-space:nowrap}
+#ed .edquick svg,#ed .edtools svg,#ed .edhead svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#ed .edquick button small,#ed .edtools button small{font-size:9px;line-height:1.1;margin:0!important;color:inherit!important}
+#ed .edtools{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));overflow:visible;position:static;padding:4px!important;margin:0;background:var(--edbg);border-radius:12px;gap:3px}
+#ed .edtools button[aria-pressed=true]{background:#51545c!important;color:#fff!important}
+#ed .edtools button{min-height:48px!important}
+#ed .edsettingswrap{max-height:35dvh;overflow:auto;overscroll-behavior:contain}
+#ed:not(.ed-controls-open) .edsettingswrap{display:none}
+#ed .edsettingswrap .edpanel{margin:3px 0;padding:8px}
+#ed .edsettingswrap .edpanel label{font-size:11px}
+#ed .edsettingswrap .edpanel input,#ed .edsettingswrap .edpanel select{min-height:32px!important;padding:5px!important}
+#ed .edclosepanel{width:100%;min-height:30px!important;margin:4px 0!important}
+#ed .edaudiolabel,#ed .edbar,#ed #edQuota,#ed .edfoot{display:none}
+#ed #edStatus{font-size:10px;margin:2px 0;min-height:0}
+#ed .edstatusidle{display:none!important}
+#ed .edpreviewgroup:has(#edCenterPlay:disabled) #edCanvas{outline-color:#666}
+#ed .edpreviewgroup:has(#edCenterPlay:disabled) .edpreview{cursor:pointer}
+#ed .edclip .edfilm{display:flex;position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#ed .edclip .edfilm img{position:static!important;flex:1 0 33%;width:33%!important;height:100%!important;object-fit:cover!important}
+#ed .edclip small{pointer-events:none}
+#ed .edhead .edbtn{display:grid;place-items:center}
+@media(prefers-color-scheme:light){#ed{--edbg:#eef0f2;--edcard:#fff;--edpanel:#e1e3e7;--edline:#b8bcc3}#ed .edtools button[aria-pressed=true]{background:#555962!important}}
+@media(max-height:650px){#ed .edpreviewgroup .edpreview{height:clamp(150px,30dvh,300px)}#ed .edquick button{min-height:39px!important}#ed .edtools button{min-height:42px!important}}
+</style>
+"""
+_DK411_JS += r"""
+(()=>{
+ const root=document.getElementById('ed');if(!root)return;
+ const $=id=>document.getElementById(id);
+ const paths={
+ cut:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8 8 13 13M8 16 13 11m2-2 6-6"/>',
+ split:'<rect x="3" y="5" width="7" height="14" rx="2"/><rect x="14" y="5" width="7" height="14" rx="2"/><path d="M12 2v20"/>',
+ sound:'<path d="M9 18V5l12-2v13M9 8l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/>',
+ text:'<path d="M4 5h16M12 5v15m-4 0h8"/>',
+ fx:'<path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3ZM20 2v4m-2-2h4"/>',
+ filter:'<circle cx="9" cy="9" r="5"/><circle cx="15" cy="9" r="5"/><circle cx="12" cy="15" r="5"/>',
+ settings:'<path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2" fill="var(--edcard)"/><circle cx="16" cy="12" r="2" fill="var(--edcard)"/><circle cx="10" cy="18" r="2" fill="var(--edcard)"/>',
+ media:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m4 17 5-5 4 4 3-3 5 5"/>',
+ overlay:'<path d="m12 3 10 5-10 5L2 8 12 3Zm-10 9 10 5 10-5M2 16l10 5 10-5"/>',
+ format:'<path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/>'
+ };
+ function face(b,icon,label){b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+paths[icon]+'</svg><small>'+label+'</small>';b.setAttribute('aria-label',label)}
+ const preview=$('edViewport'),transport=root.querySelector('.edtransport'),expand=$('edExpand'),canvas=$('edCanvas');
+ const pg=document.createElement('div');pg.className='edpreviewgroup';preview.before(pg);pg.append(preview,transport);preview.append(expand);
+ function positionBadges(){const w=canvas.offsetWidth,h=canvas.offsetHeight,x=(preview.clientWidth-w)/2,y=(preview.clientHeight-h)/2;$('edRatioBadge').style.left=Math.max(7,x+7)+'px';$('edRatioBadge').style.top=Math.max(7,y+7)+'px';expand.style.right=Math.max(7,x+7)+'px';expand.style.top=Math.max(7,y+7)+'px'}
+ if(window.ResizeObserver)new ResizeObserver(positionBadges).observe(canvas);window.addEventListener('resize',positionBadges);positionBadges();
+ preview.addEventListener('click',e=>{if((e.target===preview||e.target===canvas)&&$('edPlay').disabled&&!$('edAdd').disabled)$('edAdd').click()});
+ const head=root.querySelector('.edtrackhead'),timeline=$('edTimeline'),add=$('edAdd');
+ const workspace=document.createElement('div');workspace.className='edworkspace';head.before(workspace);workspace.append(head);
+ const shell=document.createElement('div');shell.className='edtimelineshell';workspace.append(shell);shell.append(add,timeline);
+ add.innerHTML='<span>＋</span>Medya<br>ekle';add.setAttribute('aria-label','Medya ekle');
+ const zoomFull=document.createElement('button');zoomFull.type='button';zoomFull.textContent='⛶';zoomFull.setAttribute('aria-label','Tüm zaman çizelgesini göster');head.append(zoomFull);zoomFull.onclick=()=>{for(let i=0;i<6;i++)$('edZoomOut').click()};
+ const tools=$('edTools'),wrap=document.createElement('div');wrap.className='edsettingswrap';tools.before(wrap);
+ const close=document.createElement('button');close.type='button';close.className='edclosepanel';close.textContent='Ayarları kapat  ×';close.onclick=()=>root.classList.remove('ed-controls-open');wrap.append(close);
+ for(const p of root.querySelectorAll('[data-panel]'))wrap.append(p);
+ const quick=document.createElement('div');quick.className='edquick';tools.before(quick);
+ function open(tab){const b=tools.querySelector('[data-tab="'+tab+'"]');if(b)b.click()}
+ const quickItems=[['cut','Kes',()=>{open('clip');$('edStart').focus()}],['split','Böl',()=>$('edSplit').click()],['sound','Ses',()=>open('sound')],['text','Metin',()=>open('text')],['fx','Efekt',()=>{open('fx');$('edFade').focus()}],['filter','Filtre',()=>{open('fx');$('edFilter').focus()}],['settings','Ayarlar',()=>open('settings')]];
+ for(const [icon,label,action] of quickItems){const b=document.createElement('button');b.type='button';face(b,icon,label);b.onclick=action;quick.append(b)}
+ for(const b of tools.querySelectorAll('[data-tab]'))b.addEventListener('click',()=>root.classList.add('ed-controls-open'));
+ const tabs=[['clip','cut','Düzenle'],['overlay','overlay','Bindirme'],['text','text','Metin'],['sound','sound','Ses'],['settings','format','Format']];
+ const media=document.createElement('button');media.type='button';face(media,'media','Medya');media.onclick=()=>add.click();
+ for(const [tab,icon,label] of tabs){const b=tools.querySelector('[data-tab="'+tab+'"]');face(b,icon,label);tools.append(b);if(tab==='clip')tools.append(media)}
+ const fx=tools.querySelector('[data-tab=fx]'),ai=tools.querySelector('[data-tab=ai]');
+ // Preserve effect and AI panels without adding extra permanent buttons.
+ fx.hidden=true;ai.hidden=true;
+ const aiShortcut=document.createElement('button');aiShortcut.type='button';aiShortcut.textContent='AI görsel';aiShortcut.onclick=()=>open('ai');wrap.querySelector('[data-panel=settings]').append(aiShortcut);
+ const status=$('edStatus');const idle=()=>status.classList.toggle('edstatusidle',status.textContent==='Fotoğraf veya video ekleyerek başla.');new MutationObserver(idle).observe(status,{childList:true,subtree:true});idle();
+ const syncTools=()=>{quick.children[0].disabled=$('edStart').disabled;quick.children[1].disabled=$('edSplit').disabled;media.disabled=add.disabled};
+ for(const id of ['edStart','edSplit','edAdd'])new MutationObserver(syncTools).observe($(id),{attributes:true,attributeFilter:['disabled']});syncTools();
+ // Expand a contextual panel when an existing audio/text/overlay lane selects it.
+ for(const id of ['edMusicLane','edVoiceLane','edOverlayLane','edTextLane'])$(id).addEventListener('click',e=>{if(e.target.closest('button'))root.classList.add('ed-controls-open')});
+ const track=$('edTrack');new MutationObserver(()=>{if(!track.children.length)return;for(const b of track.querySelectorAll('.edclip')){const im=b.querySelector('img');if(im&&!b.querySelector('.edfilm')){const f=document.createElement('div');f.className='edfilm';for(let i=0;i<3;i++)f.append(im.cloneNode());im.replaceWith(f)}}}).observe(track,{childList:true});
+})();
+"""
