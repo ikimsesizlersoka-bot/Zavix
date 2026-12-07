@@ -32,10 +32,14 @@ def dispatch(url, primary, alternatives, access_check):
         return primary.run(url)
     except EngineError as exc:
         if str(exc) not in TECHNICAL: raise
+        failure = str(exc)
     proof=access_check(url)
     if not authorized(proof): raise EngineError('permission_missing')
+    from quickjs_policy import choose
+    alternatives = tuple(alternatives)
+    selected = choose(url, failure, proof, tuple(e.name for e in alternatives))
     for engine in alternatives:
-        if name not in engine.platforms: continue
+        if name not in engine.platforms or engine.name != selected: continue
         try: return engine.run(url,proof)
         except EngineError as exc:
             if str(exc) not in TECHNICAL: raise
