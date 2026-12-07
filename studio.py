@@ -5365,3 +5365,23 @@ _DK411_HTML += r"""
 #ed .edmedia video{display:block!important;width:160px!important;height:90px!important;max-width:none!important;max-height:none!important}
 </style>
 """
+
+
+# Preserve source aspect ratio in timeline thumbnails and tile at native display scale.
+_DK411_JS = _DK411_JS.replace(
+"c.width=160;c.height=90;const x=c.getContext('2d');const scale=Math.max(160/el.videoWidth,90/el.videoHeight),w=el.videoWidth*scale,h=el.videoHeight*scale;x.drawImage(el,(160-w)/2,(90-h)/2,w,h);return c.toDataURL('image/jpeg',.8)",
+"const scale=Math.min(1,320/Math.max(el.videoWidth,el.videoHeight));c.width=Math.max(1,Math.round(el.videoWidth*scale));c.height=Math.max(1,Math.round(el.videoHeight*scale));const x=c.getContext('2d');x.drawImage(el,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.92)",1
+).replace(
+"img.style.backgroundImage='url('+a.poster+')';img.classList.add('edposter')",
+"img.style.backgroundImage='url('+a.poster+')';img.classList.add('edposter')",1
+).replace(
+"for(const src of frames){const frame=document.createElement('img');frame.src=src;frame.alt='';film.append(frame)}img.replaceWith(film)",
+"const count=Math.max(1,Math.ceil(parseFloat(b.style.width)/48));for(let j=0;j<count;j++){const frame=document.createElement('img');frame.src=frames[Math.min(frames.length-1,Math.floor(j*frames.length/count))];frame.alt='';film.append(frame)}img.replaceWith(film)",1
+)
+_DK411_HTML += r"""
+<style>
+#ed .edclip .edfilm{display:flex!important;align-items:stretch;gap:1px;background:#141319!important}
+#ed .edclip .edfilm img{flex:0 0 48px!important;width:48px!important;height:100%!important;min-width:0!important;max-width:48px!important;object-fit:contain!important;opacity:1!important;background:#141319!important}
+#ed .edclip .edposter{background-size:auto 100%!important;background-repeat:repeat-x!important;background-position:left center!important}
+</style>
+"""
