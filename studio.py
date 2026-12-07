@@ -4899,3 +4899,32 @@ _DK411_HTML += r"""
 #ed #edTrack .edclip{flex:0 0 auto}
 </style>
 """
+
+
+# Studio mobile usability: softer neutral surfaces and clearer visual hierarchy.
+_DK411_HTML += r"""
+<style>
+#ed{--edbg:#252628;--edcard:#353638;--edtext:#f0f0f0;--edmuted:#c2c3c5;--edline:#515256}
+#ed .edpreview{background:#303134!important;border:1px solid #494a4d;border-radius:10px}
+#ed .edhead{background:var(--edbg)!important}
+#ed .edhead button,#ed .edhead .edbtn{min-height:36px;padding:6px 9px!important}
+#ed .edtimeline{background:#303134;border:1px solid #515256}
+#ed #edTrack{background:#393a3d}
+#ed .edlane{background:#303134;border-top:1px solid #515256}
+#ed .edlane:empty::before{color:#c2c3c5}
+#ed .edpanel{background:#303134;border:1px solid #515256}
+#ed .edtools button[aria-pressed=true]{background:#47484b!important;border-color:#747579!important}
+#ed button:disabled{opacity:.55}
+#ed .edbar{background:#505154}
+#ed .edtimelinezoom button{min-height:30px!important}
+@media(prefers-color-scheme:light){
+#ed{--edbg:#f1f1f2;--edcard:#fff;--edtext:#252628;--edmuted:#56575b;--edline:#c4c5c7}
+#ed .edpreview{background:#dedfe1!important;border-color:#c4c5c7}
+#ed .edtimeline,#ed .edlane,#ed .edpanel{background:#e5e6e8;border-color:#c4c5c7}
+#ed #edTrack{background:#d9dade}
+#ed .edlane:empty::before{color:#56575b}
+#ed .edtools button[aria-pressed=true]{background:#d7d8da!important;border-color:#9c9da0!important}
+#ed .edbar{background:#c4c5c7}
+}
+</style>
+"""
