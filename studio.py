@@ -4928,3 +4928,73 @@ _DK411_HTML += r"""
 }
 </style>
 """
+
+
+# Approved DKVideo mobile editor workspace: visual refinement only, shared engine retained.
+_DK411_HTML = _DK411_HTML.replace('<strong>DKVideo Editör</strong>','<strong class="edbrand"><span class="edbrandmark" aria-hidden="true">▷</span><span>DKVideo Stüdyo<small>Video Düzenleyici</small></span></strong>',1).replace('<div class="edpreview" id="edViewport"><canvas id="edCanvas" width="360" height="640"></canvas></div>','<div class="edpreview" id="edViewport"><canvas id="edCanvas" width="360" height="640"></canvas><span id="edRatioBadge" class="edratioBadge">9:16</span><button type="button" id="edCenterPlay" aria-label="Oynat">▶</button></div>',1).replace('<div class="edrow edtransport"><button type="button" id="edExpand"','<div class="edrow edtransport"><button type="button" id="edExpand"',1).replace('<div class="edrow edtrackhead"><span>Zaman çizelgesi</span>','<div class="edrow edtrackhead"><span>Zaman çizelgesi</span><button type="button" id="edZoomOutHead" aria-label="Uzaklaştır">−</button><button type="button" id="edZoomInHead" aria-label="Yakınlaştır">＋</button>',1).replace('<div class="edrow"><small id="edAudioLabel">','<div class="edrow edaudiolabel"><small id="edAudioLabel">',1)
+_DK411_HTML += r"""
+<style>
+#ed{--edbg:#27292d;--edcard:#34373c;--edtext:#f5f5f6;--edmuted:#c5c7cc;--edline:#565a61;--edpanel:#303237;--edtrack:#383b40;--edaccent:#ae9bdc;--edsound:#48405b;background:var(--edbg)!important;padding:8px 10px 18px!important}
+#ed .edhead{gap:5px;min-height:50px;padding:5px 0 9px!important;border-bottom:1px solid var(--edline)}
+#ed .edhead strong.edbrand{display:flex;align-items:center;gap:5px;line-height:1.15;font-size:13px;overflow:visible;white-space:normal}
+#ed .edbrandmark{font-size:25px;line-height:1;flex:none}
+#ed .edbrand small{display:block;font-weight:400;font-size:10px;white-space:nowrap;margin:3px 0 0}
+#ed .edhead button,#ed .edhead .edbtn{min-width:30px!important;min-height:35px!important;padding:5px 7px!important;border-radius:9px!important;font-size:14px}
+#ed #edExport{background:#f4f4f5!important;color:#222428!important;font-size:12px;white-space:nowrap}
+#ed .edpreview{height:clamp(160px,31dvh,340px);background:radial-gradient(ellipse at center,#42454c,#303237)!important;border-color:var(--edline);margin-top:8px}
+#ed #edCanvas{border-radius:9px!important;outline:1px solid #858890;outline-offset:-1px}
+#ed .edratioBadge{position:absolute;left:9px;top:9px;padding:4px 7px;background:#25272bd9;border:1px solid #62656c;border-radius:6px;color:#fff;font-size:11px;pointer-events:none}
+#ed #edCenterPlay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#25272bd9!important;color:#fff!important;border:1px solid #777b82!important;font-size:22px;min-height:42px;width:44px;z-index:1}
+#ed #edCenterPlay:disabled{display:none}
+#ed .edtransport{padding:5px 7px;background:var(--edpanel);border-radius:9px;margin:5px 0!important;gap:5px}
+#ed .edtransport button{min-height:33px!important;padding:5px!important}
+#ed .edtransport #edTime{font-size:10px}
+#ed #edSeek{min-width:35px;min-height:27px!important}
+#ed #edStatus{font-size:11px;min-height:0;margin:4px 0}
+#ed .edtrackhead{gap:4px;margin:8px 0 4px!important;font-size:13px;font-weight:650}
+#ed .edtrackhead button{min-height:30px!important;padding:3px 8px!important;border-radius:7px!important}
+#ed .edtimeline{background:var(--edpanel);border-color:var(--edline);border-radius:9px}
+#ed #edTrack{background:var(--edtrack);min-height:52px;height:52px}
+#ed #edRuler{height:24px}
+#ed .edlane{height:29px;background:var(--edpanel);border-color:var(--edline)}
+#ed .edlane button{background:var(--edtrack)!important;border-radius:5px!important}
+#ed #edMusicLane button,#ed #edVoiceLane button{background:var(--edsound)!important;border-color:var(--edaccent)!important}
+#ed #edMusicLane canvas,#ed #edVoiceLane canvas{filter:drop-shadow(0 0 1px var(--edaccent))}
+#ed #edTrack .edclip{background:var(--edcard)!important;border:1px solid var(--edline)!important;border-radius:6px!important;position:relative}
+#ed #edTrack .edclip[aria-pressed=true]{outline:2px solid var(--edtext);outline-offset:-2px}
+#ed #edTrack .edclip img{height:100%;position:absolute;inset:0;object-fit:cover!important;opacity:.9}
+#ed #edTrack .edclip small{position:relative;background:#25272bc9!important;color:white!important;padding:2px 4px;border-radius:3px;align-self:end;z-index:1}
+#ed .edtimelinezoom{display:none!important}
+#ed .edaudiolabel{margin:3px 0!important}
+#ed .edaudiolabel small{font-size:10px}
+#ed .edtools{position:sticky;bottom:0;z-index:6;background:var(--edbg);border:1px solid var(--edline);border-radius:12px;padding:5px!important;gap:3px;display:flex;overflow-x:auto}
+#ed .edtools button{flex:1 0 53px;min-width:53px!important;min-height:49px!important;padding:4px!important;border-radius:9px!important}
+#ed .edtools button span{font-size:21px}
+#ed .edtools button small{font-size:10px;margin:2px 0}
+#ed .edtools button[aria-pressed=true]{background:var(--edcard)!important;border-color:var(--edline)!important}
+#ed .edpanel{background:var(--edpanel);border-color:var(--edline);border-radius:10px;padding:8px}
+#ed .edpanel .edrow button{min-height:34px!important}
+#ed button:focus-visible,#ed a:focus-visible{outline:2px solid var(--edtext);outline-offset:2px}
+@media(prefers-color-scheme:light){
+#ed{--edbg:#edeef0;--edcard:#fff;--edtext:#23252a;--edmuted:#575b63;--edline:#b7bac1;--edpanel:#e2e4e8;--edtrack:#d5d8de;--edaccent:#8272aa;--edsound:#ded7ee}
+#ed .edpreview{background:radial-gradient(ellipse at center,#e6e8ec,#cdd0d6)!important}
+#ed #edExport{background:#303237!important;color:white!important}
+}
+@media(max-width:350px){#ed .edbrandmark{display:none}#ed .edhead strong.edbrand{font-size:12px}#ed .edhead{gap:3px}#ed .edhead button,#ed .edhead .edbtn{padding:4px!important}}
+</style>
+"""
+_DK411_JS += r"""
+(()=>{
+ const play=document.getElementById('edPlay'),center=document.getElementById('edCenterPlay'),ratio=document.getElementById('edRatioBadge');
+ if(!play||!center)return;
+ center.addEventListener('click',()=>play.click());
+ const sync=()=>{center.disabled=play.disabled;center.textContent=play.textContent.includes('Duraklat')?'Ⅱ':'▶';center.setAttribute('aria-label',center.textContent==='Ⅱ'?'Duraklat':'Oynat');if(ratio)ratio.textContent=document.querySelector('#edRatios [aria-pressed=true]')?.dataset.ratio||'9:16'};
+ new MutationObserver(sync).observe(play,{attributes:true,childList:true,subtree:true});
+ const ratios=document.getElementById('edRatios');if(ratios)new MutationObserver(sync).observe(ratios,{attributes:true,subtree:true});
+ for(const [head,original] of [['edZoomOutHead','edZoomOut'],['edZoomInHead','edZoomIn']]){
+  const h=document.getElementById(head),o=document.getElementById(original);if(!h||!o)continue;
+  h.onclick=()=>o.click();const update=()=>{h.disabled=o.disabled};new MutationObserver(update).observe(o,{attributes:true,attributeFilter:['disabled']});update();
+ }
+ sync();
+})();
+"""
