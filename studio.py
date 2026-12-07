@@ -5549,3 +5549,31 @@ _DK411_HTML += r"""
 #ed #edTrack .edclip .edposter{background-repeat:repeat-x!important;background-size:auto 100%!important;background-position:left center!important}
 </style>
 """
+
+
+# Stage 3: contextual editing controls; stop playback before mutating clips.
+_DK411_JS = _DK411_JS.replace(
+"let playbackSeek=null;let seekSerial=0;",
+"let pendingEdit=null;let playbackSeek=null;let seekSerial=0;",1
+).replace(
+"finally{playing=false;refresh()}",
+"finally{playing=false;refresh();const action=pendingEdit;pendingEdit=null;if(action)action()}",1
+).replace(
+"$('edSplit').onclick=()=>{",
+r"""function requestClipEdit(action){if(busy||loading||!clips.length)return;const target=time;const perform=()=>{time=clamp(target,0,total());const p=locate(time);if(!p)return;selected=p.i;refresh();if(action==='split')$('edSplit').click();else{selectTab('clip');root.classList.add('ed-controls-open');$('edStart').focus();scrub(time)}};if(playing){pendingEdit=perform;stopRequested=true}else perform()}
+root.addEventListener('dk-cut',()=>requestClipEdit('cut'));
+root.addEventListener('dk-split',()=>requestClipEdit('split'));
+$('edSplit').onclick=()=>{""",1
+).replace(
+"selected=p.i+1})};",
+"selected=p.i+1;time=startOf(selected);scrub(time)})};",1
+).replace(
+"['cut','Kes',()=>{open('clip');$('edStart').focus()}],['split','Böl',()=>$('edSplit').click()]",
+"['cut','Kes',()=>root.dispatchEvent(new Event('dk-cut'))],['split','Böl',()=>root.dispatchEvent(new Event('dk-split'))]",1
+).replace(
+"quick.children[0].disabled=$('edStart').disabled;quick.children[1].disabled=$('edSplit').disabled;",
+"quick.children[0].disabled=$('edPlay').disabled;quick.children[1].disabled=$('edPlay').disabled;",1
+).replace(
+"['edStart','edSplit','edAdd'])new MutationObserver(syncTools)",
+"['edStart','edSplit','edAdd','edPlay'])new MutationObserver(syncTools)",1
+)
