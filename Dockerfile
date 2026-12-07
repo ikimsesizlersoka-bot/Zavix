@@ -26,7 +26,8 @@ RUN chmod 644 /app/voices/en_US-ljspeech-medium.onnx*
 
 COPY server.py index.html pwa.py stats.py preview.py progress.py analytics.py seo.py legal.py security.py optimize.py monitor.py studio.py media_provider.py instagram_media.py ./
 
-COPY interapi_diagnostic.py interapi_adapter.py tiktok_alternative.py ./
+COPY interapi_diagnostic.py interapi_adapter.py tiktok_alternative.py engine_router.py test_engine_router.py ./
+RUN python -m unittest test_engine_router
 RUN useradd --create-home zavix
 USER zavix
 EXPOSE 10000
