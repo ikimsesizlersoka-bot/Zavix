@@ -5099,7 +5099,7 @@ _DK411_JS += r"""
  const fx=tools.querySelector('[data-tab=fx]'),ai=tools.querySelector('[data-tab=ai]');
  // Preserve effect and AI panels without adding extra permanent buttons.
  fx.hidden=true;ai.hidden=true;
- const aiShortcut=document.createElement('button');aiShortcut.type='button';aiShortcut.textContent='AI görsel';aiShortcut.onclick=()=>open('ai');wrap.querySelector('[data-panel=settings]').append(aiShortcut);
+ const aiShortcut=document.createElement('button');aiShortcut.type='button';aiShortcut.textContent='AI görsel';aiShortcut.onclick=()=>open('ai');// AI insertion is accessible directly from the lower toolbar.
  const status=$('edStatus');const idle=()=>status.classList.toggle('edstatusidle',status.textContent==='Fotoğraf veya video ekleyerek başla.');new MutationObserver(idle).observe(status,{childList:true,subtree:true});idle();
  const syncTools=()=>{quick.children[0].disabled=$('edStart').disabled;quick.children[1].disabled=$('edSplit').disabled;media.disabled=add.disabled};
  for(const id of ['edStart','edSplit','edAdd'])new MutationObserver(syncTools).observe($(id),{attributes:true,attributeFilter:['disabled']});syncTools();
@@ -5133,10 +5133,20 @@ _DK411_JS += r"""
  // Keep original tab controls accessible to both the editor engine and tests.
  q[2].replaceWith(sound);q[3].replaceWith(text);
  const kadraj=document.createElement('button');kadraj.type='button';kadraj.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v15a1 1 0 0 0 1 1h14M3 6h15a1 1 0 0 1 1 1v14"/></svg><small>Kadraj</small>';kadraj.setAttribute('aria-label','Kadraj');kadraj.onclick=()=>{clip.click();document.getElementById('edFit').focus()};
- ai.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3ZM20 2v4m-2-2h4"/></svg><small>AI görsel</small>';ai.setAttribute('aria-label','AI görsel');
+ ai.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3ZM20 2v4m-2-2h4"/></svg><small>AI görsel ekle</small>';ai.setAttribute('aria-label','AI görsel ekle');
  for(const b of [media,overlay,kadraj,ai]){b.hidden=false;tools.append(b)}
  for(const b of [clip,settings,fx])b.hidden=true;
  // Keep the original quick controls connected: their callbacks resolve the original tab.
  // Sound and text are now represented only by their original tabs in the upper row.
 })();
+"""
+
+# Differentiate standalone AI creation from project-local insertion.
+_DK411_HTML = _DK411_HTML.replace('<section class="edpanel" data-panel="ai" hidden><label','<section class="edpanel" data-panel="ai" hidden><strong>Projeye AI görsel ekle</strong><p>Oluşturulan görsel açık projenin zaman çizelgesine eklenir.</p><label',1).replace('id="edImageGo">Görsel oluştur ve ekle','id="edImageGo">Oluştur ve projeye ekle',1)
+_DK411_HTML += r"""
+<style>
+#ed #edTools [data-tab=ai] small{white-space:normal;max-width:100%;line-height:1.15}
+#ed [data-panel=ai]>strong{display:block;font-size:14px;margin-bottom:6px}
+#ed [data-panel=ai]>p{font-size:11px;margin:5px 0}
+</style>
 """
