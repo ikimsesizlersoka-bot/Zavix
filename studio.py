@@ -5498,3 +5498,54 @@ _DK411_HTML += r"""
 #ed #edTrack .edclip .edposter{background-repeat:no-repeat!important;background-size:contain!important;background-position:center!important}
 </style>
 """
+
+# Timeline interaction v3: stable pointer capture, seeking during playback, seamless filmstrip.
+_DK411_JS = _DK411_JS.replace(
+ "let seekSerial=0;",
+ "let playbackSeek=null;let seekSerial=0;",1
+).replace(
+ "const delta=Math.max(0,now-last)/1000;last=now;",
+ "if(!exporting&&playbackSeek!==null){offset=clamp(playbackSeek,0,total());playbackSeek=null;pauseAll();current=-1;time=offset;last=now}const delta=Math.max(0,now-last)/1000;last=now;",1
+).replace(
+ "stopRequested=false;await audioInit();",
+ "stopRequested=false;playbackSeek=null;await audioInit();",1
+).replace(
+ "$('edSeek').disabled=busy||playing||loading;",
+ "$('edSeek').disabled=busy||loading||!clips.length;",1
+).replace(
+ "$('edSeek').oninput=()=>{scrub(Number($('edSeek').value))};",
+ "$('edSeek').oninput=()=>{const t=Number($('edSeek').value);if(playing){playbackSeek=t;time=t;clock()}else scrub(t)};",1
+).replace(
+ "if(busy||loading||playing||!clips.length)return;const t=clamp((e.clientX-rulerDrag.getBoundingClientRect().left)/pixelsPerSecond,0,total());time=t;clock();return t",
+ "if(busy||loading||!clips.length)return;const t=clamp((e.clientX-rulerDrag.getBoundingClientRect().left)/pixelsPerSecond,0,total());time=t;if(playing)playbackSeek=t;clock();return t",1
+).replace(
+ "if(busy||loading||playing||!clips.length||e.button!==0)return;seekPointer=e.pointerId;",
+ "if(e.pointerType==='touch'||busy||loading||!clips.length||e.button!==0)return;seekPointer=e.pointerId;",1
+).replace(
+ "if(t!==undefined)scrub(t)",
+ "if(t!==undefined&&!playing)scrub(t)",1
+).replace(
+ "const frame=document.createElement('img');frame.src=frames[0];frame.alt='';film.append(frame);img.replaceWith(film)",
+ r"""const aspect=a.el.videoWidth&&a.el.videoHeight?a.el.videoWidth/a.el.videoHeight:((a.samples?.length&&a.poster)?9/16:16/9);const count=Math.max(1,Math.round(parseFloat(b.style.width)/(48*aspect)));for(let j=0;j<count;j++){const frame=document.createElement('img');frame.src=frames[Math.min(frames.length-1,Math.floor(j*frames.length/count))];frame.alt='';film.append(frame)}img.replaceWith(film)""",1
+).replace(
+ "const pinchView=$('edTimeline');let pinch=null,pinchFrame=0,pinchTarget=null,pinchSuppress=0;",
+ r"""const pinchView=$('edTimeline');let pinch=null,pinchFrame=0,pinchTarget=null,pinchSuppress=0;
+const fingers=new Map();let gesture=null;
+function touchSeek(x){const t=clamp((x-rulerDrag.getBoundingClientRect().left)/pixelsPerSecond,0,total());time=t;if(playing)playbackSeek=t;clock();return t}
+pinchView.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||busy||loading||!clips.length)return;e.preventDefault();e.stopPropagation();pinchView.setPointerCapture(e.pointerId);fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(fingers.size===1){gesture={x:e.clientX,scroll:pinchView.scrollLeft,seek:!!e.target.closest('#edRuler'),clip:e.target.closest('.edclip'),moved:false};if(gesture.seek)touchSeek(e.clientX)}else if(fingers.size===2){const [a,b]=fingers.values(),center=(a.x+b.x)/2-pinchView.getBoundingClientRect().left;gesture={pinch:true,distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),scale:pixelsPerSecond,anchor:(pinchView.scrollLeft+center)/pixelsPerSecond}}},true);
+pinchView.addEventListener('pointermove',e=>{if(!fingers.has(e.pointerId)||!gesture)return;e.preventDefault();fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(gesture.pinch&&fingers.size===2){const [a,b]=fingers.values(),center=(a.x+b.x)/2-pinchView.getBoundingClientRect().left;pixelsPerSecond=clamp(gesture.scale*Math.hypot(a.x-b.x,a.y-b.y)/gesture.distance,timelineMinScale(),160);refresh();pinchView.scrollLeft=Math.max(0,gesture.anchor*pixelsPerSecond-center)}else if(!gesture.pinch&&fingers.size===1){if(Math.abs(e.clientX-gesture.x)>4)gesture.moved=true;if(gesture.seek)touchSeek(e.clientX);else pinchView.scrollLeft=gesture.scroll+gesture.x-e.clientX}},true);
+function finishFinger(e){if(!fingers.has(e.pointerId))return;fingers.delete(e.pointerId);if(fingers.size)return;const g=gesture;gesture=null;if(!g)return;pinchSuppress=performance.now()+400;if(!g.pinch&&g.seek&&!playing&&e.type==='pointerup')scrub(touchSeek(e.clientX));else if(!g.pinch&&!g.moved&&g.clip&&e.type==='pointerup'){pinchSuppress=0;g.clip.click();pinchSuppress=performance.now()+400}}
+pinchView.addEventListener('pointerup',finishFinger,true);pinchView.addEventListener('pointercancel',finishFinger,true);
+""",1
+).replace(
+ "if(e.touches.length!==2||busy||loading||!clips.length)return;",
+ "if(window.PointerEvent||e.touches.length!==2||busy||loading||!clips.length)return;",1
+)
+_DK411_HTML += r"""
+<style>
+#ed #edTimeline,#ed #edTimeline *{touch-action:none!important}
+#ed #edTrack .edclip .edfilm{display:flex!important;gap:0!important;background:#141319!important}
+#ed #edTrack .edclip .edfilm img{flex:1 1 0!important;width:0!important;min-width:0!important;max-width:none!important;height:100%!important;object-fit:contain!important;border:0!important}
+#ed #edTrack .edclip .edposter{background-repeat:repeat-x!important;background-size:auto 100%!important;background-position:left center!important}
+</style>
+"""
