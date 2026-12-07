@@ -84,7 +84,7 @@ def video_preview():
                 if result.returncode or output.tell() > 4 * 1024 * 1024:
                     if any(x in diagnostic for x in ('sign in','login required','private video','http error 403','http error 429','age-restricted','not available in your country')):
                         return error('restricted',422)
-                    if '10231' in diagnostic and host.endswith('tiktok.com'):
+                    if host.endswith('tiktok.com') and (result.returncode or output.tell() > 4 * 1024 * 1024):
                         import media_provider as provider
                         if provider.enabled():
                             app.logger.warning('DKVideo authorized provider invoked for preview')
@@ -94,6 +94,7 @@ def video_preview():
                             except provider.ProviderError as exc:
                                 app.logger.warning('DKVideo preview provider result: %s',str(exc))
                                 if str(exc)=='restricted':return error('restricted',422)
+                                if str(exc) in ('api_auth','api_subscription','api_endpoint','quota'):return error(str(exc),422)
                     if host in ('instagram.com','www.instagram.com'):
                         # Categorize Instagram errors without exposing URLs or upstream response bodies.
                         category = ('login_required' if any(s in diagnostic for s in ('login','log in','sign in','cookies')) else
