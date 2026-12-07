@@ -5196,7 +5196,7 @@ _DK411_JS += r"""
  const mark=root.querySelector('.edbrandmark');if(mark){mark.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" style="width:25px;height:25px;stroke:#b58cff;stroke-width:3;fill:none;stroke-linejoin:round"><path d="M5 4Q5 2 7 3L21 11Q23 12 21 13L7 21Q5 22 5 20Z"/><path d="m10 9 5 3-5 3Z"/></svg>'}
  const brand=document.createElement('div');brand.className='edemptybrand';brand.setAttribute('aria-hidden','true');brand.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 5Q6 2 9 4L28 14Q31 16 28 18L9 28Q6 30 6 27Z"/><path d="m13 11 8 5-8 5Z"/></svg><strong>DKVideo</strong><small>Stüdyo</small>';preview.insertBefore(brand,canvas.nextSibling);
  brand.onclick=()=>{if(!add.disabled)add.click()};
- function sync(){const empty=!track.querySelector('.edclip');brand.setAttribute('aria-hidden',String(!empty));brand.style.width=canvas.offsetWidth+'px';brand.style.height=canvas.offsetHeight+'px';brand.style.left=(canvas.offsetLeft)+'px';brand.style.top=(canvas.offsetTop)+'px'}
+ function sync(){const empty=!track.querySelector('.edclip');brand.setAttribute('aria-hidden',String(!empty));brand.style.width=canvas.offsetWidth+'px';brand.style.height=canvas.offsetHeight+'px';const cr=canvas.getBoundingClientRect(),pr=preview.getBoundingClientRect();brand.style.left=(cr.left-pr.left-preview.clientLeft)+'px';brand.style.top=(cr.top-pr.top-preview.clientTop)+'px'}
  // UI-only overlay: never paint branding onto the exported video canvas.
  new MutationObserver(sync).observe(track,{childList:true});if(window.ResizeObserver)new ResizeObserver(sync).observe(canvas);window.addEventListener('resize',sync);sync();
  const bars=[...root.querySelectorAll('.edquick button,#edTools button')];
@@ -5274,6 +5274,29 @@ background:radial-gradient(ellipse at 50% 110%,#c194ff 0%,#7a42d4 18%,transparen
 #ed .edworkspace,#ed .edquick,#ed .edtools,#ed .edpanel{background:linear-gradient(150deg,#fff,#ece7f2 50%,#e2dce9)!important;border-color:#c9bed6!important}
 #ed .edquick button,#ed .edtools button{color:#34283e!important;text-shadow:none}
 #ed .edquick button.edactive,#ed .edtools button.edactive,#ed .edtools button.eddefault,#ed .edquick button[aria-pressed=true],#ed .edtools button[aria-pressed=true]{color:#fff!important}
+}
+</style>
+"""
+
+
+# Physical Android viewport correction: decorative layer must share canvas bounds.
+_DK411_HTML += r"""
+<style>
+#ed .edpreview .edemptybrand{margin:0!important;transform:none!important;max-width:100%;max-height:100%;box-sizing:border-box;z-index:1}
+#ed .edpreview{overflow:hidden!important;position:relative!important}
+#ed .edratioBadge,#ed #edExpand{z-index:3!important}
+#ed #edCenterPlay{z-index:4!important}
+@media(max-width:600px){
+#ed .edpreviewgroup .edpreview{height:clamp(145px,33dvh,330px)!important}
+#ed .edhead{min-height:42px;padding-bottom:5px!important}
+#ed .edpreviewgroup{margin-bottom:5px!important;padding:3px!important}
+#ed .edworkspace{padding:5px!important}
+#ed .edquick{margin:5px 0!important;padding:3px!important}
+#ed .edtools{margin-top:6px!important;padding:4px!important}
+#ed .edquick button,#ed .edtools button{min-height:42px!important}
+}
+@media(max-width:600px) and (max-height:690px){
+#ed .edpreviewgroup .edpreview{height:clamp(130px,29dvh,250px)!important}
 }
 </style>
 """
