@@ -5300,3 +5300,30 @@ _DK411_HTML += r"""
 }
 </style>
 """
+
+
+# Android import reliability: wait for decoded frames, preserve first clip preview,
+# handle each selected file independently and keep the existing 30-second quota.
+_DK411_JS = _DK411_JS.replace("function waitEvent(el,ev,ms=8000)", "function waitEvent(el,ev,ms=15000)",1).replace(
+"el.preload='auto';el.playsInline=true;const ready=waitEvent(el,'loadeddata');el.src=url;$('edMedia').append(el);await ready;",
+"el.preload='auto';el.playsInline=true;el.setAttribute('playsinline','');el.setAttribute('webkit-playsinline','');$('edMedia').append(el);const ready=waitEvent(el,'loadedmetadata');el.src=url;el.load();await ready;if(el.readyState<2)await waitEvent(el,'loadeddata');",1
+).replace(
+"async function seekMedia(el,t){if(Math.abs(el.currentTime-t)<.045)return;const p=waitEvent(el,'seeked');el.currentTime=t;await p}",
+"async function seekMedia(el,t){if(el.readyState<1)await waitEvent(el,'loadedmetadata');const target=Math.max(0,Math.min(t,Math.max(0,el.duration-.04)));if(Math.abs(el.currentTime-target)>=.045||el.seeking){const p=waitEvent(el,'seeked');el.currentTime=target;await p}if(el.readyState<2)await waitEvent(el,'loadeddata')}",1
+).replace(
+"$('edFiles').onchange=async()=>{const files=[...$('edFiles').files];$('edFiles').value='';if(!files.length)return;loading=true;refresh();try{for(const f of files){if(clips.length>=10||total()>=29.75)throw Error('Proje sınırına ulaşıldı.');const kind=f.type.startsWith('image/')?'image':f.type.startsWith('video/')?'video':null;if(!kind)throw Error('Desteklenmeyen dosya türü.');addClip(await asset(f,kind))}status('Medya eklendi.');await scrub(time)}catch(e){status(e.message)}finally{loading=false;refresh()}};",
+r"""$('edFiles').onchange=async()=>{const files=Array.from($('edFiles').files||[]);$('edFiles').value='';if(!files.length||loading||busy||playing)return;const first=clips.length;let count=0;const failures=[];loading=true;refresh();try{for(const f of files){if(clips.length>=10||total()>=29.75){failures.push(f.name+': 30 saniyelik proje sınırı doldu.');continue}const kind=f.type.startsWith('image/')||(!f.type&&/\.(jpg|jpeg|png|webp)$/i.test(f.name))?'image':f.type.startsWith('video/')||(!f.type&&/\.(mp4|webm|mov|m4v|3gp)$/i.test(f.name))?'video':null;if(!kind){failures.push(f.name+': desteklenmeyen dosya türü.');continue}try{const id=await asset(f,kind);addClip(id);count++}catch(e){failures.push(f.name+': '+e.message)}}if(count){selected=first;time=startOf(first);await scrub(time);$('edTimeline').scrollLeft=Math.max(0,time*pixelsPerSecond-10)}}finally{loading=false;refresh();root.classList.remove('ed-controls-open');status((count?count+' medya eklendi. ':'')+(failures.length?failures.join(' · '):''));if(count)requestAnimationFrame(()=>{draw(time);clock()})}};""",1
+)
+# Capture a reliable first frame from the already decoded source; optional filmstrip
+# decoding remains separate and is not allowed to prevent import or preview.
+_DK411_JS = _DK411_JS.replace("const id=String(++serial);assets.set(id,{id,kind,el,url,name:file.name||'AI medya',file});return id",
+r"""const id=String(++serial);let poster='';if(kind==='video'){try{const c=document.createElement('canvas');c.width=160;c.height=90;const x=c.getContext('2d');const scale=Math.max(160/el.videoWidth,90/el.videoHeight),w=el.videoWidth*scale,h=el.videoHeight*scale;x.drawImage(el,(160-w)/2,(90-h)/2,w,h);poster=c.toDataURL('image/jpeg',.75)}catch{}}assets.set(id,{id,kind,el,url,name:file.name||'AI medya',file,poster});return id""",1)
+_DK411_JS = _DK411_JS.replace("img.textContent='▶ Video';const cacheKey=", "if(a.poster){img.style.backgroundImage='url('+a.poster+')';img.classList.add('edposter')}else img.textContent='▶ Video';const cacheKey=",1).replace("v.src=a.url;try{if(v.readyState<2)await waitEvent(v,'loadeddata');","try{const ready=waitEvent(v,'loadeddata');v.src=a.url;v.load();await ready;",1)
+# Do not start several hardware video decoders just to render thumbnails on a phone.
+_DK411_JS = _DK411_JS.replace("if(!a.filmCache.has(cacheKey)){a.filmCache.set(cacheKey,(async()=>{","if(!a.filmCache.has(cacheKey)){a.filmCache.set(cacheKey,(async()=>{if(a.poster&&/Android/i.test(navigator.userAgent))return [a.poster,a.poster,a.poster];",1)
+_DK411_HTML += r"""
+<style>
+#ed .edclip .edposter{position:absolute;inset:0;background-position:center;background-size:cover;background-repeat:no-repeat}
+#ed .edclip .edfilm img{min-width:0}
+</style>
+"""
