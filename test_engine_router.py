@@ -5,7 +5,7 @@ class Routing(unittest.TestCase):
         self.url='https://www.tiktok.com/@test/video/123'
         self.proof=dict(access='public',age_restricted=False,download_allowed=True,is_live=False)
         self.calls=[]
-        self.alt=Engine('alt',frozenset(['TikTok']),lambda u,p:self.calls.append(u) or 'ok')
+        self.alt=Engine('InterAPI',frozenset(['TikTok']),lambda u,p:self.calls.append(u) or 'ok')
     def primary(self,category):
         def run(u): raise EngineError(category)
         return Engine('primary',frozenset(['TikTok']),run)
