@@ -26,8 +26,9 @@ RUN chmod 644 /app/voices/en_US-ljspeech-medium.onnx*
 
 COPY server.py index.html pwa.py stats.py preview.py progress.py analytics.py seo.py legal.py security.py optimize.py monitor.py studio.py media_provider.py instagram_media.py ./
 
+COPY interapi_diagnostic.py ./
 RUN useradd --create-home zavix
 USER zavix
 EXPOSE 10000
 
-CMD ["sh", "-c", "printf 'DKVideo yt-dlp version: ' && python -m yt_dlp --version && exec gunicorn --workers 1 --threads 4 --timeout 150 --bind 0.0.0.0:${PORT:-10000} studio:app"]
+CMD ["sh", "-c", "printf 'DKVideo yt-dlp version: ' && python -m yt_dlp --version && python interapi_diagnostic.py; exec gunicorn --workers 1 --threads 4 --timeout 150 --bind 0.0.0.0:${PORT:-10000} studio:app"]
