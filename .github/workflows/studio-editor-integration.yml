@@ -40,6 +40,8 @@ jobs:
           cd /tmp
           npm install playwright
           npx playwright install --with-deps chromium
+          ffmpeg -hide_banner -loglevel error -y -f lavfi -i color=c=red:s=160x120:r=24 -t 2 -c:v libvpx -pix_fmt yuv420p /tmp/overlay.webm
+          ffmpeg -hide_banner -loglevel error -y -f lavfi -i sine=frequency=440:sample_rate=22050 -t 2 /tmp/tone.wav
           cat > smoke.cjs <<'JS'
           const {chromium}=require('playwright');
           (async()=>{
@@ -48,7 +50,15 @@ jobs:
               const page=await browser.newPage({viewport:{width:360,height:800},isMobile:true,hasTouch:true});
               const errors=[];page.on('pageerror',e=>errors.push(e.message));
               await page.route('**/studio-beta/quota',r=>r.fulfill({json:{remaining:5,csrf:'test'}}));
-              await page.goto('file:///tmp/editor.html');
+              await page.route('http://studio.test/**',async r=>{
+                const u=new URL(r.request().url());
+                if(u.pathname==='/editor.html')return r.fulfill({path:'/tmp/editor.html',contentType:'text/html'});
+                if(u.pathname==='/editor.js')return r.fulfill({path:'/tmp/editor.js',contentType:'application/javascript'});
+                if(u.pathname==='/guest-terms')return r.fulfill({json:{accepted:true}});
+                if(u.pathname==='/studio-beta/quota')return r.fulfill({json:{remaining:5,csrf:'test',ticket:'test-ticket'}});
+                return r.fulfill({status:404});
+              });
+              await page.goto('http://studio.test/editor.html');
               await page.locator('#edFiles').setInputFiles({name:'test.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64')});
               await page.locator('#edTrack .edclip').waitFor();
               await page.locator('[data-tab=text]').click();
@@ -61,6 +71,27 @@ jobs:
               if(!(left>0))throw Error('Layer timing failed');
               await page.locator('#edUndo').click();
               if(await layer.evaluate(e=>parseFloat(e.style.left))!==0)throw Error('Undo failed');
+              await page.locator('[data-tab=sound]').click();
+              await page.locator('#edMusic').setInputFiles('/tmp/tone.wav');
+              const music=page.locator('#edMusicLane button');
+              await music.waitFor();
+              await page.waitForFunction(()=>{const c=document.querySelector('#edMusicLane canvas');return c&&c.width>1&&c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>0)});
+              await music.press('ArrowRight');
+              if(!(await music.evaluate(e=>parseFloat(e.style.left))>0))throw Error('Music movement failed');
+              await page.locator('[data-tab=overlay]').click();
+              await page.locator('#edOverlayFile').setInputFiles('/tmp/overlay.webm');
+              const overlay=page.locator('#edOverlayLane button');
+              await overlay.waitFor();
+              await page.locator('#edSeek').evaluate(e=>{e.value='0.5';e.dispatchEvent(new Event('input'))});
+              await page.waitForFunction(()=>{const c=document.querySelector('#edCanvas'),p=c.getContext('2d').getImageData(Math.floor(c.width*.9),Math.floor(c.height*.9),1,1).data;return p[0]>180&&p[1]<80});
+              await overlay.press('ArrowRight');
+              if(!(await overlay.evaluate(e=>parseFloat(e.style.left))>0))throw Error('Overlay movement failed');
+              await page.locator('#edExport').click();
+              await page.locator('#edResultPanel').waitFor({timeout:45000});
+              const result=await page.locator('#edDownload').evaluate(async a=>{const b=await(await fetch(a.href)).blob();return {size:b.size,type:b.type,name:a.download}});
+              if(result.size<1000||!['video/mp4','video/webm'].includes(result.type))throw Error('Invalid video output '+JSON.stringify(result));
+              console.log('EXPORT_RESULT',JSON.stringify(result));
+              await page.locator('#edResult').evaluate(v=>new Promise((resolve,reject)=>{if(v.readyState>=2)return resolve();v.addEventListener('loadeddata',resolve,{once:true});v.addEventListener('error',reject,{once:true});setTimeout(()=>reject(Error('Output decoding timeout')),10000)}));
               if(errors.length)throw Error(errors.join('; '));
             }finally{await browser.close()}
           })().catch(e=>{console.error(e);process.exit(1)});
