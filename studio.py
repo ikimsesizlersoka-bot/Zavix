@@ -5248,3 +5248,32 @@ _DK411_JS += r"""
  // Existing filter and framing remain available in their contextual panels.
 })();
 """
+
+
+# Reference metallic finish: layered highlights and reflective edges across the studio.
+_DK411_HTML += r"""
+<style>
+#ed{background:radial-gradient(ellipse at 5% -6%,#55317b80,transparent 23%),linear-gradient(145deg,#1b1823 0%,#121116 40%,#111015 100%)!important}
+#ed .edbrandmark svg{filter:drop-shadow(0 1px 1px #a679fa80) drop-shadow(0 0 4px #9262df60)}
+#ed .edhead button,#ed .edhead a.edbtn,#ed #edPlay,#ed #edAdd,#ed .edtrackhead button,#ed #edExpand,#ed .edratioBadge{background:linear-gradient(155deg,#34333b 0%,#24232a 26%,#19181e 55%,#24232a 100%)!important;border:1px solid #55525c!important;box-shadow:inset 0 1px 1px #ffffff22,inset 0 -1px 1px #ffffff12,0 3px 6px #0006;border-radius:9px!important}
+#ed #edExport{background:linear-gradient(177deg,#faf2ff 0%,#ddc8ff 24%,#ba95f3 67%,#9e70e4 100%)!important;border:1px solid #d6b8ff!important;box-shadow:inset 0 1px 3px #fff9,inset 0 -2px 4px #8055c944,0 3px 10px #8b5ad42e;color:#171022!important}
+#ed .edworkspace,#ed .edquick,#ed .edtools,#ed .edpanel{background:linear-gradient(145deg,#2c2a32 0%,#1e1d24 15%,#17161c 62%,#222027 100%)!important;border:1px solid #45424c!important;box-shadow:inset 0 1px 1px #ffffff13,0 5px 12px #0005}
+#ed .edquick button,#ed .edtools button{color:#f5f2fa!important;text-shadow:0 1px 2px #0009;box-shadow:none}
+#ed .edquick button svg,#ed .edtools button svg{filter:drop-shadow(0 1px 1px #0009)}
+#ed .edtools button:not([hidden])+button:not([hidden]){border-left-color:#ffffff08!important}
+#ed .edtools button.eddefault,#ed .edtools button.edactive,#ed .edquick button.edactive,#ed .edquick button[aria-pressed=true],#ed .edtools button[aria-pressed=true]{
+background:radial-gradient(ellipse at 50% 110%,#c194ff 0%,#7a42d4 18%,transparent 46%),linear-gradient(150deg,#6945a0 0%,#3d255c 24%,#21172f 62%,#57388a 100%)!important;border:1px solid #b17aff!important;box-shadow:inset 0 1px 2px #dcc0ff88,inset 0 -3px 9px #b37aff88,inset 3px 0 7px #b37aff30,0 0 9px #9656eb35!important;color:#fff!important}
+#ed .edtools button.edactive:after,#ed .edtools button.eddefault:after{height:2px;background:#faf2ff;box-shadow:0 0 4px 1px #e7c5ff,0 0 12px 3px #aa62ff}
+#ed .edtools:after{left:5%;right:5%;height:2px;background:linear-gradient(90deg,#6c5285,transparent 15%,#8d62c7 36%,#ecd4ff 50%,#9667d6 64%,transparent 85%,#6c5285);box-shadow:0 2px 8px #ac72ff88}
+#ed #edCanvas{outline:0!important;box-shadow:0 0 0 1px #bc97f6,0 0 0 2px #71549b55,0 0 12px #bc97f622!important}
+#ed .edemptybrand:before{width:160%;height:46%;left:-21%;bottom:-20%;transform:rotate(-32deg);background:linear-gradient(170deg,transparent 12%,#160d2b 29%,#382060 44%,#7945c4 49%,#d2a8ff 50%,#4c267e 52%,#120a20 65%,#08070c 78%);box-shadow:0 -5px 22px #6035ab44}
+#ed #edSeek::-webkit-slider-thumb{border:2px solid #ba97fb;box-shadow:0 0 5px #ab79f577}
+#ed #edSeek::-moz-range-thumb{border:2px solid #ba97fb;box-shadow:0 0 5px #ab79f577}
+@media(prefers-color-scheme:light){
+#ed{background:radial-gradient(ellipse at top left,#ded0f5,transparent 30%),linear-gradient(140deg,#f7f4fa,#e9e5ef)!important}
+#ed .edworkspace,#ed .edquick,#ed .edtools,#ed .edpanel{background:linear-gradient(150deg,#fff,#ece7f2 50%,#e2dce9)!important;border-color:#c9bed6!important}
+#ed .edquick button,#ed .edtools button{color:#34283e!important;text-shadow:none}
+#ed .edquick button.edactive,#ed .edtools button.edactive,#ed .edtools button.eddefault,#ed .edquick button[aria-pressed=true],#ed .edtools button[aria-pressed=true]{color:#fff!important}
+}
+</style>
+"""
