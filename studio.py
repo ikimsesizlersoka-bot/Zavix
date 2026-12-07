@@ -5204,3 +5204,47 @@ _DK411_JS += r"""
  root.querySelector('.edclosepanel')?.addEventListener('click',()=>{for(const b of bars)b.classList.remove('edactive')});
 })();
 """
+
+
+# Exact reference navigation: six media controls and six editing categories.
+_DK411_HTML += r"""
+<style>
+#ed{--edbg:#141319;--edcard:#222127;--edpanel:#1b1a20;--edline:#39363f}
+#ed .edpreviewgroup .edpreview{height:clamp(180px,38dvh,440px)}
+#ed .edquick,#ed .edtools{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;padding:6px!important}
+#ed .edquick button,#ed .edtools button{min-height:49px!important;font-size:10px}
+#ed .edtools{position:relative;bottom:auto;margin-top:12px;padding:8px 5px!important;box-shadow:0 8px 15px -10px #b48aff}
+#ed .edtools:after{content:'';position:absolute;bottom:-1px;left:18%;right:18%;height:2px;background:linear-gradient(90deg,transparent,#9b69ec,#e1caff,#9b69ec,transparent);box-shadow:0 0 12px #a775ff;pointer-events:none}
+#ed .edtools button.edactive:after,#ed .edtools button.eddefault:after{content:'';width:23px;height:2px;border-radius:4px;background:#eee5ff;box-shadow:0 0 7px #bd8dff;margin-top:3px}
+#ed .edtools button.eddefault{background:linear-gradient(145deg,#503878,#241936 65%,#52377f)!important;border:1px solid #b28aff!important;color:#fff!important}
+#ed .edtools button small{white-space:nowrap;font-size:9px}
+#ed .edtools button:disabled{opacity:.45}
+#ed .edemptybrand strong{font-size:clamp(17px,4.6vw,25px)}
+#ed .edemptybrand svg{width:clamp(34px,10vw,54px);height:auto}
+#ed .edemptybrand:before{height:40%;bottom:-12%;transform:rotate(-33deg)}
+@media(max-height:650px){#ed .edpreviewgroup .edpreview{height:clamp(150px,32dvh,300px)}}
+</style>
+"""
+_DK411_JS += r"""
+(()=>{
+ const root=document.getElementById('ed'),tools=document.getElementById('edTools'),quick=root?.querySelector('.edquick');if(!tools||!quick)return;
+ const q=[...quick.children],tab=t=>root.querySelector('[data-tab="'+t+'"]'),media=[...tools.children].find(b=>b.getAttribute('aria-label')==='Medya'),kadraj=[...tools.children].find(b=>b.getAttribute('aria-label')==='Kadraj');
+ const clip=tab('clip'),fx=tab('fx'),ai=tab('ai'),format=tab('settings'),overlay=tab('overlay'),sound=tab('sound'),text=tab('text');
+ const face=(b,path,label)=>{b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg><small>'+label+'</small>';b.setAttribute('aria-label',label)};
+ const make=(path,label,action)=>{const b=document.createElement('button');b.type='button';face(b,path,label);b.onclick=action;return b};
+ const open=(b,id)=>{b.click();if(id)document.getElementById(id)?.focus()};
+ const animation=make('<path d="M5 4l15 8-15 8z"/>','Animasyon',()=>open(fx,'edMotion'));
+ const caption=make('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M6 11h12M6 15h5m2 0h5"/>','Altyazı',()=>{const status=document.getElementById('edStatus');status.textContent='Otomatik altyazı henüz aktif değil. Metin aracından manuel yazı ekleyebilirsin.';open(text,'edText')});
+ face(clip,'<path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2" fill="var(--edcard)"/><circle cx="16" cy="12" r="2" fill="var(--edcard)"/><circle cx="10" cy="18" r="2" fill="var(--edcard)"/>','Düzenle');
+ face(fx,'<path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3ZM20 2v4m-2-2h4"/>','Efekt');
+ face(ai,'<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/><path d="m8 15 2.5-6 2.5 6m-4-2h3m3-4v6"/>','AI Araç');
+ for(const b of [media,q[0],q[1],overlay,text,sound]){b.hidden=false;quick.append(b)}
+ for(const b of [q[4],q[5],q[6],kadraj])if(b)b.hidden=true;
+ for(const b of [clip,animation,fx,ai,caption,format]){b.hidden=false;tools.append(b)}
+ clip.classList.add('eddefault');
+ const all=[...root.querySelectorAll('.edquick button,#edTools button')];
+ for(const b of all)b.addEventListener('click',()=>{if(b.hidden)return;for(const other of all){other.classList.remove('edactive','eddefault')}b.classList.add('edactive')});
+ root.querySelector('.edclosepanel')?.addEventListener('click',()=>{for(const b of all)b.classList.remove('edactive');clip.classList.add('eddefault')});
+ // Existing filter and framing remain available in their contextual panels.
+})();
+"""
