@@ -5385,3 +5385,30 @@ _DK411_HTML += r"""
 #ed .edclip .edposter{background-size:auto 100%!important;background-repeat:repeat-x!important;background-position:left center!important}
 </style>
 """
+
+
+# Real timeline samples from the existing decoder, before releasing the imported asset.
+_DK411_JS = _DK411_JS.replace(
+"async function sampleFrame(el){if(el.readyState<2)await waitEvent(el,'loadeddata');const t=Math.min(.35,Math.max(0,el.duration/2));",
+"async function sampleFrame(el,at=.35){if(el.readyState<2)await waitEvent(el,'loadeddata');const t=Math.min(at,Math.max(0,el.duration-.08));",1
+).replace(
+"if(t>0.045)await seekMedia(el,t);await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));",
+"await seekMedia(el,t);await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));",1
+).replace(
+"const id=String(++serial),duration=kind==='image'?3:el.duration;let poster='';if(kind==='video'){try{poster=await sampleFrame(el)}catch{}}\nconst a={id,kind,el,url,name:file.name||'AI medya',file,poster,duration};",
+r"""const id=String(++serial),duration=kind==='image'?3:el.duration;let poster='',samples=[];
+if(kind==='video'){try{poster=await sampleFrame(el);if(poster)samples.push({t:Math.min(.35,Math.max(0,duration-.08)),src:poster})}catch{}
+const limit=Math.min(duration,30),count=Math.min(12,Math.max(2,Math.ceil(limit/2.5)));
+for(let j=0;j<count;j++){const t=Math.min(Math.max(0,duration-.08),limit*(j+.5)/count);if(samples.some(f=>Math.abs(f.t-t)<.08))continue;try{const src=await sampleFrame(el,t);if(src)samples.push({t,src})}catch{break}}
+samples.sort((a,b)=>a.t-b.t);if(!poster&&samples.length)poster=samples[0].src;try{await seekMedia(el,0)}catch{}}
+const a={id,kind,el,url,name:file.name||'AI medya',file,poster,duration,samples};""",1
+).replace(
+"if(/Android/i.test(navigator.userAgent))return a.poster?[a.poster,a.poster,a.poster]:[];",
+"if(a.samples?.length){const count=Math.min(60,Math.max(1,Math.ceil(dur(c)/.6)));return Array.from({length:count},(_,j)=>{const t=c.start+dur(c)*(j+.5)/count;return a.samples.reduce((best,f)=>Math.abs(f.t-t)<Math.abs(best.t-t)?f:best).src})}if(/Android/i.test(navigator.userAgent))return a.poster?[a.poster]:[];",1
+)
+_DK411_HTML += r"""
+<style>
+#ed .edclip .edfilm{gap:0!important}
+#ed .edclip .edfilm img{object-fit:contain!important;object-position:center!important;border-right:1px solid #ffffff14;box-sizing:border-box}
+</style>
+"""
