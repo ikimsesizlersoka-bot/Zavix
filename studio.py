@@ -5110,3 +5110,28 @@ _DK411_JS += r"""
 """
 
 _DK411_JS = _DK411_JS.replace("else img.textContent='▶ Video';",r"""else{img.textContent='▶ Video';const cacheKey=c.start.toFixed(2)+':'+c.end.toFixed(2);a.filmCache??=new Map();if(!a.filmCache.has(cacheKey)){a.filmCache.set(cacheKey,(async()=>{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=a.url;try{if(v.readyState<2)await waitEvent(v,'loadeddata');const out=[],thumb=document.createElement('canvas');thumb.width=120;thumb.height=80;const tc=thumb.getContext('2d');for(let j=0;j<3;j++){const target=Math.min(v.duration-.04,c.start+dur(c)*(j+.5)/3);await seekMedia(v,Math.max(0,target));const scale=Math.max(120/v.videoWidth,80/v.videoHeight),dw=v.videoWidth*scale,dh=v.videoHeight*scale;tc.drawImage(v,(120-dw)/2,(80-dh)/2,dw,dh);out.push(thumb.toDataURL('image/jpeg',.7))}return out}catch{return []}finally{v.removeAttribute('src');v.load()}})())}a.filmCache.get(cacheKey).then(frames=>{if(!b.isConnected||!frames.length)return;const film=document.createElement('div');film.className='edfilm';for(const src of frames){const frame=document.createElement('img');frame.src=src;frame.alt='';film.append(frame)}img.replaceWith(film)})}""",1)
+
+
+# Consolidate duplicated editor actions into one horizontally scrollable toolbar.
+_DK411_HTML += r"""
+<style>
+#ed .edquick{display:none!important}
+#ed .edtools{display:flex!important;overflow-x:auto!important;scrollbar-width:none;gap:4px;padding:5px!important;position:sticky;bottom:0;z-index:6}
+#ed .edtools::-webkit-scrollbar{display:none}
+#ed .edtools button{flex:0 0 53px!important;min-width:53px!important;min-height:48px!important}
+#ed .edtools button[hidden]{display:none!important}
+</style>
+"""
+_DK411_JS += r"""
+(()=>{
+ const root=document.getElementById('ed'),tools=document.getElementById('edTools'),quick=root?.querySelector('.edquick');
+ if(!tools||!quick)return;
+ const q=[...quick.children],tab=t=>tools.querySelector('[data-tab="'+t+'"]');
+ const media=[...tools.children].find(b=>b.getAttribute('aria-label')==='Medya');
+ const order=[media,q[0],q[1],tab('overlay'),tab('text'),tab('sound'),q[4],q[5],tab('settings')];
+ // Move existing bound controls, rather than duplicating their listeners.
+ for(const b of order)if(b)tools.append(b);
+ for(const b of [...tools.children])if(!order.includes(b))b.hidden=true;
+ const settings=tab('settings');if(settings){settings.hidden=false}
+})();
+"""
