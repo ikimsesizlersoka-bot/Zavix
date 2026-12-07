@@ -5089,7 +5089,7 @@ _DK411_JS += r"""
  const close=document.createElement('button');close.type='button';close.className='edclosepanel';close.textContent='Ayarları kapat  ×';close.onclick=()=>root.classList.remove('ed-controls-open');wrap.append(close);
  for(const p of root.querySelectorAll('[data-panel]'))wrap.append(p);
  const quick=document.createElement('div');quick.className='edquick';tools.before(quick);
- function open(tab){const b=tools.querySelector('[data-tab="'+tab+'"]');if(b)b.click()}
+ function open(tab){const b=root.querySelector('[data-tab="'+tab+'"]');if(b)b.click()}
  const quickItems=[['cut','Kes',()=>{open('clip');$('edStart').focus()}],['split','Böl',()=>$('edSplit').click()],['sound','Ses',()=>open('sound')],['text','Metin',()=>open('text')],['fx','Efekt',()=>{open('fx');$('edFade').focus()}],['filter','Filtre',()=>{open('fx');$('edFilter').focus()}],['settings','Ayarlar',()=>open('settings')]];
  for(const [icon,label,action] of quickItems){const b=document.createElement('button');b.type='button';face(b,icon,label);b.onclick=action;quick.append(b)}
  for(const b of tools.querySelectorAll('[data-tab]'))b.addEventListener('click',()=>root.classList.add('ed-controls-open'));
@@ -5112,14 +5112,15 @@ _DK411_JS += r"""
 _DK411_JS = _DK411_JS.replace("else img.textContent='▶ Video';",r"""else{img.textContent='▶ Video';const cacheKey=c.start.toFixed(2)+':'+c.end.toFixed(2);a.filmCache??=new Map();if(!a.filmCache.has(cacheKey)){a.filmCache.set(cacheKey,(async()=>{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=a.url;try{if(v.readyState<2)await waitEvent(v,'loadeddata');const out=[],thumb=document.createElement('canvas');thumb.width=120;thumb.height=80;const tc=thumb.getContext('2d');for(let j=0;j<3;j++){const target=Math.min(v.duration-.04,c.start+dur(c)*(j+.5)/3);await seekMedia(v,Math.max(0,target));const scale=Math.max(120/v.videoWidth,80/v.videoHeight),dw=v.videoWidth*scale,dh=v.videoHeight*scale;tc.drawImage(v,(120-dw)/2,(80-dh)/2,dw,dh);out.push(thumb.toDataURL('image/jpeg',.7))}return out}catch{return []}finally{v.removeAttribute('src');v.load()}})())}a.filmCache.get(cacheKey).then(frames=>{if(!b.isConnected||!frames.length)return;const film=document.createElement('div');film.className='edfilm';for(const src of frames){const frame=document.createElement('img');frame.src=src;frame.alt='';film.append(frame)}img.replaceWith(film)})}""",1)
 
 
-# Consolidate duplicated editor actions into one horizontally scrollable toolbar.
+
+# Two distinct editor toolbars: editing actions above, media and composition below.
 _DK411_HTML += r"""
 <style>
-#ed .edquick{display:none!important}
-#ed .edtools{display:flex!important;overflow-x:auto!important;scrollbar-width:none;gap:4px;padding:5px!important;position:sticky;bottom:0;z-index:6}
-#ed .edtools::-webkit-scrollbar{display:none}
-#ed .edtools button{flex:0 0 53px!important;min-width:53px!important;min-height:48px!important}
-#ed .edtools button[hidden]{display:none!important}
+#ed .edquick{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:8px 0}
+#ed .edtools{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));position:sticky;bottom:0;z-index:6;padding:4px!important;gap:4px}
+#ed .edtools button[hidden],#ed .edquick button[hidden]{display:none!important}
+#ed .edquick button,#ed .edtools button{min-width:0!important;flex:initial!important}
+#ed .edtools button{min-height:48px!important}
 </style>
 """
 _DK411_JS += r"""
@@ -5128,10 +5129,14 @@ _DK411_JS += r"""
  if(!tools||!quick)return;
  const q=[...quick.children],tab=t=>tools.querySelector('[data-tab="'+t+'"]');
  const media=[...tools.children].find(b=>b.getAttribute('aria-label')==='Medya');
- const order=[media,q[0],q[1],tab('overlay'),tab('text'),tab('sound'),q[4],q[5],tab('settings')];
- // Move existing bound controls, rather than duplicating their listeners.
- for(const b of order)if(b)tools.append(b);
- for(const b of [...tools.children])if(!order.includes(b))b.hidden=true;
- const settings=tab('settings');if(settings){settings.hidden=false}
+ const sound=tab('sound'),text=tab('text'),overlay=tab('overlay'),ai=tab('ai'),clip=tab('clip'),settings=tab('settings'),fx=tab('fx');
+ // Keep original tab controls accessible to both the editor engine and tests.
+ q[2].replaceWith(sound);q[3].replaceWith(text);
+ const kadraj=document.createElement('button');kadraj.type='button';kadraj.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v15a1 1 0 0 0 1 1h14M3 6h15a1 1 0 0 1 1 1v14"/></svg><small>Kadraj</small>';kadraj.setAttribute('aria-label','Kadraj');kadraj.onclick=()=>{clip.click();document.getElementById('edFit').focus()};
+ ai.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3ZM20 2v4m-2-2h4"/></svg><small>AI görsel</small>';ai.setAttribute('aria-label','AI görsel');
+ for(const b of [media,overlay,kadraj,ai]){b.hidden=false;tools.append(b)}
+ for(const b of [clip,settings,fx])b.hidden=true;
+ // Keep the original quick controls connected: their callbacks resolve the original tab.
+ // Sound and text are now represented only by their original tabs in the upper row.
 })();
 """
