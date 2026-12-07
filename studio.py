@@ -4696,3 +4696,29 @@ body:has(input[name="android_challenge"]) input[type=checkbox]{width:18px!import
 body:has(input[name="android_challenge"]) a{color:inherit!important}
 body:has(input[name="android_challenge"]) button{width:100%;background:var(--dk-action,#ddd)!important;color:var(--dk-action-text,#111)!important;border-radius:12px}
 """
+
+# Studio mobile editor refinement: scoped to the editor, no downloader changes.
+_DK411_HTML += r"""
+<style>
+#ed .edhead{padding:8px 0;gap:6px}
+#ed .edhead strong{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ed .edhead button,#ed .edhead .edbtn{min-width:40px}
+#ed .edtools{scrollbar-width:none;scroll-snap-type:x proximity}
+#ed .edtools button{scroll-snap-align:start;min-height:44px}
+#ed .edtrack{min-height:74px}
+#ed .edclip{border-radius:8px!important}
+#ed .edpanel{padding:10px}
+#ed .edrow{gap:6px}
+#ed #edStatus:empty{display:none}
+#ed .edhead .edbtn{display:grid;place-items:center;text-decoration:none}
+@media(max-width:480px){
+#ed{padding:8px 10px 20px}
+#ed .edpreview{height:clamp(170px,34dvh,300px)}
+#ed .edhead strong{font-size:14px}
+#ed .edhead button,#ed .edhead .edbtn{padding:6px!important}
+#ed .edgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#ed .edtools button{min-width:66px;font-size:12px}
+#ed .edpanel select,#ed .edpanel input[type=number]{min-width:0}
+}
+</style>
+"""
