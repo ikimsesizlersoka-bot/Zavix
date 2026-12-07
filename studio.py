@@ -4785,3 +4785,57 @@ _DK411_JS += r"""
  }
 })();
 """
+
+# Studio timeline: synchronized lanes reflecting the existing playback/export model.
+_DK411_HTML = _DK411_HTML.replace(
+ '<div class="edruler" aria-hidden="true"><span>Klipler</span><span>Medya sırası</span></div><div id="edTrack" class="edtrack" aria-label="Klipler"></div>',
+ '<div id="edTimeline" class="edtimeline"><div id="edTimelineInner" class="edtimelineinner"><div id="edRuler" class="edruler" aria-label="Zaman cetveli"></div><div id="edTrack" class="edtrack" aria-label="Video ve fotoğraf"></div><div id="edMusicLane" class="edlane" aria-label="Müzik"></div><div id="edVoiceLane" class="edlane" aria-label="Seslendirme"></div><div id="edTextLane" class="edlane" aria-label="Metin"></div><div id="edPlayhead" aria-hidden="true"></div></div></div><div class="edrow edtimelinezoom"><button type="button" id="edZoomOut" aria-label="Zaman çizelgesini uzaklaştır">−</button><small>Zaman çizelgesi</small><button type="button" id="edZoomIn" aria-label="Zaman çizelgesini yakınlaştır">＋</button></div>',1)
+_DK411_HTML += r"""
+<style>
+#ed .edtimeline{overflow-x:auto;overscroll-behavior-x:contain;background:var(--edcard);border-radius:8px}
+#ed .edtimelineinner{position:relative;min-width:100%;padding:0!important}
+#ed #edRuler{position:relative;height:26px;display:block;padding:0;cursor:pointer;overflow:hidden}
+#ed #edRuler span{position:absolute;top:3px;white-space:nowrap;border-left:1px solid var(--edline);padding-left:2px;font-size:10px}
+#ed #edTrack{overflow:hidden;gap:0;padding:0;min-height:56px;height:56px;border-radius:0}
+#ed #edTrack .edclip{min-width:0!important;max-width:none!important;border-radius:3px!important;padding:2px!important;overflow:hidden}
+#ed .edlane{height:30px;position:relative;border-top:1px solid var(--edline);overflow:hidden}
+#ed .edlane button{position:absolute;top:3px;left:0;min-height:23px!important;height:23px;padding:2px 5px!important;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+#ed .edlane:empty::before{content:attr(aria-label);font-size:10px;color:var(--edmuted);padding:6px;display:block}
+#ed #edPlayhead{position:absolute;top:0;bottom:0;width:2px;background:var(--edtext);pointer-events:none;z-index:2}
+#ed .edtimelinezoom{margin:3px 0}
+#ed .edtimelinezoom small{flex:1;text-align:center}
+#ed .edtimelinezoom button{min-height:30px!important;padding:3px 10px!important}
+</style>
+"""
+# Inject within the original closure to share real project time and audio/text state.
+_DK411_JS = _DK411_JS.replace(
+ 'const frameFields=',
+ r"""let pixelsPerSecond=44;
+function timelineClock(){const h=$('edPlayhead');if(h)h.style.left=(time*pixelsPerSecond)+'px'}
+function timelineRefresh(){
+ const ruler=$('edRuler');if(!ruler)return;
+ const length=total(),width=Math.max($('edTimeline').clientWidth,Math.ceil(length*pixelsPerSecond)+2);
+ $('edTimelineInner').style.width=width+'px';
+ ruler.replaceChildren();
+ const step=pixelsPerSecond>=70?1:pixelsPerSecond>=35?2:5;
+ for(let t=0;t<=width/pixelsPerSecond;t+=step){const tick=document.createElement('span');tick.style.left=(t*pixelsPerSecond)+'px';tick.textContent=fmt(t);ruler.append(tick)}
+ const lanes=[['edMusicLane',settings.music?'♫ '+assets.get(settings.music).name:'',length,'sound'],['edVoiceLane',settings.voice?'Seslendirme':'',settings.voice?Math.min(length,assets.get(settings.voice).el.duration):0,'sound'],['edTextLane',settings.text||'',length,'text']];
+ for(const [id,label,duration,tab] of lanes){const lane=$(id);lane.replaceChildren();if(!label||!duration)continue;const b=document.createElement('button');b.type='button';b.textContent=label;b.style.width=Math.max(1,duration*pixelsPerSecond)+'px';b.disabled=busy||playing||loading;b.onclick=()=>selectTab(tab);lane.append(b)}
+ $('edZoomIn').disabled=pixelsPerSecond>=100||busy||playing||loading;
+ $('edZoomOut').disabled=pixelsPerSecond<=20||busy||playing||loading;
+ timelineClock();
+}
+$('edRuler').addEventListener('click',e=>{if(busy||playing||loading)return;scrub((e.clientX-$('edRuler').getBoundingClientRect().left)/pixelsPerSecond)});
+$('edZoomIn').onclick=()=>{if(busy||playing||loading)return;pixelsPerSecond=Math.min(100,pixelsPerSecond*1.4);refresh()};
+$('edZoomOut').onclick=()=>{if(busy||playing||loading)return;pixelsPerSecond=Math.max(20,pixelsPerSecond/1.4);refresh()};
+const frameFields=""",1
+).replace(
+ "clamp(dur(c)*25,64,170)+'px'",
+ "(dur(c)*pixelsPerSecond)+'px'",1
+).replace(
+ "$('edBar').style.width=(total()?100*time/total():0)+'%'}",
+ "$('edBar').style.width=(total()?100*time/total():0)+'%';timelineClock()}",1
+).replace(
+ "b.disabled=busy||playing||loading;clock()}",
+ "b.disabled=busy||playing||loading;timelineRefresh();clock()}",1
+)
