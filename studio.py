@@ -4813,7 +4813,7 @@ _DK411_JS = _DK411_JS.replace(
  r"""let pixelsPerSecond=44;
 function layerStart(key){return clamp(Number(settings[key+'At'])||0,0,Math.max(0,total()-.25))}
 function layerDuration(key){const remaining=Math.max(0,total()-layerStart(key));return key==='voice'&&settings.voice?Math.min(remaining,assets.get(settings.voice).el.duration):remaining}
-function setLayerStart(key,value){mutate(()=>{settings[key+'At']=Math.round(clamp(value,0,Math.max(0,total()-.25))*100)/100})}
+function setLayerStart(key,value){mutate(()=>{settings[key+'At']=Math.round(clamp(value,0,Math.max(0,total()-.25))*100)/100});scrub(time)}
 async function renderWaveform(button,key,duration,label){
  const a=assets.get(settings[key]);if(!a)return;
  const wave=document.createElement('canvas');wave.setAttribute('aria-hidden','true');wave.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.55';
@@ -4886,3 +4886,16 @@ function layerDuration(key){""",1
 ).replace("timelineRefresh();clock()}","overlayControls();timelineRefresh();clock()}",1).replace(
  "const withAudio=!!(settings.music||settings.voice||", "const withAudio=!!(settings.music||settings.voice||(settings.overlay&&(settings.overlayVolume??0)>0)||",1
 )
+
+
+# Phase 2 integration: ensure updated frames after layer timing and editor resize.
+_DK411_JS = _DK411_JS.replace("draw(time);clock()}}", "draw(time);clock()}}",1)
+_DK411_JS = _DK411_JS.replace("if(!p){ctx.fillStyle='#aaa';", "if(!p){ctx.fillStyle='#aaa';",1)
+_DK411_JS = _DK411_JS.replace("function overlayControls(){", "function overlayControls(){",1)
+_DK411_HTML += r"""
+<style>
+#ed .edlane button canvas{max-width:none!important;max-height:none!important;width:100%!important;height:100%!important;background:transparent!important}
+#ed .edlane button{min-width:0!important;max-width:none!important;box-sizing:border-box}
+#ed #edTrack .edclip{flex:0 0 auto}
+</style>
+"""
