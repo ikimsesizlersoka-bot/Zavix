@@ -4766,35 +4766,90 @@ _DKTV_HTML = _DKTV_HTML.replace('<option>5 sn</option><option>10 sn</option><opt
 _DKTV_HTML = _DKTV_HTML.replace('<button type="button" disabled>Video oluştur</button><small>Arayüz testi · Video üretimi henüz aktif değil.</small></main>','<small>LTX Video · ZeroGPU ücretsiz test kotası. Ücretli alternatif kullanılmaz.</small><label class="tv-consent-row"><input id="tv-consent" type="checkbox">Video tarifimin ücretsiz MyMemory çeviri hizmetine (Türkçe seçildiğinde) ve Hugging Face LTX demosuna gönderilmesini kabul ediyorum.</label><button id="tv-go" type="button" disabled>Video oluştur</button><small id="tv-status" role="status" aria-live="polite"></small><video id="tv-result" controls playsinline hidden></video><a id="tv-save" hidden target="_blank" rel="noopener noreferrer">Videoyu aç / indir</a></main>')
 _DKTV_HTML = _DKTV_HTML.replace('<div class="tv-preview">','<div class="tv-preview" id="tv-preview"><div id="tv-placeholder" style="display:grid;justify-items:center;gap:8px">').replace('<span>Video önizleme alanı</span></div>','<span>Video önizleme alanı</span></div><video id="tv-result" controls playsinline hidden></video></div>').replace('<video id="tv-result" controls playsinline hidden></video><a id="tv-save"','<a id="tv-save"').replace('<div><label for="tv-style">','<div><label for="tv-language">Komut dili</label><select id="tv-language"><option value="tr">Türkçe (otomatik çeviri)</option><option value="en">İngilizce</option></select><small id="tv-translated" hidden></small></div><div><label for="tv-style">')
 _DKTV_HTML = _DKTV_HTML.replace('<fieldset><legend>Görüntü oranı</legend>','<div><label for="tv-motion">Hareket hızı</label><select id="tv-motion"><option value="normal" selected>Normal</option><option value="slow">Ağır çekim</option><option value="fast">Hızlı</option></select></div><fieldset><legend>Görüntü oranı</legend>')
-_DKTV_JS = r"""(()=>{const e=id=>document.getElementById(id),p=e('tv-prompt'),b=e('tv-go'),s=e('tv-status'),consent=e('tv-consent');const origin='https://lightricks-ltx-video-distilled.hf.space',api=origin+'/gradio_api/call/text_to_video';let busy=false;
-function providerError(raw,status){let d;try{d=JSON.parse(raw)}catch{d=raw}const detail=typeof d==='string'?d:(d?.error||d?.message||d?.detail||d);const msg=typeof detail==='string'?detail:(detail==null?'':JSON.stringify(detail));if(status===429||/quota|rate.limit|exceeded|daily limit/i.test(msg))return 'Ücretsiz GPU kotası doldu veya istek sınırı aşıldı. Kota yenilendiğinde tekrar deneyin.';if(/illegal duration|maximum allowed|gpu duration/i.test(msg))return 'GPU işlem süresi sınırı aşıldı. 2 saniye ve Standart kalite ile deneyin.';if(/queue.full|queue is full|too busy|overloaded/i.test(msg)||status===503)return 'Ücretsiz GPU şu anda yoğun veya kullanılamıyor. Daha sonra tekrar deneyin.';if(status===401||status===403||/unauthorized|authentication|log.in/i.test(msg))return 'LTX ücretsiz API erişimi reddedildi. Sağlayıcı oturum veya yetki istiyor olabilir.';if(status===422||/validation|invalid|dimension|shape|parameter/i.test(msg))return 'LTX video ayarlarını kabul etmedi. '+msg.slice(0,180);return 'LTX üretim hatası'+(status?' (HTTP '+status+')':'')+(msg?': '+msg.replace(/https?:\/\/\S+/g,'[adres]').slice(0,220):'. Sağlayıcı hata ayrıntısı göndermedi.');}
 
-function update(){e('tv-count').textContent=p.value.length+' / 2000';b.disabled=busy||!p.value.trim()||!consent.checked}
-p.addEventListener('input',update);consent.addEventListener('change',update);update();
-async function translatePrompt(text,signal){if(e('tv-language').value==='en')return text;const enc=new TextEncoder(),parts=[];let part='';for(const word of text.split(/\s+/)){if(enc.encode(word).length>450)throw Error('Çeviri için uzun kelimeyi kısaltın.');const next=part?part+' '+word:word;if(enc.encode(next).length>450){parts.push(part);part=word}else part=next}if(part)parts.push(part);const out=[];for(const chunk of parts){const u=new URL('https://api.mymemory.translated.net/get');u.searchParams.set('q',chunk);u.searchParams.set('langpair','tr|en');const res=await fetch(u,{signal,credentials:'omit'});if(!res.ok)throw Error('Ücretsiz çeviri bağlantısı başarısız.');const data=await res.json();const translated=data.responseData?.translatedText;if(Number(data.responseStatus)!==200||typeof translated!=='string'||!translated.trim())throw Error('Çeviri kotası veya hizmet hatası. İngilizce komut deneyin.');out.push(translated)}return out.join(' ')}
-const sizes={'9:16':[[288,512],[576,1024]],'16:9':[[512,288],[1024,576]],'1:1':[[512,512],[768,768]],'4:5':[[384,480],[768,960]]};
-b.onclick=async()=>{if(busy||!p.value.trim()||!consent.checked)return;busy=true;update();s.textContent='Ücretsiz GPU sırasına bağlanılıyor…';const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),600000);try{
-const style={'Gerçekçi':'photorealistic','Sinematik':'cinematic','Anime':'anime','3D':'3D animation','Çizgi film':'cartoon'}[e('tv-style').value];const ratio=document.querySelector('input[name="tv-ratio"]:checked').value;const [w,h]=sizes[ratio][e('tv-quality').value==='high'?1:0];const duration=Number(e('tv-duration').value);
-e('tv-translated').hidden=true;e('tv-placeholder').hidden=false;e('tv-result').hidden=true;e('tv-result').removeAttribute('src');e('tv-result').load();e('tv-save').hidden=true;s.textContent='Video açıklaması hazırlanıyor…';const prompt=await translatePrompt(p.value.trim(),controller.signal);const motion=e('tv-motion').value;const movement={normal:'Natural real-time movement at ordinary speed, continuous action.',slow:'Deliberate smooth slow-motion action.',fast:'Brisk energetic movement with natural physical timing.'}[motion];const finalPrompt=prompt.replace(/[.,;\s]+$/g,'')+'. '+style+'. '+movement;const negative='worst quality, blurry, distorted, jittery, frozen frames, motion stutter'+(motion==='slow'?'':', slow motion, time dilation, sluggish movement');e('tv-translated').textContent=finalPrompt;e('tv-translated').hidden=false;s.textContent='Ücretsiz GPU sırasına bağlanılıyor…';
-const response=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',signal:controller.signal,body:JSON.stringify({data:[finalPrompt,negative,null,null,h,w,'text-to-video',duration,9,42,true,3,e('tv-quality').value==='high']})});
-if(!response.ok)throw Error(providerError(await response.text(),response.status));const job=await response.json();if(!/^[a-zA-Z0-9_-]{1,100}$/.test(job.event_id||''))throw Error('Üretim kimliği alınamadı.');
-s.textContent='Video hazırlanıyor…';const result=await fetch(api+'/'+job.event_id,{credentials:'omit',signal:controller.signal});if(!result.ok)throw Error(providerError(await result.text(),result.status));if(!result.body)throw Error('GPU sonuç akışı açılamadı.');const reader=result.body.getReader(),decoder=new TextDecoder();let buffer='',complete=false;
-while(true){const chunk=await reader.read();if(chunk.done)break;buffer+=decoder.decode(chunk.value,{stream:true});buffer=buffer.replace(/\r\n/g,'\n');if(buffer.length>262144)throw Error('Beklenmeyen API yanıtı.');let pos;
-while((pos=buffer.indexOf('\n\n'))>=0){const frame=buffer.slice(0,pos);buffer=buffer.slice(pos+2);const event=frame.split('\n').find(x=>x.startsWith('event:'))?.slice(6).trim();const raw=frame.split('\n').filter(x=>x.startsWith('data:')).map(x=>x.slice(5).trim()).join('\n');
-if(event==='error')throw Error(providerError(raw,0));if(event==='generating'||event==='heartbeat'){s.textContent='Ücretsiz GPU sırası / üretim devam ediyor…';}if(event!=='complete')continue;const data=JSON.parse(raw),file=data?.[0]?.video||data?.[0];if(!file?.url||typeof file.url!=='string')throw Error('LTX geçerli video dosyası döndürmedi: '+providerError(raw,0));const url=new URL(file.url,origin);if(url.origin!==origin||!url.pathname.includes('/file='))throw Error('Geçerli video adresi alınamadı.');const video=e('tv-result');s.textContent='Video dosyası doğrulanıyor…';await new Promise((resolve,reject)=>{let timeout;const done=(err)=>{clearTimeout(timeout);video.removeEventListener('loadeddata',ready);video.removeEventListener('error',failed);controller.signal.removeEventListener('abort',aborted);err?reject(err):resolve()};const ready=()=>done(video.videoWidth>0?null:Error('Video görüntüsü okunamadı.'));const failed=()=>done(Error('LTX video dosyası açılamadı (medya kodu '+(video.error?.code||0)+').'));const aborted=()=>done(new DOMException('Aborted','AbortError'));video.addEventListener('loadeddata',ready);video.addEventListener('error',failed);controller.signal.addEventListener('abort',aborted,{once:true});timeout=setTimeout(()=>done(Error('Video dosyası yükleme süresi doldu.')),45000);video.preload='auto';video.src=url.href;video.load()});video.defaultPlaybackRate=1;video.playbackRate=1;e('tv-placeholder').hidden=true;video.hidden=false;e('tv-preview').scrollIntoView({behavior:'smooth',block:'center'});e('tv-save').href=url.href;e('tv-save').hidden=false;const actual=video.duration;const info=Number.isFinite(actual)?actual.toFixed(2).replace('.',',')+' sn · '+video.videoWidth+' × '+video.videoHeight:'';s.textContent=(Number.isFinite(actual)&&Math.abs(actual-duration)>.5?'Video hazır; süre seçilenden farklı. ':'Video hazır. ')+info;complete=true;await reader.cancel();break;}if(complete)break;}
-if(!complete)throw Error('GPU bağlantısı sonuç vermeden kapandı. Yeniden üretim başlatmadan önce bağlantınızı kontrol edin.');}catch(x){s.textContent=x.name==='AbortError'?'GPU bekleme süresi doldu.':(x instanceof TypeError?'LTX veya çeviri hizmetine ağ bağlantısı kurulamadı. Tarayıcı erişimi ve sağlayıcı durumunu kontrol edin.':(x.message||'Bağlantı başarısız.'));}finally{clearTimeout(timer);busy=false;update();}}})();"""
+# Magic Hour owner-only text-to-video pilot. No automatic paid fallback.
+import urllib.request as _mh_http
+import urllib.error as _mh_err
+import urllib.parse as _mh_parse
+
+_DKTV_HTML = _DKTV_HTML.replace('LTX Video · ZeroGPU ücretsiz test kotası. Ücretli alternatif kullanılmaz.','Magic Hour · LTX-2.5 · Özel kredi testi. 5 sn / 480p, tahmini 120 kredi.').replace('Video tarifimin ücretsiz MyMemory çeviri hizmetine (Türkçe seçildiğinde) ve Hugging Face LTX demosuna gönderilmesini kabul ediyorum.','Video tarifimin Magic Hour hizmetine gönderilmesini ve bir üretim için kredi kullanılmasını kabul ediyorum.').replace('<option value="2">2 sn</option><option value="5">5 sn</option><option value="8.5">8,5 sn</option>','<option value="5">5 sn</option>').replace('<option value="standard">Standart</option><option value="high">Yüksek</option>','<option value="standard">480p</option>').replace('Türkçe (otomatik çeviri)','Türkçe').replace('name="tv-ratio" value="4:5"','name="tv-ratio" value="4:5" disabled')
+def _mh_call(path, payload=None):
+    key=os.getenv('MAGIC_HOUR_API_KEY','').strip()
+    if not key: raise RuntimeError('missing_key')
+    req=_mh_http.Request('https://api.magichour.ai/v1/'+path,data=None if payload is None else json.dumps(payload).encode('utf-8'),headers={'Authorization':'Bearer '+key,'Content-Type':'application/json','Accept':'application/json'})
+    with _mh_http.urlopen(req,timeout=20) as r:
+        return json.loads(r.read(262144))
+
+def _mh_failure(exc):
+    if isinstance(exc,_mh_err.HTTPError):
+        code=exc.code
+        messages={400:'Video ayarları reddedildi.',401:'API anahtarı geçersiz.',402:'Magic Hour kredisi yetersiz.',403:'API erişimi reddedildi.',429:'İstek sınırı aşıldı.'}
+        app.logger.warning('Magic Hour HTTP %s',code)
+        return voice_error(messages.get(code,'Magic Hour bağlantı hatası.')+' (HTTP '+str(code)+')',502)
+    app.logger.warning('Magic Hour request failed: %s',type(exc).__name__)
+    return voice_error('Magic Hour bağlantısı tamamlanamadı. Tekrar kredi harcamadan önce paneli kontrol edin.',502)
+
 @app.post(_BETA+'/story')
 def dktv_generate():
-    # Disable the previous paid provider completely on this endpoint.
-    return voice_error('Ücretli üretim kapalı. Ücretsiz LTX arayüzünü kullanın.',403)
+    if not _dk40114_owner():return voice_error('Yalnızca proje sahibi.',403)
+    data=request.get_json(silent=True)
+    if not isinstance(data,dict) or not _beta_csrf_ok(data.get('csrf','')):return voice_error('Oturum doğrulaması başarısız.',403)
+    if data.get('consent') is not True:return voice_error('Kredi kullanım onayı gerekli.',400)
+    prompt=data.get('prompt','');ratio=data.get('ratio')
+    if not isinstance(prompt,str) or not 1<=len(prompt.strip())<=2400 or ratio not in ('9:16','16:9','1:1'):return voice_error('Geçersiz video ayarları.',400)
+    if not os.getenv('MAGIC_HOUR_API_KEY','').strip():return voice_error('Magic Hour API anahtarı eksik.',503)
+    try:
+        # One submission per day, including ambiguous upstream failures.
+        lock='zavix:magichour:pilot:'+str(int(time.time())//86400)
+        if _acct_redis('SET',lock,'1','NX','EX',172800)!='OK':return voice_error('Günlük özel test hakkı kullanıldı. Magic Hour panelinden sonucu kontrol edin.',429)
+        result=_mh_call('text-to-video',{'end_seconds':5,'style':{'prompt':prompt.strip()},'aspect_ratio':ratio,'audio':False,'model':'ltx-2.5','name':'DKVideo test','resolution':'480p'})
+        pid=result.get('id','')
+        if not isinstance(pid,str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,128}',pid):raise RuntimeError('invalid_project')
+        _acct_redis('SET','zavix:magichour:job:'+pid,'1','EX',86400)
+        return {'id':pid,'credits_charged':result.get('credits_charged')}
+    except Exception as exc:return _mh_failure(exc)
+
+@app.get(_BETA+'/story/magic-status/<pid>')
+def dktv_magic_status(pid):
+    if not _dk40114_owner():return voice_error('Yalnızca proje sahibi.',403)
+    try:
+        if not re.fullmatch(r'[A-Za-z0-9_-]{1,128}',pid) or not _acct_redis('GET','zavix:magichour:job:'+pid):return voice_error('Üretim bulunamadı.',404)
+        result=_mh_call('video-projects/'+pid)
+        status=result.get('status')
+        if status in ('error','canceled'):return {'status':status,'error':'Magic Hour üretimi tamamlayamadı.'}
+        if status=='complete':
+            files=result.get('downloads') or []
+            url=files[0].get('url','') if files else ''
+            u=_mh_parse.urlsplit(url)
+            if u.scheme!='https' or not u.hostname or u.username or u.password:return voice_error('Geçerli video adresi alınamadı.',502)
+            return {'status':'complete','url':url}
+        return {'status':status}
+    except Exception as exc:return _mh_failure(exc)
+
+_DKTV_JS = r"""(()=>{
+const e=id=>document.getElementById(id),p=e('tv-prompt'),b=e('tv-go'),s=e('tv-status'),c=e('tv-consent'),v=e('tv-result');let busy=false;
+const update=()=>{e('tv-count').textContent=p.value.length+' / 2000';b.disabled=busy||!p.value.trim()||!c.checked};
+p.addEventListener('input',update);c.addEventListener('change',update);update();
+const api='/studio-beta/story';
+async function read(r){const d=await r.json();if(!r.ok)throw Error(d.error||'Sunucu hatası');return d}
+b.onclick=async()=>{if(busy||!p.value.trim()||!c.checked)return;if(!confirm('5 saniye / 480p video. Tahmini 120 kredi kullanılır. Onaylıyor musunuz?'))return;busy=true;update();e('tv-placeholder').hidden=false;v.hidden=true;v.removeAttribute('src');v.load();e('tv-save').hidden=true;
+try{
+const motion={normal:'Natural real-time motion at ordinary speed.',slow:'Smooth slow motion.',fast:'Brisk natural motion.'}[e('tv-motion').value];
+const style={'Gerçekçi':'photorealistic','Sinematik':'cinematic','Anime':'anime','3D':'3D animation','Çizgi film':'cartoon'}[e('tv-style').value]||'';
+const prompt=p.value.trim()+'. '+style+'. '+motion;
+s.textContent='Magic Hour üretimi başlatılıyor…';
+const job=await read(await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({csrf:document.getElementById('mh-csrf').value,consent:true,prompt,ratio:document.querySelector('input[name="tv-ratio"]:checked').value})}));
+for(let n=0;n<90;n++){await new Promise(r=>setTimeout(r,5000));const d=await read(await fetch(api+'/magic-status/'+encodeURIComponent(job.id),{cache:'no-store'}));if(d.status==='error'||d.status==='canceled')throw Error(d.error||'Üretim başarısız.');if(d.status!=='complete'){s.textContent='Video hazırlanıyor…';continue}
+s.textContent='Önizleme yükleniyor…';await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{cleanup();reject(Error('Önizleme yüklenemedi.'))},45000);function cleanup(){clearTimeout(timer);v.removeEventListener('loadeddata',ok);v.removeEventListener('error',bad)}function ok(){cleanup();resolve()}function bad(){cleanup();reject(Error('Video açılamadı.'))}v.addEventListener('loadeddata',ok);v.addEventListener('error',bad);v.src=d.url;v.load()});v.defaultPlaybackRate=1;v.playbackRate=1;v.hidden=false;e('tv-placeholder').hidden=true;e('tv-save').href=d.url;e('tv-save').hidden=false;s.textContent='Video hazır. '+v.duration.toFixed(2)+' sn · '+v.videoWidth+' × '+v.videoHeight;v.scrollIntoView({block:'center',behavior:'smooth'});return}
+throw Error('Üretim bekleme süresi doldu. Yeni istek göndermeden önce Magic Hour panelini kontrol edin.');
+}catch(x){s.textContent=x.message||'Bağlantı hatası.'}finally{busy=false;update()}};
+})();"""
 _dktv_stage1_workspace=_b28_workspace
 def _b28_workspace(tool):
     if tool!='story':return _dktv_stage1_workspace(tool)
-    if not _beta_enabled() or not _acct_persistent():return _beta_account_page('Stüdyo şu an kullanılamıyor.',503)
-    if not _beta_current():return _acct_redirect(_BETA,303)
+    if not _dk40114_owner():return _acct_redirect(_BETA,303)
     csrf=_beta_csrf()
-    r=_beta_page(_DKTV_HTML,script=_DKTV_JS,csrf=csrf,translate=True)
+    r=_beta_page(_DKTV_HTML.replace('</main>','<input type="hidden" id="mh-csrf" value="'+csrf+'"></main>'),script=_DKTV_JS,csrf=csrf)
     csp=r.headers.get('Content-Security-Policy','')
-    host=' https://lightricks-ltx-video-distilled.hf.space'
-    r.headers['Content-Security-Policy']=csp.replace("connect-src 'self'","connect-src 'self'"+host).replace('media-src blob:','media-src blob:'+host)
+    r.headers['Content-Security-Policy']=csp.replace('media-src blob:','media-src blob: https:')
     return r
