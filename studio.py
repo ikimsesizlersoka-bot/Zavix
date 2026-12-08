@@ -4746,3 +4746,52 @@ def _b28_workspace(tool):
     except Exception:
         app.logger.exception('Text-to-video UI unavailable')
         return _beta_account_page('Stüdyo şu an kullanılamıyor.',503)
+
+
+# Text-to-video stage 2: owner-only, one paid attempt per UTC day.
+_DK409_CSS += r"""
+#dktv header{position:static!important;inset:auto!important;transform:none!important;background:none!important;box-shadow:none!important;border-radius:0!important;min-height:44px!important}
+#dktv header:before,#dktv header:after{display:none!important}
+#dktv video{width:100%;max-height:340px}
+"""
+_DKTV_HTML = _DKTV_HTML.replace('maxlength="2000"','maxlength="500"').replace('0 / 2000','0 / 500')
+_DKTV_HTML = _DKTV_HTML.replace('<fieldset><legend>Görüntü oranı','<fieldset disabled><legend>Görüntü oranı (motor otomatik)').replace('<option>5 sn</option><option>10 sn</option><option>15 sn</option><option>30 sn</option>','<option>6 sn</option>').replace('<option>480p</option><option selected>720p</option><option>1080p</option>','<option>720p</option>')
+_DKTV_HTML = _DKTV_HTML.replace('<button type="button" disabled>Video oluştur</button><small>Arayüz testi · Video üretimi henüz aktif değil.</small>','<small>MiniMax · 6 saniye · 720p · en fazla günde bir deneme. Replicate üretim başına yaklaşık 0,50 USD ücret alabilir.</small><button id="tv-go" type="button">Video oluştur</button><small id="tv-status" role="status" aria-live="polite"></small><video id="tv-result" controls playsinline hidden></video><a id="tv-save" hidden target="_blank" rel="noopener noreferrer">Videoyu aç / indir</a>')
+_DKTV_JS = r"""(()=>{const e=id=>document.getElementById(id),p=e('tv-prompt'),b=e('tv-go'),s=e('tv-status');let busy=false;function update(){e('tv-count').textContent=p.value.length+' / 500';b.disabled=busy||!p.value.trim()}p.addEventListener('input',update);update();async function call(data){const r=await fetch('/studio-beta/story',{method:'POST',headers:{'Content-Type':'application/json','X-Zavix-CSRF':TV_CSRF},body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw Error(d.error||d.message||'İşlem başarısız');return d}b.onclick=async()=>{if(busy||!p.value.trim())return;if(!confirm('Video tarifiniz Replicate ile paylaşılacak. Üretim yaklaşık 0,50 USD ücret oluşturabilir. Onaylıyor musunuz?'))return;busy=true;update();s.textContent='Üretim başlatılıyor…';try{let d=await call({action:'start',prompt:p.value,style:e('tv-style').value,consent:true});const id=d.id;for(let i=0;i<120;i++){await new Promise(resolve=>setTimeout(resolve,5000));d=await call({action:'status',id});s.textContent='Video hazırlanıyor…';if(d.status==='succeeded'){if(!d.url)throw Error('Video adresi alınamadı.');e('tv-result').src=d.url;e('tv-result').hidden=false;e('tv-save').href=d.url;e('tv-save').hidden=false;s.textContent='Video hazır.';return}if(['failed','canceled'].includes(d.status))throw Error('Video üretimi başarısız.')}s.textContent='Üretim sonucu zamanında alınamadı.'}catch(x){s.textContent=x.message}finally{busy=false;update()}}})();"""
+@app.post(_BETA+'/story')
+def dktv_generate():
+    if not _dk40114_owner():return voice_error('Özel test erişimi gerekli.',403)
+    if not _beta_csrf_ok(request.headers.get('X-Zavix-CSRF','')):return voice_error('Güvenlik doğrulaması başarısız.',403)
+    if not request.is_json or not request.content_length or request.content_length>8192:return voice_error('Geçersiz istek.',400)
+    d=request.get_json(silent=True)
+    if not isinstance(d,dict):return voice_error('Geçersiz istek.',400)
+    if not os.getenv('REPLICATE_API_TOKEN','').strip():return voice_error('Render üzerinde REPLICATE_API_TOKEN eksik.',503)
+    if not _acct_persistent():return voice_error('Kota sistemi kullanılamıyor.',503)
+    try:
+        if d.get('action')=='start':
+            p=d.get('prompt');style=d.get('style')
+            if d.get('consent') is not True or not isinstance(p,str) or not 1<=len(p.strip())<=500 or style not in ('Gerçekçi','Sinematik','Anime','3D','Çizgi film'):return voice_error('Tarif ve onay gerekli.',400)
+            _v36_call('account')
+            if not _acct_redis('SET','zavix:video36:day:'+str(int(time.time())//86400),'1','NX','EX',172800):return voice_error('Günlük deneme hakkı doldu.',429)
+            out=_v36_call('models/minimax/video-01/predictions',{'input':{'prompt':style+': '+p.strip()}})
+            pid=out['id']
+            _acct_redis('SET','zavix:dktv:job:'+pid,'1','EX',86400)
+            return {'id':pid}
+        if d.get('action')=='status':
+            pid=d.get('id','')
+            if not isinstance(pid,str) or not re.fullmatch('[a-zA-Z0-9_-]{1,100}',pid) or not _acct_redis('GET','zavix:dktv:job:'+pid):return voice_error('İşlem bulunamadı.',404)
+            out=_v36_call('predictions/'+pid);url=out.get('output')
+            url=url if isinstance(url,str) and _v36_url(url).scheme=='https' and ((_v36_url(url).hostname or '')=='replicate.delivery' or (_v36_url(url).hostname or '').endswith('.replicate.delivery')) else None
+            return {'status':out.get('status','unknown'),'url':url}
+        return voice_error('Geçersiz işlem.',400)
+    except _v36_err.HTTPError as exc:return voice_error('Replicate HTTP '+str(exc.code)+'; API yetkisi veya kredi durumunu kontrol edin.',502)
+    except Exception:return voice_error('Video üretim bağlantısı başarısız.',502)
+_dktv_stage1_workspace=_b28_workspace
+def _b28_workspace(tool):
+    if tool!='story':return _dktv_stage1_workspace(tool)
+    if not _beta_enabled() or not _acct_persistent():return _beta_account_page('Stüdyo şu an kullanılamıyor.',503)
+    if not _beta_current():return _acct_redirect(_BETA,303)
+    csrf=_beta_csrf()
+    r=_beta_page(_DKTV_HTML,script=_DKTV_JS.replace('TV_CSRF',json.dumps(csrf)),csrf=csrf)
+    r.headers['Content-Security-Policy']=r.headers['Content-Security-Policy'].replace('media-src blob:','media-src blob: https://replicate.delivery https://*.replicate.delivery')
+    return r
