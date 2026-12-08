@@ -6033,3 +6033,47 @@ _DK411_HTML += r"""<style>
 #ed #edTextLane button[aria-pressed=true]{outline:2px solid #fff!important;outline-offset:-2px!important;border-color:#fff!important}
 #ed #edTextLane button{pointer-events:auto!important;touch-action:none!important}
 </style>"""
+
+# Stage 5 completion: selected text remains in the existing editable settings;
+# other independent text layers are stored with the project and included in undo/export.
+_DK411_JS = _DK411_JS.replace("function draw(t){queueMicrotask(syncTextRemove);", "function draw(t){queueMicrotask(syncTextRemove);",1)
+_DK411_JS = _DK411_JS.replace("if(settings.text&&t>=layerStart('text')&&t<=layerStart('text')+layerDuration('text')){", "for(const layer of allTextLayers()){drawTextLayer(layer,t,w,h)} } function drawTextLayer(layer,t,w,h){const settings=layer;const at=clamp(Number(layer.textAt)||0,0,Math.max(0,total()-.25)),length=Math.max(0,Math.min(total()-at,layer.textLength??total()));if(settings.text&&t>=at&&t<=at+length){",1)
+_DK411_JS = _DK411_JS.replace("const local=t-layerStart('text'),remaining=layerDuration('text')-local,span=Math.min(.6,layerDuration('text')/2)", "const local=t-at,remaining=length-local,span=Math.min(.6,length/2)",1)
+# Remove the original draw function's closing brace only if necessary: the two
+# closing braces now close the conditional and the extracted drawTextLayer.
+_DK411_JS = _DK411_JS.replace("let textBefore=null;",r"""let textBefore=null;
+function textKeys(s){return Object.fromEntries(Object.entries(s).filter(([k])=>k==='text'||k==='pos'||k==='size'||(k.startsWith('text')&&k!=='textOthers'&&k!=='textId')))}
+function allTextLayers(){return [...(settings.textOthers||[]),...(settings.text?[{...textKeys(settings),textId:settings.textId||'current'}]:[])]}
+function setCurrentText(layer){for(const k of Object.keys(textKeys(settings)))delete settings[k];Object.assign(settings,{text:'',pos:'center',size:.055,textAt:0,textLength:null},textKeys(layer));settings.textId=layer.textId||String(Date.now())+'-'+Math.random().toString(36).slice(2)}
+function chooseTextLayer(id){if(id===(settings.textId||'current'))return;const others=settings.textOthers||[],next=others.find(p=>p.textId===id);if(!next)return;settings.textOthers=others.filter(p=>p.textId!==id);if(settings.text)settings.textOthers.push({...textKeys(settings),textId:settings.textId||'current'});setCurrentText(next)}
+function textAdd(){if(busy||playing||loading||!clips.length)return;mutate(()=>{if(settings.text)(settings.textOthers??=[]).push({...textKeys(settings),textId:settings.textId||'current'});setCurrentText({textId:String(Date.now())+'-'+Math.random().toString(36).slice(2),pos:'center',size:.055})});editLane='text';selectTab('text');root.classList.add('ed-controls-open');$('edText').focus()}
+function textDuplicate(){if(!settings.text||busy||playing||loading)return;mutate(()=>{const copy={...textKeys(settings),textId:String(Date.now())+'-'+Math.random().toString(36).slice(2)};(settings.textOthers??=[]).push({...textKeys(settings),textId:settings.textId||'current'});setCurrentText(copy);settings.textX=clamp((settings.textX??.5)+.04,.05,.95);settings.textY=clamp((settings.textY??.5)+.04,.05,.95)});editLane='text'}
+function textSplit(){if(!settings.text||busy||playing||loading)return;const at=layerStart('text'),len=layerDuration('text'),cut=time-at;if(cut<.25||len-cut<.25)return status('İmleci metin katmanının içine getir.');mutate(()=>{const next={...textKeys(settings),textId:String(Date.now())+'-'+Math.random().toString(36).slice(2),textAt:time,textLength:len-cut};settings.textLength=cut;(settings.textOthers??=[]).push({...textKeys(settings),textId:settings.textId||'current'});setCurrentText(next)});editLane='text'}
+root.addEventListener('dk-text-add',textAdd);root.addEventListener('dk-text-copy',textDuplicate);root.addEventListener('dk-text-split',textSplit);
+""",1)
+# Replace only the text row after its existing refresh routine has built the lanes.
+_DK411_JS = _DK411_JS.replace("addTrimHandles();timelineClock();",r"""renderTextLayers();addTrimHandles();timelineClock();""",1)
+_DK411_JS = _DK411_JS.replace("function textLaneBegin(e){",r"""function renderTextLayers(){const lane=$('edTextLane');if(!lane)return;lane.replaceChildren();const layers=allTextLayers().sort((a,b)=>(a.textAt||0)-(b.textAt||0)),rows=[];for(const p of layers){const at=clamp(Number(p.textAt)||0,0,Math.max(0,total()-.25)),len=Math.max(0,Math.min(total()-at,p.textLength??total()));if(!len)continue;let row=rows.findIndex(end=>end<=at+.001);if(row<0)row=rows.length;rows[row]=at+len;const b=document.createElement('button');b.type='button';b.dataset.textId=p.textId;b.textContent=p.text;b.style.left=at*pixelsPerSecond+'px';b.style.width=Math.max(1,len*pixelsPerSecond)+'px';b.style.setProperty('top',(row*29+1)+'px','important');b.disabled=busy||playing||loading;const selected=editLane==='text'&&p.textId===(settings.textId||'current');b.setAttribute('aria-pressed',String(selected));if(selected){for(const side of ['left','right']){const h=document.createElement('span');h.className='edTextTrim';h.dataset.side=side;b.append(h)}}lane.append(b)}lane.style.setProperty('height',Math.max(30,rows.length*29)+'px','important')}
+function textLaneBegin(e){""",1)
+_DK411_JS = _DK411_JS.replace("editLane='text';root.dataset.edTab='text';root.classList.remove('ed-controls-open');b.setAttribute('aria-pressed','true');textLaneDrag=", "chooseTextLayer(b.dataset.textId||settings.textId||'current');editLane='text';root.dataset.edTab='text';root.classList.remove('ed-controls-open');for(const x of $('edTextLane').children)x.setAttribute('aria-pressed',String(x===b));textLaneDrag=",1)
+_DK411_JS = _DK411_JS.replace("textLaneDrag={id:e.pointerId,b,x:e.clientX", "textLaneDrag={side:e.target.closest('.edTextTrim')?.dataset.side,id:e.pointerId,b,x:e.clientX",1)
+_DK411_JS = _DK411_JS.replace("g.next=clamp(g.at+dx/pixelsPerSecond,0,Math.max(0,total()-g.length));g.b.style.left=(g.next*pixelsPerSecond)+'px'", "if(g.side==='left'){g.next=clamp(g.at+dx/pixelsPerSecond,0,g.at+g.length-.25);g.newLength=g.at+g.length-g.next}else if(g.side==='right'){g.next=g.at;g.newLength=clamp(g.length+dx/pixelsPerSecond,.25,total()-g.at)}else g.next=clamp(g.at+dx/pixelsPerSecond,0,Math.max(0,total()-g.length));g.b.style.left=(g.next*pixelsPerSecond)+'px';if(g.newLength!=null)g.b.style.width=g.newLength*pixelsPerSecond+'px'",1)
+_DK411_JS = _DK411_JS.replace("settings.textAt=g.next;settings.textLength=g.length", "settings.textAt=g.next;settings.textLength=g.newLength??g.length",1)
+_DK411_JS = _DK411_JS.replace("textRemove.hidden=!visible;textOutline.hidden=!visible;", "textRemove.hidden=!visible;textOutline.hidden=!visible;root.classList.toggle('ed-text-guides',visible);",1)
+# Guides are DOM-only and must not be included in the video canvas.
+_DK411_HTML += r"""<style>
+#ed #edTextLane button .edTextTrim{position:absolute;top:0;bottom:0;width:10px;background:#fff;border-radius:2px;z-index:4;touch-action:none}
+#ed #edTextLane button .edTextTrim[data-side=left]{left:0}
+#ed #edTextLane button .edTextTrim[data-side=right]{right:0}
+#ed .edTextGuides{position:absolute;pointer-events:none;z-index:4;display:none;border:1px dashed #ffffff60;box-sizing:border-box}
+#ed.ed-text-guides .edTextGuides{display:block}
+#ed .edTextGuides:before,#ed .edTextGuides:after{content:'';position:absolute;border-color:#ffffff45;border-style:dashed}
+#ed .edTextGuides:before{left:50%;top:0;bottom:0;border-width:0 0 0 1px}
+#ed .edTextGuides:after{top:50%;left:0;right:0;border-width:1px 0 0}
+</style>"""
+_DK411_JS += r"""
+(()=>{const root=document.getElementById('ed'),tools=document.getElementById('edTools'),cv=document.getElementById('edCanvas');if(!root||!tools||!cv)return;
+for(const [label,event] of [['＋ Metin','dk-text-add'],['Çoğalt','dk-text-copy'],['Böl','dk-text-split']]){const b=document.createElement('button');b.type='button';b.dataset.textContext='1';b.textContent=label;b.onclick=()=>root.dispatchEvent(new Event(event));tools.append(b)}
+const guide=document.createElement('div');guide.className='edTextGuides';cv.parentElement.append(guide);const sync=()=>{const r=cv.getBoundingClientRect(),v=cv.parentElement.getBoundingClientRect();Object.assign(guide.style,{left:(r.left-v.left+r.width*.07)+'px',top:(r.top-v.top+r.height*.07)+'px',width:r.width*.86+'px',height:r.height*.86+'px'})};if(window.ResizeObserver)new ResizeObserver(sync).observe(cv);sync();
+})();
+"""
