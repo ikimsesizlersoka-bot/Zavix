@@ -5692,3 +5692,24 @@ function soundEnd(e){const g=soundMove;if(!g||g.id!==e.pointerId)return;e.preven
 pinchView.addEventListener('pointerdown',soundBegin,true);pinchView.addEventListener('pointermove',soundDrag,true);pinchView.addEventListener('pointerup',soundEnd,true);pinchView.addEventListener('pointercancel',soundEnd,true);
 """,1)
 _DK411_HTML += '<style>#ed #edMusicLane button,#ed #edVoiceLane button{touch-action:none!important;cursor:grab}#ed #edMusicLane button:active,#ed #edVoiceLane button:active{cursor:grabbing}</style>'
+
+
+# Original checklist: mobile clip reorder and larger audio lanes.
+_DK411_JS = _DK411_JS.replace(
+ "moved:false};if(gesture.seek)touchSeek(e.clientX)",
+ "moved:false,heldAt:performance.now(),reorder:false,target:-1,from:[...$('edTrack').children].indexOf(e.target.closest('.edclip'))};if(gesture.seek)touchSeek(e.clientX)",1)
+_DK411_JS = _DK411_JS.replace(
+ "if(Math.abs(e.clientX-gesture.x)>4)gesture.moved=true;if(gesture.seek)touchSeek(e.clientX);else pinchView.scrollLeft=gesture.scroll+gesture.x-e.clientX",
+ r"""const dx=e.clientX-gesture.x;if(Math.abs(dx)>4){if(!gesture.moved&&gesture.from>=0&&!playing&&performance.now()-gesture.heldAt>=300)gesture.reorder=true;gesture.moved=true}if(gesture.reorder){const nodes=[...$('edTrack').children];const pos=e.clientX;let target=nodes.findIndex(b=>pos<b.getBoundingClientRect().right);if(target<0)target=nodes.length-1;gesture.target=target;nodes.forEach((b,i)=>{b.style.opacity=i===gesture.from?'.5':'';b.style.boxShadow=i===target?'inset 0 0 0 2px #aaa':''})}else if(gesture.seek)touchSeek(e.clientX);else pinchView.scrollLeft=gesture.scroll+gesture.x-e.clientX""",1)
+_DK411_JS = _DK411_JS.replace(
+ "const g=gesture;gesture=null;if(!g)return;pinchSuppress=performance.now()+400;",
+ r"""const g=gesture;gesture=null;if(!g)return;pinchSuppress=performance.now()+400;if(g.reorder){if(e.type==='pointerup'&&!playing&&!busy&&!loading&&g.target>=0&&g.from!==g.target&&clips[g.from]&&clips[g.target]){editLane='media';mutate(()=>{const [clip]=clips.splice(g.from,1);clips.splice(g.target,0,clip);selected=g.target;time=startOf(selected)});scrub(time)}else refresh();return}""",1)
+_DK411_JS = _DK411_JS.replace(
+ "else if(fingers.size===2){const [a,b]=fingers.values(),center=",
+ "else if(fingers.size===2){if(gesture?.reorder)refresh();const [a,b]=fingers.values(),center=",1)
+_DK411_HTML += r"""<style>
+#ed #edMusicLane:not(:empty),#ed #edVoiceLane:not(:empty){height:44px!important;min-height:44px!important}
+#ed #edMusicLane button,#ed #edVoiceLane button{height:40px!important;min-height:40px!important;top:2px!important}
+#ed #edMusicLane canvas,#ed #edVoiceLane canvas{opacity:.85!important}
+#ed #edTrack .edclip{cursor:grab}
+</style>"""
