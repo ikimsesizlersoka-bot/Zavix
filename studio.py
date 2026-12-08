@@ -7043,3 +7043,27 @@ box.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;co
 for(const name of ['pointerup','pointercancel','lostpointercapture'])box.addEventListener(name,()=>{drag=null});
 })();
 """
+
+# Visual text effects: same paint routine for preview and export.
+_DK411_JS = _DK411_JS.replace("if(settings.textEffect==='glow'){ctx.shadowColor=settings.textColor||'#fff';ctx.shadowBlur=fs*.35}else if(settings.textEffect==='shadow'){ctx.shadowColor='#000';ctx.shadowBlur=fs*.15;ctx.shadowOffsetY=fs*.12}if(settings.textEffect!=='plain')ctx.strokeText(settings.text,0,0,w*.9);ctx.fillText(settings.text,0,0,w*.9);",r"""dkPaintText(ctx,settings.text,settings.textEffect,settings.textColor||'#fff',settings.textStroke||'#000',fs,w*.9);""",1)
+_DK411_JS = _DK411_JS.replace("function dk7Preset(p){",r"""function dkPaintText(k,t,e,color,stroke,fs,max){k.save();k.fillStyle=color;k.strokeStyle=stroke;k.lineJoin='round';k.lineWidth=Math.max(1,fs*.12);if(e==='glow'||e==='neon'){k.shadowColor=e==='neon'?'#ad85ff':color;k.shadowBlur=fs*.35;if(e==='neon')k.fillStyle='#f4e5ff'}if(e==='shadow'){k.shadowColor='#000';k.shadowBlur=fs*.15;k.shadowOffsetY=fs*.12}if(e==='depth'||e==='retro'){k.fillStyle=e==='retro'?'#a34c35':'#666';for(let i=5;i>0;i--)k.fillText(t,i*fs*.025,i*fs*.035,max);k.fillStyle=e==='retro'?'#ffbd85':color}if(['gold','metal','ice','gradient'].includes(e)){const colors={gold:['#fff4b1','#d6a02e','#fff0aa'],metal:['#fff','#77838d','#e3edf4'],ice:['#efffff','#65b6ee','#d4f7ff'],gradient:['#ffc2e7','#ac8bfa','#8edcff']}[e];const g=k.createLinearGradient(0,-fs*.55,0,fs*.55);colors.forEach((c,i)=>g.addColorStop(i/2,c));k.fillStyle=g}if(e==='double'){k.lineWidth=fs*.22;k.strokeStyle='#999';k.strokeText(t,0,0,max);k.lineWidth=fs*.10;k.strokeStyle='#222'}if(e!=='plain')k.strokeText(t,0,0,max);k.fillText(t,0,0,max);k.restore()}
+root.addEventListener('dk-text-effect-sample',e=>{const {canvas,value}=e.detail,k=canvas.getContext('2d');k.clearRect(0,0,canvas.width,canvas.height);k.save();k.translate(canvas.width/2,canvas.height/2);k.font='bold 48px system-ui';k.textAlign='center';k.textBaseline='middle';dkPaintText(k,'Aa',value,'#fff','#111',48,canvas.width-12);k.restore()});
+function dk7Preset(p){""",1)
+_DK411_HTML += r"""<style>
+#ed [data-text-page=effect] .dk-text-effect-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-height:23dvh;overflow-y:auto;padding:2px 2px 8px;overscroll-behavior:contain}
+#ed .dk-text-effect-grid button{display:flex;flex-direction:column;align-items:center;gap:2px;background:#292929!important;border:1px solid #555!important;border-radius:7px!important;color:#eee!important;padding:4px!important;min-width:0!important;font-size:10px!important}
+#ed .dk-text-effect-grid button[aria-pressed=true]{border-color:#eee!important;background:#454545!important}
+#ed .dk-text-effect-grid canvas{width:100%;height:37px;object-fit:contain;display:block}
+#ed [data-text-page=effect] .dk-scoped-trigger,#ed [data-text-page=effect] .ed-inline-choice{display:none!important}
+</style>"""
+_DK411_JS += r"""
+(()=>{
+const root=document.getElementById('ed'),s=document.getElementById('edTextEffect');if(!root||!s)return;const page=s.closest('[data-text-page=effect]');if(!page)return;
+const items=[['Sade','plain'],['Kenarlık','outline'],['Gölge','shadow'],['Parlama','glow'],['Neon','neon'],['3D','depth'],['Altın','gold'],['Retro','retro'],['Metalik','metal'],['Çift kenarlık','double'],['Buz','ice'],['Degrade','gradient']];
+for(const [label,value] of items)if(![...s.options].some(o=>o.value===value))s.add(new Option(label,value));
+const grid=document.createElement('div');grid.className='dk-text-effect-grid';page.append(grid);
+function sync(){for(const b of grid.children)b.setAttribute('aria-pressed',String(b.dataset.effect===s.value))}
+for(const [label,value] of items){const b=document.createElement('button');b.type='button';b.dataset.effect=value;const c=document.createElement('canvas');c.width=160;c.height=90;b.append(c,document.createTextNode(label));root.dispatchEvent(new CustomEvent('dk-text-effect-sample',{detail:{canvas:c,value}}));b.onclick=()=>{if(s.disabled)return;s.value=value;s.dispatchEvent(new Event('change',{bubbles:true}));sync()};grid.append(b)}
+s.addEventListener('change',sync);root.addEventListener('click',e=>{if(e.target.closest('[data-text-tab],[data-text-context]'))queueMicrotask(sync)});sync();
+})();
+"""
