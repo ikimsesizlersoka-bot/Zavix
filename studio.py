@@ -6661,3 +6661,70 @@ const target=[...tools.querySelectorAll('button')].find(x=>overlay?x.dataset.lay
 }
 })();
 """
+
+# Stage 7: independent color presets, adjustments, timed clip effects and transitions.
+_DK411_JS = _DK411_JS.replace("function draw(t){",r"""function dk7Preset(p){const k=p.dk7Filter;if(!k)return p.filter||p.overlayFilter||'none';const n=(p.dk7Intensity??100)/100;switch(k){case 'mono':return 'grayscale('+n+')';case 'warm':return 'sepia('+(.45*n)+') saturate('+(1+.35*n)+')';case 'cool':return 'sepia('+(.2*n)+') hue-rotate('+(185*n)+'deg) saturate('+(1-.15*n)+')';case 'cinema':return 'contrast('+(1+.28*n)+') saturate('+(1-.3*n)+')';case 'vintage':return 'sepia('+(.75*n)+') contrast('+(1-.18*n)+')';case 'vivid':return 'saturate('+(1+.65*n)+')';default:return 'none'}}
+function dk7Active(p,t,length){const e=p.dk7Effect;if(!e||e.kind==='none')return null;const a=Math.max(0,e.start||0),b=Math.min(length,a+(e.duration??length));return t>=a&&t<b?e:null}
+function dk7Filter(p,t,length){const a=p.dk7Adjust||{},e=dk7Active(p,t,length),f=[dk7Preset(p)];if(a.brightness)f.push('brightness('+(1+a.brightness/125)+')');if(a.contrast)f.push('contrast('+(1+a.contrast/125)+')');if(a.saturation)f.push('saturate('+(1+a.saturation/100)+')');if(a.temperature>0)f.push('sepia('+(a.temperature/220)+')');if(a.temperature<0)f.push('sepia('+(-a.temperature/350)+') hue-rotate('+(a.temperature*-1.8)+'deg)');if(a.exposure)f.push('brightness('+Math.pow(2,a.exposure/100)+')');if(e){const n=(e.intensity??50)/100;if(e.kind==='blur')f.push('blur('+(n*12)+'px)');if(e.kind==='glow')f.push('brightness('+(1+n*.65)+') saturate('+(1+n*.4)+')');if(e.kind==='glitch')f.push('hue-rotate('+(Math.sin(t*38)*n*100)+'deg)');if(e.kind==='film')f.push('sepia('+(.5*n)+') contrast('+(1+n*.35)+') brightness('+(1+Math.sin(t*41)*.07*n)+')');if(e.kind==='neon')f.push('saturate('+(1+n*2)+') contrast('+(1+n*.5)+')');if(e.kind==='flash')f.push('brightness('+(1+Math.pow((1+Math.sin(t*15))/2,8)*n*2)+')')}return f.filter(x=>x&&x!=='none').join(' ')||'none'}
+function dk7Transform(p,t,length,w,h){const e=dk7Active(p,t,length);if(!e)return;const n=(e.intensity??50)/100;if(e.kind==='shake'||e.kind==='glitch')ctx.translate(Math.sin(t*47)*w*.035*n,Math.cos(t*39)*h*.018*n);if(e.kind==='mirror')ctx.scale(-1,1)}
+function dk7Transition(c,local,length,w,h){const tr=c.dk7Transition;if(!tr||tr.kind==='none')return;const span=Math.min(length,Math.max(.1,tr.duration||.35)),p=Math.max(0,Math.min(1,local/span));if(p>=1)return;if(tr.kind==='fade'||tr.kind==='white'){ctx.fillStyle=tr.kind==='white'?'rgba(255,255,255,'+(1-p)+')':'rgba(0,0,0,'+(1-p)+')';ctx.fillRect(0,0,w,h)}}
+function dk7TransitionTransform(c,local,length,w,h){const tr=c.dk7Transition;if(!tr)return;const p=Math.max(0,Math.min(1,local/Math.min(length,Math.max(.1,tr.duration||.35))));if(p>=1)return;if(tr.kind==='slide')ctx.translate((1-p)*w,0);if(tr.kind==='zoom')ctx.scale(.5+.5*p,.5+.5*p);if(tr.kind==='rotate')ctx.rotate((1-p)*Math.PI/2)}
+function draw(t){""",1)
+_DK411_JS = _DK411_JS.replace("ctx.rotate(c.rotate*Math.PI/180);ctx.filter=c.filter;", "ctx.rotate(c.rotate*Math.PI/180);dk7TransitionTransform(c,local,dur(c),w,h);dk7Transform(c,local,dur(c),w,h);if(c.dk7Mirror)ctx.scale(-1,1);ctx.filter=dk7Filter(c,local,dur(c));",1)
+_DK411_JS = _DK411_JS.replace("ctx.restore();if(c.fade==='fade')", "ctx.restore();dk7Transition(c,local,dur(c),w,h);if(c.fade==='fade'&&!c.dk7Transition)",1)
+_DK411_JS = _DK411_JS.replace("const overlayKeys=['overlayRow'", "const overlayKeys=['dk7Filter','dk7Intensity','dk7Adjust','dk7Effect','overlayRow'",1)
+_DK411_JS = _DK411_JS.replace("ctx.filter=p.overlayFilter||'none';try{ctx.drawImage", "ctx.filter=dk7Filter(p,local,overlayLength(p));const eff=dk7Active(p,local,overlayLength(p));if(eff?.kind==='shake'||eff?.kind==='glitch')ctx.translate(Math.sin(local*47)*w*.02,Math.cos(local*39)*h*.01);try{ctx.drawImage",1)
+_DK411_JS = _DK411_JS.replace("else if(settings.ratio==='16:9')w=Math.round(s*16/9/2)*2;", "else if(settings.ratio==='16:9')w=Math.round(s*16/9/2)*2;else if(settings.ratio==='4:5')h=Math.round(s*5/4/2)*2;",1)
+_DK411_HTML = _DK411_HTML.replace('<button data-ratio="1:1">1:1</button>','<button data-ratio="1:1">1:1</button><button data-ratio="4:5">4:5</button>',1)
+_DK411_JS = _DK411_JS.replace("let contextGainBefore=null;",r"""let dk7Before=null;
+function dk7Target(){return editLane==='overlay'&&settings.overlay?settings:clips[selected]}
+function dk7Length(){return editLane==='overlay'&&settings.overlay?overlayLength(currentOverlay()):clips[selected]?dur(clips[selected]):0}
+function dk7Publish(){const p=dk7Target();root.dispatchEvent(new CustomEvent('dk7-state',{detail:p?{filter:p.dk7Filter||'original',intensity:p.dk7Intensity??100,adjust:p.dk7Adjust||{},effect:p.dk7Effect||{kind:'none',start:0,duration:dk7Length(),intensity:50},transition:p.dk7Transition||{kind:'none',duration:.35},length:dk7Length(),mirror:!!p.dk7Mirror,overlay:editLane==='overlay'}:null}))}
+root.addEventListener('dk7-open',e=>{if(busy||playing||loading||!clips[selected])return;if(e.detail==='transition'||e.detail==='format')editLane='media';root.classList.remove('dk-volume-open');selectTab(e.detail==='format'?'settings':'fx');root.dataset.dk7=e.detail;root.classList.add('ed-controls-open');dk7Publish()});
+root.addEventListener('dk7-change',e=>{const p=dk7Target(),d=e.detail;if(!p||busy||playing||loading)return;if(d.phase==='commit'){if(dk7Before!==null){past.push(dk7Before);if(past.length>25)past.shift();future=[];dk7Before=null;refresh();draw(time)}return}
+if(d.phase==='live'){if(dk7Before===null)dk7Before=snap()}else remember();
+if(d.key==='adjust'){p.dk7Adjust={...(p.dk7Adjust||{}),[d.field]:d.value}}else if(d.key==='effect'){p.dk7Effect={kind:'none',start:0,duration:dk7Length(),intensity:50,...p.dk7Effect,[d.field]:d.value}}else if(d.key==='transition'){p.dk7Transition={kind:'none',duration:.35,...p.dk7Transition,[d.field]:d.value}}else if(d.key==='resetAdjust'){p.dk7Adjust={}}else p[d.key]=d.value;
+if(editLane==='overlay'){if(!overlayActive(currentOverlay(),time))time=overlayStart(currentOverlay())}else if(locate(time)?.i!==selected)time=startOf(selected);
+if(d.key==='effect'&&d.field==='start')time=editLane==='overlay'?overlayStart(currentOverlay())+d.value:startOf(selected)+d.value;
+if(d.phase!=='live'){refresh();scrub(time);dk7Publish()}else{draw(time);clock()}});
+root.addEventListener('dk7-read',dk7Publish);
+let contextGainBefore=null;""",1)
+_DK411_HTML += r"""<style>
+#ed #edTools .dk7-tool{display:none!important}
+#ed:not([data-layer-context=overlay]) #edTools:not([data-context=text]) .dk7-main,#ed[data-layer-context=overlay] #edTools .dk7-overlay{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+#ed #edTools .dk7-tool svg{width:21px;height:21px}
+#ed #edTools .dk-filter-shortcut,#ed #edTools [data-tab=fx],#ed #edTools button[aria-label="Efektler"]{display:none!important}
+#ed .dk7-panel{display:none;padding:7px 10px 10px;background:#202020;color:#eee}
+#ed[data-dk7].ed-controls-open .dk7-panel{display:block}
+#ed[data-dk7].ed-controls-open .edsettingswrap>[data-panel],#ed[data-dk7].ed-controls-open .edsettingswrap>.ed-panel-head{display:none!important}
+#ed[data-dk7="format"].ed-controls-open .edsettingswrap>[data-panel=settings]{display:block!important}
+#ed .dk7-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;font-size:13px}
+#ed .dk7-head button{min-height:30px!important;border:0!important;background:transparent!important;padding:3px 9px!important}
+#ed .dk7-options{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:3px 0 8px}
+#ed .dk7-options button{flex:0 0 auto;min-height:34px!important;font-size:11px!important;padding:6px 10px!important}
+#ed .dk7-options button[aria-pressed=true]{background:#eee!important;color:#111!important}
+#ed .dk7-row{display:grid;grid-template-columns:90px minmax(0,1fr) 43px;align-items:center;gap:6px;min-height:32px;font-size:11px}
+#ed .dk7-row input{min-height:26px!important;height:26px!important;background:transparent!important;border:0!important;padding:0!important;accent-color:#ddd}
+#ed .dk7-row output{text-align:right;font-variant-numeric:tabular-nums}
+#ed .dk7-note{font-size:10px;color:#aaa}
+</style>"""
+_DK411_JS += r"""
+(()=>{const root=document.getElementById('ed'),tools=document.getElementById('edTools'),wrap=root?.querySelector('.edsettingswrap');if(!root||!tools||!wrap)return;
+const emit=(n,d)=>root.dispatchEvent(new CustomEvent(n,{detail:d}));let state=null,mode='';
+const panel=document.createElement('section');panel.className='dk7-panel';wrap.append(panel);
+const names={filter:'Filtreler',effect:'Efektler',adjust:'Ayarla',transition:'Geçişler',format:'Format'};
+const shapes={filter:'M9 4a5 5 0 1 0 0 10M15 4a5 5 0 1 1 0 10M7 15a5 5 0 1 0 10 0',effect:'M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z',adjust:'M3 6h18M3 12h18M3 18h18M7 3v6M16 9v6M10 15v6',transition:'M3 8h17l-4-4m4 12H3l4 4',format:'M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5'};
+function tool(kind,overlay){const b=document.createElement('button');b.type='button';b.className='dk7-tool '+(overlay?'dk7-overlay':'dk7-main');b.setAttribute('aria-label',names[kind]);b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+shapes[kind]+'"/></svg><small>'+names[kind]+'</small>';b.onclick=()=>{mode=kind;emit('dk7-open',kind)};const anchor=[...tools.children].find(x=>overlay?x.dataset.layerTool==='overlay'&&x.getAttribute('aria-label')==='Efektler':x.dataset.layerTool==='media'&&x.getAttribute('aria-label')==='Efektler');if(anchor)anchor.before(b);else tools.append(b)}
+for(const kind of ['filter','effect','adjust','transition','format'])tool(kind,false);for(const kind of ['filter','effect','adjust'])tool(kind,true);
+function change(key,value,field,phase){emit('dk7-change',{key,value,field,phase})}
+function choices(items,selected,fn){const row=document.createElement('div');row.className='dk7-options';for(const [label,value] of items){const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-pressed',String(value===selected));b.onclick=()=>fn(value);row.append(b)}panel.append(row)}
+function slider(label,key,field,value,min,max,step,unit){const row=document.createElement('label');row.className='dk7-row';const name=document.createElement('span');name.textContent=label;const input=document.createElement('input');input.type='range';input.min=min;input.max=max;input.step=step;input.value=value;input.setAttribute('aria-label',label);const out=document.createElement('output');const read=()=>out.textContent=(step<1?Number(input.value).toFixed(1):input.value)+unit;read();input.oninput=()=>{read();change(key,Number(input.value),field,'live')};input.onchange=()=>change(key,Number(input.value),field,'commit');row.append(name,input,out);panel.append(row)}
+function render(){if(!state||!mode)return;panel.replaceChildren();const head=document.createElement('div');head.className='dk7-head';const title=document.createElement('strong');title.textContent=names[mode];const close=document.createElement('button');close.type='button';close.textContent='✓';close.setAttribute('aria-label','Onayla');close.onclick=()=>{change('',0,'','commit');delete root.dataset.dk7;mode='';emit('dk-panel-confirm')};head.append(title,close);panel.append(head);
+if(mode==='filter'){choices([['Orijinal','original'],['Siyah beyaz','mono'],['Sıcak','warm'],['Soğuk','cool'],['Sinematik','cinema'],['Vintage','vintage'],['Canlı','vivid']],state.filter,v=>change('dk7Filter',v));slider('Yoğunluk','dk7Intensity',null,state.intensity,0,100,1,'%')}
+if(mode==='adjust'){for(const [label,k] of [['Parlaklık','brightness'],['Kontrast','contrast'],['Doygunluk','saturation'],['Renk sıcaklığı','temperature'],['Pozlama','exposure']])slider(label,'adjust',k,state.adjust[k]||0,-100,100,1,'');const reset=document.createElement('button');reset.type='button';reset.textContent='Sıfırla';reset.onclick=()=>change('resetAdjust',0);panel.append(reset)}
+if(mode==='effect'){const e=state.effect;choices([['Yok','none'],['Bulanıklık','blur'],['Titreme','shake'],['Parlama','glow'],['Glitch','glitch'],['Eski film','film'],['Neon','neon'],['Flaş','flash'],...(!state.overlay?[['Ayna','mirror']]:[])],e.kind,v=>change('effect',v,'kind'));slider('Yoğunluk','effect','intensity',e.intensity??50,0,100,1,'%');slider('Başlangıç','effect','start',e.start||0,0,Math.max(0,state.length-.25),.1,' sn');slider('Süre','effect','duration',Math.min(e.duration??state.length,state.length-(e.start||0)),.25,Math.max(.25,state.length-(e.start||0)),.1,' sn')}
+if(mode==='transition'){choices([['Yok','none'],['Kararma','fade'],['Beyaz flaş','white'],['Kaydırma','slide'],['Yakınlaşma','zoom'],['Dönme','rotate']],state.transition.kind,v=>change('transition',v,'kind'));slider('Geçiş süresi','transition','duration',state.transition.duration,.1,Math.max(.1,Math.min(2,state.length)),.1,' sn');const note=document.createElement('p');note.className='dk7-note';note.textContent='Seçili klibin girişine uygulanır.';panel.append(note)}
+if(mode==='format')choices([['Normal',false],['Aynala',true]],state.mirror,v=>change('dk7Mirror',v))}
+root.addEventListener('dk7-state',e=>{state=e.detail;render()});new MutationObserver(()=>{if(!root.classList.contains('ed-controls-open')&&root.dataset.dk7){delete root.dataset.dk7;mode=''}}).observe(root,{attributes:true,attributeFilter:['class']});
+})();
+"""
