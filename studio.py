@@ -6170,3 +6170,80 @@ _DK411_HTML += r"""<style>
 #ed [data-panel=overlay] input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border:1px solid #999;border-radius:50%;background:#eee;margin-top:-7px}
 #ed[data-ed-tab=overlay] .edsettingswrap{max-height:32dvh!important}
 </style>"""
+
+
+# Stage 6: independent overlay layers, contextual tools and selection guides.
+_DK411_JS = _DK411_JS.replace("let overlayImporting=false;",r"""let overlayImporting=false;
+const overlayKeys=['overlay','overlayAt','overlaySize','overlayX','overlayY','overlayAlpha','overlayVolume','overlayLength','overlaySource','overlayId'];
+function currentOverlay(){return Object.fromEntries(overlayKeys.map(k=>[k,settings[k]]))}
+function overlayLayers(){return [...(settings.overlayOthers||[]),...(settings.overlay?[currentOverlay()]:[])]}
+function loadOverlay(p){for(const k of overlayKeys)delete settings[k];if(p)Object.assign(settings,p)}
+function chooseOverlay(id){if(id===settings.overlayId)return;const others=settings.overlayOthers||[],p=others.find(x=>x.overlayId===id);if(!p)return;settings.overlayOthers=others.filter(x=>x!==p);if(settings.overlay)settings.overlayOthers.push(currentOverlay());loadOverlay(p)}
+function overlayStart(p){return clamp(Number(p.overlayAt)||0,0,Math.max(0,total()-.25))}
+function overlayLength(p){const a=assets.get(p.overlay);return Math.max(0,Math.min(total()-overlayStart(p),p.overlayLength??Math.max(0,(a?.duration||a?.el.duration||0)-(p.overlaySource||0))))}
+function overlayActive(p,t){return t>=overlayStart(p)&&t<overlayStart(p)+overlayLength(p)}
+function overlayAsset(id){return overlayLayers().some(p=>p.overlay===id)}
+function overlayRemoveSelected(){if(busy||loading||playing||!settings.overlay)return;mutate(()=>{assets.get(settings.overlay)?.el.pause();const others=settings.overlayOthers||[];loadOverlay(others.pop());settings.overlayOthers=others;if(!settings.overlay){editLane='media';selectTab('clip');root.classList.remove('ed-controls-open')}});scrub(time)}
+function overlaySplit(){if(busy||loading||playing||!settings.overlay)return;const p=currentOverlay(),d=time-overlayStart(p),len=overlayLength(p);if(d<.25||len-d<.25)return status('İmleci seçili bindirmenin içine getir.');mutate(()=>{const first={...p,overlayLength:d};(settings.overlayOthers??=[]).push(first);loadOverlay({...p,overlayId:'o'+(++serial),overlayAt:time,overlaySource:(p.overlaySource||0)+d,overlayLength:len-d})});scrub(time)}
+async function overlayDuplicate(){if(busy||loading||playing||!settings.overlay)return;const p=currentOverlay(),a=assets.get(p.overlay);loading=true;overlayImporting=true;refresh();try{const id=await asset(a.file,'video');remember();(settings.overlayOthers??=[]).push(p);loadOverlay({...p,overlay:id,overlayId:'o'+(++serial),overlayX:clamp((p.overlayX??.5)+.06,0,1),overlayY:clamp((p.overlayY??.5)+.06,0,1)})}catch(e){status(e.message)}finally{loading=false;overlayImporting=false;refresh();await scrub(time)}}
+""",1)
+_DK411_JS = _DK411_JS.replace("assets.get(settings.overlay)?.el.pause();settings.overlay=id;","if(settings.overlay)(settings.overlayOthers??=[]).push(currentOverlay());loadOverlay({overlay:id,overlayId:'o'+(++serial)});",1)
+_DK411_JS = _DK411_JS.replace("decodedVideo.id!==settings.overlay","!overlayAsset(decodedVideo.id)")
+_DK411_JS = _DK411_JS.replace("function overlayAt(t){const a=assets.get(settings.overlay),local=t-layerStart('overlay');return a&&local>=0&&local<layerDuration('overlay')?{a,local}:null}","function overlayAt(t){const p=currentOverlay(),a=assets.get(p.overlay);return a&&overlayActive(p,t)?{a,local:t-overlayStart(p)+(p.overlaySource||0)}:null}",1)
+_DK411_JS = _DK411_JS.replace("function layerDuration(key){","function layerDuration(key){if(key==='overlay')return overlayLength(currentOverlay());",1)
+# Draw and synchronize every layer in stable creation order, independently of selection.
+import re as _dk_overlay_re
+_DK411_JS = _dk_overlay_re.sub(r"function drawOverlay\(t\)\{[^\n]*\}\nasync function syncOverlay\(t,play\)\{[^\n]*\}",r"""function drawOverlay(t){for(const p of overlayLayers().sort((a,b)=>Number(a.overlayId?.slice(1)||0)-Number(b.overlayId?.slice(1)||0))){if(!overlayActive(p,t))continue;const el=assets.get(p.overlay)?.el,w=cv.width,h=cv.height;if(!el?.videoWidth||!el.videoHeight||el.readyState<2)continue;const scale=Math.min(w/el.videoWidth,h/el.videoHeight)*(p.overlaySize??.45),dw=el.videoWidth*scale,dh=el.videoHeight*scale;ctx.save();ctx.globalAlpha=p.overlayAlpha??1;try{ctx.drawImage(el,(w-dw)*(p.overlayX??.5),(h-dh)*(p.overlayY??.5),dw,dh)}finally{ctx.restore()}}}
+async function syncOverlay(t,play){const layers=overlayLayers(),activeLayers=new Map();for(const p of layers)if(overlayActive(p,t))activeLayers.set(p.overlay,p);for(const id of new Set(layers.map(p=>p.overlay))){const a=assets.get(id),p=activeLayers.get(id);if(!a)continue;if(!p){a.el.pause();continue}const local=t-overlayStart(p)+(p.overlaySource||0);if(!a.el.getAttribute('src')||a.el.error){const ready=waitEvent(a.el,'loadedmetadata');a.el.src=a.url;a.el.load();await ready}if(!play||a.el.paused||Math.abs(a.el.currentTime-local)>.25)await seekMedia(a.el,local);if(a.gain)a.gain.gain.value=p.overlayVolume??1;if(play&&a.el.paused)await a.el.play();if(!play)a.el.pause()}}""",_DK411_JS,count=1)
+_DK411_JS = _DK411_JS.replace("(settings.overlay&&(settings.overlayVolume??1)>0)","overlayLayers().some(p=>(p.overlayVolume??1)>0)",1)
+_DK411_JS = _DK411_JS.replace("$('edOverlayRemove').onclick=()=>mutate(()=>{assets.get(settings.overlay)?.el.pause();settings.overlay=null});","$('edOverlayRemove').onclick=overlayRemoveSelected;",1)
+_DK411_JS = _DK411_JS.replace("if(editLane==='overlay')return status('Bindirme ayarlarını kullan.');","if(editLane==='overlay'){if(action==='split')overlaySplit();return}",1)
+_DK411_JS = _DK411_JS.replace("root.addEventListener('dk-delete',()=>{","root.addEventListener('dk-delete',()=>{if(editLane==='overlay')return overlayRemoveSelected();",1)
+_DK411_JS = _DK411_JS.replace("$('edDelete').onclick=()=>mutate(()=>{","$('edDelete').onclick=()=>{if(editLane==='overlay')return overlayRemoveSelected();mutate(()=>{",1).replace("scrub(time)});for(const [id,delta]","scrub(time)})};for(const [id,delta]",1)
+_DK411_JS = _DK411_JS.replace("editLane='media';selected=i;refresh();scrub(startOf(i))","editLane='media';selectTab('clip');root.classList.remove('ed-controls-open');selected=i;refresh();scrub(clamp(time,startOf(i),Math.max(startOf(i),startOf(i)+dur(clips[i])-.01)))",1)
+_DK411_JS = _DK411_JS.replace("String(i===selected)","String(editLane==='media'&&i===selected)",1)
+_DK411_JS = _DK411_JS.replace("pinchView.setPointerCapture(e.pointerId);overlayDrag=","pinchView.setPointerCapture(e.pointerId);chooseOverlay(b.dataset.overlayId);overlayDrag=",1)
+_DK411_JS = _DK411_JS.replace("b.setAttribute('aria-pressed','true')}\nfunction overlayLaneMove","for(const x of $('edOverlayLane').children)x.setAttribute('aria-pressed',String(x===b));for(const x of $('edTrack').children)x.setAttribute('aria-pressed','false');syncLayerUI()}\nfunction overlayLaneMove",1)
+_DK411_JS = _DK411_JS.replace("else refresh();scrub(time)}\npinchView.addEventListener('pointerdown',overlayLaneBegin","else{time=clamp(time,layerStart('overlay'),Math.max(layerStart('overlay'),layerStart('overlay')+layerDuration('overlay')-.01));refresh()}scrub(time)}\npinchView.addEventListener('pointerdown',overlayLaneBegin",1)
+_DK411_JS = _dk_overlay_re.sub(r"function renderOverlayLane\(\)\{[^\n]*\}",r"""function renderOverlayLane(){const lane=$('edOverlayLane');lane.replaceChildren();const layers=overlayLayers().sort((a,b)=>overlayStart(a)-overlayStart(b)),rows=[];for(const p of layers){const a=assets.get(p.overlay),at=overlayStart(p),len=overlayLength(p);if(!a||!len)continue;let row=rows.findIndex(end=>end<=at+.001);if(row<0)row=rows.length;rows[row]=at+len;const b=document.createElement('button');b.type='button';b.dataset.overlayId=p.overlayId;b.style.left=at*pixelsPerSecond+'px';b.style.width=Math.max(1,len*pixelsPerSecond)+'px';b.style.setProperty('top',(row*48+2)+'px','important');b.disabled=busy||playing||loading;b.setAttribute('aria-pressed',String(editLane==='overlay'&&p.overlayId===settings.overlayId));b.title=a.name;const src=a.poster||a.samples?.[0]?.src;if(src){b.style.backgroundImage='url("'+src+'")';b.style.backgroundSize='auto 100%';b.style.backgroundRepeat='repeat-x'}const caption=document.createElement('small');caption.textContent=len.toFixed(1)+' sn';b.append(caption);lane.append(b)}lane.style.setProperty('height',Math.max(0,rows.length*48)+'px','important');lane.style.setProperty('min-height',Math.max(0,rows.length*48)+'px','important');syncLayerUI()}""",_DK411_JS,count=1)
+_DK411_JS = _DK411_JS.replace("function renderTextLayers(){",r"""function syncLayerUI(){root.dataset.layerContext=editLane==='overlay'&&settings.overlay?'overlay':editLane==='media'&&clips.length?'media':'';queueMicrotask(syncLayerFrame)}
+function syncLayerFrame(){const frame=root.querySelector('.ed-layer-frame');if(!frame)return;const r=cv.getBoundingClientRect(),v=cv.parentElement.getBoundingClientRect();const q=editLane==='overlay'?overlayRect():{x:r.left,y:r.top,w:r.width,h:r.height};frame.hidden=busy||playing||!clips.length||!q||!['media','overlay'].includes(editLane)||(editLane==='overlay'&&!overlayAt(time));if(!frame.hidden)Object.assign(frame.style,{left:(q.x-v.left)+'px',top:(q.y-v.top)+'px',width:q.w+'px',height:q.h+'px'})}
+function renderTextLayers(){""",1)
+_DK411_JS = _DK411_JS.replace("function draw(t){queueMicrotask(syncTextRemove);","function draw(t){queueMicrotask(syncTextRemove);queueMicrotask(syncLayerFrame);",1)
+_DK411_JS = _DK411_JS.replace("function overlayReadout(id){","function overlayReadout(id){",1)
+_DK411_JS = _DK411_JS.replace("if(!playing)draw(time)};el.onchange","draw(time)};el.onchange",1)
+_DK411_JS = _DK411_JS.replace("g.moved=true;draw(time)},true);\nfunction finishOverlayGesture","g.moved=true;draw(time);syncLayerFrame()},true);\nfunction finishOverlayGesture",1)
+# Wire context-specific actions inside the project closure; no UI-only simulated edits.
+_DK411_JS = _DK411_JS.replace("function renderOverlayLane(){",r"""root.addEventListener('dk-overlay-add',()=>$('edOverlayFile').click());
+root.addEventListener('dk-overlay-delete',overlayRemoveSelected);
+root.addEventListener('dk-overlay-split',overlaySplit);
+root.addEventListener('dk-overlay-copy',overlayDuplicate);
+root.addEventListener('dk-layer-back',()=>{editLane='media';selectTab('clip');root.classList.remove('ed-controls-open');root.dataset.layerContext='';syncLayerFrame()});
+root.addEventListener('dk-overlay-panel',e=>{if(!settings.overlay)return;editLane='overlay';selectTab('overlay');root.dataset.overlayControl=e.detail;root.classList.add('ed-controls-open');refresh()});
+function renderOverlayLane(){""",1)
+_DK411_JS += r"""
+(()=>{const root=document.getElementById('ed'),tools=document.getElementById('edTools'),cv=document.getElementById('edCanvas');if(!root||!tools||!cv)return;
+const frame=document.createElement('div');frame.className='ed-layer-frame';frame.hidden=true;cv.parentElement.append(frame);
+const icons={back:'M15 5l-7 7 7 7',add:'M12 5v14M5 12h14',split:'M6 6l12 12M6 18L18 6',sound:'M3 9h4l5-4v14l-5-4H3zM16 9q4 3 0 6',alpha:'M12 3a9 9 0 1 0 0 18z',del:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',copy:'M8 8h12v12H8zM4 16V4h12',fx:'M12 3l2 6 7 3-7 2-2 7-2-7-7-2 7-3z',play:'M7 4l14 8-14 8z',crop:'M6 3v15h15M3 6h15v15',rotate:'M4 10a8 8 0 1 1 3 8M4 4v6h6'};
+function make(label,icon,action,ctx){const b=document.createElement('button');b.type='button';b.dataset.layerTool=ctx;b.setAttribute('aria-label',label);b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[icon]+'"/></svg><small></small>';b.querySelector('small').textContent=label;b.onclick=action;tools.append(b)}
+const emit=(name,detail)=>root.dispatchEvent(new CustomEvent(name,{detail}));
+for(const [label,icon,event] of [['Geri','back','dk-layer-back'],['Bindirme ekle','add','dk-overlay-add'],['Böl','split','dk-overlay-split'],['Sil','del','dk-overlay-delete'],['Çoğalt','copy','dk-overlay-copy']])make(label,icon,()=>emit(event),'overlay');
+make('Ses','sound',()=>emit('dk-overlay-panel','volume'),'overlay');make('Şeffaflık','alpha',()=>emit('dk-overlay-panel','alpha'),'overlay');
+const close=root.querySelector('.edclosepanel');if(close){close.textContent='✓';close.setAttribute('aria-label','Ayarları onayla')}
+})();
+"""
+_DK411_HTML += r"""<style>
+#ed .ed-layer-frame{position:absolute;pointer-events:none;border:1px solid #fff;z-index:7;box-sizing:border-box}
+#ed .ed-layer-frame[hidden]{display:none!important}
+#ed .ed-layer-frame:before,#ed .ed-layer-frame:after{content:'';position:absolute;width:7px;height:7px;border:1px solid white;background:#333;top:-4px}
+#ed .ed-layer-frame:before{left:-4px}#ed .ed-layer-frame:after{right:-4px}
+#ed #edTools button[data-layer-tool]{display:none!important}
+#ed[data-layer-context=overlay] #edTools button:not([data-layer-tool=overlay]){display:none!important}
+#ed[data-layer-context=overlay] #edTools button[data-layer-tool=overlay]{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+#ed #edTools button[data-layer-tool] svg{width:21px;height:21px}
+#ed #edTools button[data-layer-tool] small{font-size:10px;white-space:normal}
+#ed[data-overlay-control=volume] [data-panel=overlay] label[for=edOverlayAlpha],#ed[data-overlay-control=volume] #edOverlayAlpha,#ed[data-overlay-control=alpha] [data-panel=overlay] label[for=edOverlayVolume],#ed[data-overlay-control=alpha] #edOverlayVolume{display:none!important}
+#ed[data-layer-context=overlay] [data-panel=overlay]>.edrow,#ed[data-layer-context=overlay] [data-panel=overlay]>small{display:none!important}
+#ed[data-layer-context=overlay] .edclosepanel{width:36px!important;align-self:flex-end}
+#ed #edOverlayLane{overflow:hidden!important}
+</style>"""
