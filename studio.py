@@ -5980,3 +5980,15 @@ _DK411_HTML += r"""<style>
 #ed #edTextCancel,#ed #edTextConfirm{width:34px!important;min-width:34px!important;height:36px!important;min-height:36px!important;padding:2px!important;vertical-align:top;font-size:21px!important}
 #ed #edTextCancel{margin-right:3px!important}
 </style>"""
+
+# Text editor: cancel on the left, confirm on the right, new text centered.
+_DK411_JS = _DK411_JS.replace("if(wasEmpty&&settings.text){settings.textAt=", "if(wasEmpty&&settings.text){settings.pos='center';settings.textX=.5;settings.textY=.5;settings.textAt=",1)
+_DK411_JS = _DK411_JS.replace("const textConfirm=document.createElement('button');",r"""let textEditBaseline=null;
+const textCancel=document.createElement('button');textCancel.type='button';textCancel.id='edTextCancel';textCancel.textContent='×';textCancel.setAttribute('aria-label','Metin düzenlemesini iptal et');$('edText').before(textCancel);
+new MutationObserver(()=>{const open=root.dataset.edTab==='text'&&root.classList.contains('ed-controls-open');if(open&&textEditBaseline===null)textEditBaseline=snap();if(!open)textEditBaseline=null}).observe(root,{attributes:true,attributeFilter:['class','data-ed-tab']});
+textCancel.onclick=()=>{const baseline=textEditBaseline;textBefore=null;$('edText').blur();if(baseline){const old=JSON.parse(baseline).settings;for(const key of Object.keys(settings)){if(key==='text'||key==='pos'||key==='size'||key.startsWith('text'))delete settings[key]}for(const key of Object.keys(old)){if(key==='text'||key==='pos'||key==='size'||key.startsWith('text'))settings[key]=old[key]}refresh();draw(time)}root.classList.remove('ed-controls-open');textEditBaseline=null};
+const textConfirm=document.createElement('button');""",1)
+_DK411_HTML += r"""<style>
+#ed #edTextCancel{vertical-align:top;width:34px;min-height:34px!important;padding:3px!important;margin-right:3px!important;font-size:22px}
+#ed #edText{width:calc(100% - 78px)!important}
+</style>"""
