@@ -6918,3 +6918,83 @@ function setup(){for(const s of document.querySelectorAll('#ed select,#edExportO
 setup();document.addEventListener('click',e=>{if(e.target.closest('#ed,#edExportOptions'))queueMicrotask(setup)});document.addEventListener('change',e=>{if(e.target.closest('#ed,#edExportOptions'))queueMicrotask(setup)});
 })();
 """
+
+# Final feedback pass: scoped fixes, no changes to the main editor layout.
+_DK411_HTML += r"""<style>
+#ed,#ed *,#dkScopedPicker *,#edExportOptions *{-webkit-tap-highlight-color:transparent!important}
+#ed button:focus-visible,#dkScopedPicker button:focus-visible,#edExportOptions button:focus-visible{outline:1px solid #eee!important;outline-offset:1px}
+#ed #edTrack:empty{background:#292929!important;border-radius:5px}
+#ed.ed-controls-open .edsettingswrap{max-height:42dvh!important;overflow-y:auto!important;min-height:0!important}
+#ed[data-ed-tab=text].ed-controls-open .edsettingswrap{flex:0 1 auto!important;max-height:48dvh!important;overflow:auto!important;padding-bottom:8px!important}
+#ed .edTextTabs{display:flex!important;flex-wrap:wrap!important;overflow:visible!important;gap:4px!important}
+#ed .edTextTabs button{flex:1 1 auto!important;min-width:0!important;white-space:nowrap!important;font-size:10px!important;padding:4px 5px!important}
+#ed [data-text-page]:not([hidden]){min-width:0!important;box-sizing:border-box!important;padding-bottom:6px!important}
+#ed [data-text-page] input,#ed [data-text-page] .dk-scoped-trigger{max-width:100%!important;box-sizing:border-box!important}
+#ed .dk-volume-head{display:grid!important;grid-template-columns:35px 1fr 35px;text-align:center;align-items:center}
+#ed .dk7-head{position:sticky;top:0;z-index:3;background:#202020}
+#ed .dk-mini,#dkScopedPicker .dk-mini{width:68px;height:48px}
+#ed .dk-mini img,#dkScopedPicker .dk-mini img{object-fit:contain!important;image-rendering:auto}
+#ed .dk-rotate-choices{display:flex;gap:6px;justify-content:center;width:100%}
+#ed .dk-rotate-choices button{display:flex;flex-direction:column;align-items:center;gap:3px;flex:1;min-width:0!important;padding:5px!important}
+#ed .dk-rotate-choices svg{width:24px;height:24px}
+#ed .dk-rotate-choices button[aria-pressed=true]{border-color:#eee!important;background:#444!important}
+#ed .dk-crop-frame{position:absolute;z-index:19;border:1px solid white;box-sizing:border-box;pointer-events:none;box-shadow:0 0 0 2000px #0006}
+#ed .dk-crop-frame[hidden]{display:none!important}
+#ed .dk-crop-frame i{position:absolute;width:20px;height:20px;pointer-events:auto;touch-action:none;border:3px solid white;box-sizing:border-box}
+#ed .dk-crop-frame i[data-corner=tl]{left:-2px;top:-2px;border-right:0;border-bottom:0}
+#ed .dk-crop-frame i[data-corner=tr]{right:-2px;top:-2px;border-left:0;border-bottom:0}
+#ed .dk-crop-frame i[data-corner=bl]{left:-2px;bottom:-2px;border-right:0;border-top:0}
+#ed .dk-crop-frame i[data-corner=br]{right:-2px;bottom:-2px;border-left:0;border-top:0}
+#ed .dk-crop-frame:before,#ed .dk-crop-frame:after{content:'';position:absolute;inset:0;pointer-events:none}
+#ed .dk-crop-frame:before{left:33.333%;right:33.333%;border-left:1px solid #ffffff80;border-right:1px solid #ffffff80}
+#ed .dk-crop-frame:after{top:33.333%;bottom:33.333%;border-top:1px solid #ffffff80;border-bottom:1px solid #ffffff80}
+#ed[data-dk-tool="Kırp"] .edframe{display:none!important}
+#ed .dk-scoped-trigger[data-dk-hide]{display:none!important}
+#ed[data-dk-tool="Animasyon"] [data-panel=fx] .dk-scoped-trigger:not([data-dk-hide]),#ed[data-dk-tool="Filtre"] [data-panel=fx] .dk-scoped-trigger:not([data-dk-hide]){display:block!important;width:100%}
+</style>"""
+# Keep the custom trigger tied to its source selector in contextual panels.
+_DK411_JS = _DK411_JS.replace("!ids.includes(n.parentElement?.querySelector('select')?.id)", "!ids.includes(n.dataset.dkSource||n.parentElement?.querySelector('select')?.id)",1)
+_DK411_JS = _DK411_JS.replace("b.className='dk-scoped-trigger';b.setAttribute", "b.className='dk-scoped-trigger';b.dataset.dkSource=s.id;b.setAttribute",1)
+_DK411_JS = _DK411_JS.replace("const nodes=[child,...child.querySelectorAll('[id],label[for]')];", "const nodes=[child,...child.querySelectorAll('[id],label[for],[data-dk-source]')];",1)
+_DK411_JS = _DK411_JS.replace("!nodes.some(n=>ids.includes(n.id)||ids.includes(n.htmlFor))", "!nodes.some(n=>ids.includes(n.id)||ids.includes(n.htmlFor)||ids.includes(n.dataset.dkSource))",1)
+_DK411_JS = _DK411_JS.replace("!ns.some(x=>ids.includes(x.id)||ids.includes(x.htmlFor))", "!ns.some(x=>ids.includes(x.id)||ids.includes(x.htmlFor)||ids.includes(x.dataset.dkSource))",1)
+# Snapshot source with aspect ratio preserved; one shared image per opening.
+_DK411_JS = _DK411_JS.replace("c.width=96;c.height=64;c.getContext('2d').drawImage($('edCanvas'),0,0,96,64);frame=c.toDataURL('image/jpeg',.65);", "const src=$('edCanvas'),z=Math.min(1,360/Math.max(src.width,src.height));c.width=Math.max(1,Math.round(src.width*z));c.height=Math.max(1,Math.round(src.height*z));c.getContext('2d').drawImage(src,0,0,c.width,c.height);frame=c.toDataURL('image/png');",1)
+_DK411_JS = _DK411_JS.replace("if(animated.has(s.id))item.append(thumbnail('animation',o.value));", "if(animated.has(s.id))item.append(thumbnail(s.id==='edTextAnim'||s.id==='edTextOut'?'text':'animation',o.value));",1)
+_DK411_JS = _DK411_JS.replace("box.append(img);return box}", "if(mode==='text'){const t=document.createElement('span');t.textContent='Aa';t.style.cssText='position:absolute;inset:0;display:grid;place-items:center;color:#fff;background:#171717;font:bold 21px system-ui';t.style.animation=img.style.animation;box.append(t)}else box.append(img);return box}",1)
+# Context volume cancellation uses a dedicated snapshot, not the slider release.
+_DK411_JS = _DK411_JS.replace("let contextGainBefore=null;", "let contextGainBefore=null,dkFinalVolume=null;",1)
+_DK411_JS = _DK411_JS.replace("root.addEventListener('dk-context-volume-open',()=>{const key=", "root.addEventListener('dk-context-volume-open',()=>{dkFinalVolume={snapshot:snap(),past:past.slice(),future:future.slice()};const key=",1)
+_DK411_JS = _DK411_JS.replace("root.addEventListener('dk-context-volume',e=>{const key=", "root.addEventListener('dk-context-volume',e=>{if(e.detail.cancel){if(dkFinalVolume){const q=dkFinalVolume;dkFinalVolume=null;contextGainBefore=null;past.splice(0,past.length,...q.past);future.splice(0,future.length,...q.future);restore(q.snapshot);const c=clips[selected],a=editLane==='overlay'?assets.get(settings.overlay):editLane==='music'?assets.get(settings.music):editLane==='voice'?assets.get(settings.voice):assets.get(c?.id);const v=editLane==='overlay'?settings.overlayVolume:editLane==='music'?settings.musicVolume:editLane==='voice'?settings.voiceVolume:c?.volume??settings.original;if(a?.gain)a.gain.gain.value=v??1}return}const key=",1)
+_DK411_JS = _DK411_JS.replace('<div class="dk-volume-head"><span>Ses düzeyi</span>', '<div class="dk-volume-head"><button type="button" aria-label="İptal">×</button><span>Ses düzeyi</span>',1)
+_DK411_JS = _DK411_JS.replace("slider.onchange=()=>emit('dk-context-volume',{commit:true});panel.querySelector('button').onclick=", "slider.onchange=()=>{};panel.querySelector('[aria-label=İptal]').onclick=()=>{emit('dk-context-volume',{cancel:true});root.classList.remove('dk-volume-open','ed-controls-open')};panel.querySelector('[aria-label=Onayla]').onclick=",1)
+# Actual crop rectangle is stored on the selected clip and used by the canvas renderer.
+_DK411_JS = _DK411_JS.replace("ctx.drawImage(source,-iw*scale/2,-ih*scale/2,iw*scale,ih*scale)", "dkFinalDrawCrop(source,c,iw,ih,scale)",1)
+_DK411_JS = _DK411_JS.replace("function dk7Preset(p){",r"""function dkFinalDrawCrop(source,c,iw,ih,scale){const q=c.dkCrop;if(!q){ctx.drawImage(source,-iw*scale/2,-ih*scale/2,iw*scale,ih*scale);return}const sw=source.videoWidth||source.naturalWidth||source.width,sh=source.videoHeight||source.naturalHeight||source.height;if(!sw||!sh)return;const rw=iw*q.w,rh=ih*q.h,z=Math.min(cv.width/(c.rotate%180?rh:rw),cv.height/(c.rotate%180?rw:rh));ctx.drawImage(source,q.x*sw,q.y*sh,q.w*sw,q.h*sh,-rw*z/2,-rh*z/2,rw*z,rh*z)}
+let dkCropDraft=null;
+root.addEventListener('dk-final-crop-read',()=>{const c=clips[selected];if(!c)return;dkCropDraft={...(c.dkCrop||{x:0,y:0,w:1,h:1})};root.dispatchEvent(new CustomEvent('dk-final-crop-value',{detail:dkCropDraft}))});
+root.addEventListener('dk-final-crop-set',e=>{dkCropDraft={...e.detail}});
+root.addEventListener('dk-final-crop-apply',()=>{if(!dkCropDraft||!clips[selected])return;const q=dkCropDraft;dkCropDraft=null;mutate(()=>{clips[selected].dkCrop=q});});
+function dk7Preset(p){""",1)
+_DK411_JS += r"""
+(()=>{
+const root=document.getElementById('ed'),cv=document.getElementById('edCanvas'),tools=document.getElementById('edTools');if(!root||!cv||!tools)return;
+const $=id=>document.getElementById(id),emit=(n,d)=>root.dispatchEvent(new CustomEvent(n,{detail:d}));
+const paths={'Animasyon':'M4 5h16v14H4zM10 8l6 4-6 4z','Süre':'M12 7v5l3 2M9 2h6M12 4a9 9 0 1 0 0 18a9 9 0 1 0 0-18','Şablon':'M3 4h18v16H3zM3 9h18M10 9v11'};
+for(const b of tools.querySelectorAll('[data-text-context]')){const label=(b.getAttribute('aria-label')||b.textContent).trim();if(paths[label]){b.setAttribute('aria-label',label);b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="'+paths[label]+'"/></svg><small>'+label+'</small>'}}
+const pageMap={'Stil':'style','Yazı tipi':'font','Efekt':'effect','Animasyon':'anim','Süre':'timing','Şablon':'templates'};
+tools.addEventListener('click',e=>{const b=e.target.closest('[data-text-context]');if(!b)return;const label=(b.getAttribute('aria-label')||b.textContent).trim(),page=pageMap[label];if(page)queueMicrotask(()=>{const p=root.querySelector('[data-text-tab="'+page+'"]');if(p)p.click()})},true);
+const rotate=$('edRotate');if(rotate){const row=document.createElement('div');row.className='dk-rotate-choices';row.dataset.dkSource='edRotate';for(const o of rotate.options){const b=document.createElement('button');b.type='button';b.dataset.dkSource='edRotate';b.innerHTML='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><g transform="rotate('+Number(o.value)+' 16 16)"><rect x="10" y="4" width="12" height="24" rx="2"/><path d="M13 17l3-5 3 5z"/></g></svg><small>'+o.textContent+'</small>';b.onclick=()=>{rotate.value=o.value;rotate.dispatchEvent(new Event('change',{bubbles:true}));syncRotate()};row.append(b)}rotate.after(row);const trigger=rotate.parentElement.querySelector('.dk-scoped-trigger');if(trigger)trigger.style.setProperty('display','none','important');function syncRotate(){[...row.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(rotate.options[i].value===rotate.value)))}rotate.addEventListener('change',syncRotate);tools.addEventListener('click',()=>queueMicrotask(syncRotate));syncRotate()}
+const frame=document.createElement('div');frame.className='dk-crop-frame';frame.hidden=true;cv.parentElement.append(frame);for(const corner of ['tl','tr','bl','br']){const h=document.createElement('i');h.dataset.corner=corner;frame.append(h)}
+let q={x:0,y:0,w:1,h:1},drag=null;
+function layout(){const r=cv.getBoundingClientRect(),p=cv.parentElement.getBoundingClientRect();Object.assign(frame.style,{left:r.left-p.left+q.x*r.width+'px',top:r.top-p.top+q.y*r.height+'px',width:q.w*r.width+'px',height:q.h*r.height+'px'})}
+root.addEventListener('dk-final-crop-value',e=>{q={...e.detail};layout()});
+function showCrop(){const on=root.classList.contains('ed-controls-open')&&root.dataset.dkTool==='Kırp';if(on&&frame.hidden){frame.hidden=false;emit('dk-final-crop-read');requestAnimationFrame(layout)}else if(!on)frame.hidden=true}
+tools.addEventListener('click',()=>queueMicrotask(showCrop));root.addEventListener('dk-panel-confirm',()=>{frame.hidden=true});root.addEventListener('dk-panel-cancel',()=>{frame.hidden=true});
+root.addEventListener('click',e=>{if(!frame.hidden&&e.target.closest('.ed-panel-head [aria-label=Onayla]'))emit('dk-final-crop-apply')},true);
+frame.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-corner]');if(!h)return;e.preventDefault();e.stopPropagation();drag={id:e.pointerId,corner:h.dataset.corner,start:{...q},x:e.clientX,y:e.clientY};h.setPointerCapture(e.pointerId)});
+frame.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const r=cv.getBoundingClientRect(),dx=(e.clientX-drag.x)/r.width,dy=(e.clientY-drag.y)/r.height,a=drag.start,cl=(v,l,h)=>Math.max(l,Math.min(h,v));let l=a.x,t=a.y,rr=a.x+a.w,bb=a.y+a.h;if(drag.corner.includes('l'))l=cl(l+dx,0,rr-.12);else rr=cl(rr+dx,l+.12,1);if(drag.corner.includes('t'))t=cl(t+dy,0,bb-.12);else bb=cl(bb+dy,t+.12,1);q={x:l,y:t,w:rr-l,h:bb-t};layout();emit('dk-final-crop-set',q)});
+for(const n of ['pointerup','pointercancel'])frame.addEventListener(n,()=>{drag=null});
+if(window.ResizeObserver)new ResizeObserver(()=>{if(!frame.hidden)layout()}).observe(cv);
+})();
+"""
