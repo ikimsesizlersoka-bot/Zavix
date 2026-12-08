@@ -6372,3 +6372,60 @@ _DK411_HTML += r"""<style>
 #ed .edclosepanel{display:none!important}
 #ed .ed-layer-frame{max-width:100%;max-height:100%;overflow:hidden}
 </style>"""
+
+
+# Stage 6: independent duplicated-layer selection, single contextual gain and free canvas transforms.
+_DK411_JS = _DK411_JS.replace("function focusMain(i){",r"""function focusOverlay(id){if(busy||loading||playing||!overlayLayers().some(p=>p.overlayId===id))return;chooseOverlay(id);editLane='overlay';selectTab('overlay');root.classList.remove('ed-controls-open');delete root.dataset.overlayControl;time=clamp(time,overlayStart(currentOverlay()),Math.max(overlayStart(currentOverlay()),overlayStart(currentOverlay())+overlayLength(currentOverlay())-.01));refresh();scrub(time)}
+root.addEventListener('dk-overlay-focus',e=>focusOverlay(e.detail));
+function focusMain(i){""",1)
+_DK411_JS = _DK411_JS.replace("b.dataset.overlayId=p.overlayId;b.style.left", "b.dataset.overlayId=p.overlayId;b.setAttribute('aria-label','Bindirme '+p.overlayId);b.onclick=()=>focusOverlay(p.overlayId);b.style.left",1)
+_DK411_JS = _DK411_JS.replace("const src=a.poster||a.samples?.[0]?.src;if(src){b.style.backgroundImage", "const src=a.poster||a.samples?.[0]?.src||a.samples?.[0];if(typeof src==='string'&&src){b.style.backgroundImage")
+_DK411_JS = _DK411_JS.replace("clamp(g.size*overlayDistance()/g.distance,.2,1)", "clamp(g.size*overlayDistance()/g.distance,.1,5)",1)
+_DK411_JS = _DK411_JS.replace("Math.max(1,q.r.width-q.w),0,1", "(Math.abs(q.r.width-q.w)<1?1:q.r.width-q.w),-4,5",1).replace("Math.max(1,q.r.height-q.h),0,1", "(Math.abs(q.r.height-q.h)<1?1:q.r.height-q.h),-4,5",1)
+# Use the rendered asset geometry rather than the canvas bounds for the selected main layer.
+_DK411_JS = _DK411_JS.replace("function syncLayerFrame(){",r"""function mainLayerRect(){const c=clips[selected],a=c&&assets.get(c.id),el=a?.el,r=cv.getBoundingClientRect();if(!el)return null;const iw=a.kind==='image'?el.naturalWidth:el.videoWidth,ih=a.kind==='image'?el.naturalHeight:el.videoHeight;if(!iw||!ih)return {x:r.left,y:r.top,w:r.width,h:r.height};const rotated=c.rotate%180!==0,rw=rotated?ih:iw,rh=rotated?iw:ih,s=(c.fit==='cover'?Math.max(cv.width/rw,cv.height/rh):Math.min(cv.width/rw,cv.height/rh))*(c.zoom||1),w=rw*s*r.width/cv.width,h=rh*s*r.height/cv.height;return {x:r.left+r.width/2+(c.panX||0)*r.width/100-w/2,y:r.top+r.height/2+(c.panY||0)*r.height/100-h/2,w,h}}
+function syncLayerFrame(){""",1)
+_DK411_JS = _DK411_JS.replace("editLane==='overlay'?overlayRect():{x:r.left,y:r.top,w:r.width,h:r.height}", "editLane==='overlay'?overlayRect():mainLayerRect()",1)
+_DK411_JS = _DK411_JS.replace("clamp(Number(c.zoom)||1,.5,3)", "clamp(Number(c.zoom)||1,.1,5)",1).replace("clamp(Number(c.panX)||0,-100,100)", "clamp(Number(c.panX)||0,-250,250)",1).replace("clamp(Number(c.panY)||0,-100,100)", "clamp(Number(c.panY)||0,-250,250)",1)
+# Unified pointer gesture handles both main and overlay; capture at document before older canvas handlers.
+_DK411_JS = _DK411_JS.replace("function mainLayerRect(){",r"""const freePointers=new Map();let freeGesture=null;
+function freeDistance(){const [a,b]=freePointers.values();return a&&b?Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)):1}
+function freeBaseline(){const p=freePointers.values().next().value,c=clips[selected],g=freeGesture;if(!p||!g)return;g.x=p.x;g.y=p.y;g.zoom=g.lane==='overlay'?(settings.overlaySize??.45):(c.zoom||1);g.px=g.lane==='overlay'?(settings.overlayX??.5):(c.panX||0);g.py=g.lane==='overlay'?(settings.overlayY??.5):(c.panY||0);g.distance=freeDistance()}
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.edpreview')||e.target.closest('button')||busy||loading||playing||!clips[selected]||!['media','overlay'].includes(editLane)||editLane==='overlay'&&!overlayAt(time))return;const q=editLane==='overlay'?overlayRect():mainLayerRect();if(!q)return;if(!freeGesture&&(e.clientX<q.x-12||e.clientX>q.x+q.w+12||e.clientY<q.y-12||e.clientY>q.y+q.h+12))return;e.preventDefault();e.stopImmediatePropagation();try{cv.setPointerCapture(e.pointerId)}catch{}freePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!freeGesture)freeGesture={lane:editLane,before:snap(),changed:false};freeBaseline()},true);
+document.addEventListener('pointermove',e=>{const g=freeGesture;if(!g||!freePointers.has(e.pointerId))return;e.preventDefault();e.stopImmediatePropagation();freePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});const r=cv.getBoundingClientRect(),c=clips[selected];if(!r.width||!r.height)return;if(freePointers.size>=2){const z=clamp(g.zoom*freeDistance()/g.distance,.1,5);if(g.lane==='overlay')settings.overlaySize=z;else c.zoom=z}else if(g.lane==='overlay'){const q=overlayRect();if(!q)return;const dx=r.width-q.w,dy=r.height-q.h;settings.overlayX=clamp(g.px+(e.clientX-g.x)/(Math.abs(dx)<1?1:dx),-4,5);settings.overlayY=clamp(g.py+(e.clientY-g.y)/(Math.abs(dy)<1?1:dy),-4,5)}else{c.panX=clamp(g.px+(e.clientX-g.x)*100/r.width,-250,250);c.panY=clamp(g.py+(e.clientY-g.y)*100/r.height,-250,250)}g.changed=true;draw(time);syncLayerFrame()},true);
+function freeEnd(e){const g=freeGesture;if(!g||!freePointers.has(e.pointerId))return;e.stopImmediatePropagation();freePointers.delete(e.pointerId);if(freePointers.size){freeBaseline();return}freeGesture=null;if(g.changed){past.push(g.before);if(past.length>25)past.shift();future=[];refresh();draw(time)}}
+document.addEventListener('pointerup',freeEnd,true);document.addEventListener('pointercancel',freeEnd,true);
+root.addEventListener('dk-context-volume',e=>{const key=editLane==='music'?'musicVolume':editLane==='overlay'?'overlayVolume':editLane==='voice'?'voiceVolume':'original';if(e.detail.commit){if(contextGainBefore!==null){past.push(contextGainBefore);if(past.length>25)past.shift();future=[];contextGainBefore=null}return}if(busy||loading)return;if(contextGainBefore===null)contextGainBefore=snap();const value=clamp(Number(e.detail.value),0,2);if(key==='original'&&clips[selected])clips[selected].volume=value;else settings[key]=value;const a=key==='overlayVolume'?assets.get(settings.overlay):key==='musicVolume'?assets.get(settings.music):key==='voiceVolume'?assets.get(settings.voice):assets.get(clips[selected]?.id);if(a?.gain)a.gain.gain.value=value});
+let contextGainBefore=null;
+root.addEventListener('dk-context-volume-open',()=>{const key=editLane==='music'?'musicVolume':editLane==='overlay'?'overlayVolume':editLane==='voice'?'voiceVolume':'original';const value=key==='original'?(clips[selected]?.volume??settings.original??1):(settings[key]??1);root.dispatchEvent(new CustomEvent('dk-context-volume-value',{detail:value}));root.classList.add('dk-volume-open')});
+function mainLayerRect(){""",1)
+_DK411_JS = _DK411_JS.replace("a.gain.gain.value=settings.original;", "a.gain.gain.value=p.c.volume??settings.original;",1)
+_DK411_JS = _DK411_JS.replace("key==='music'?settings.musicVolume:1", "key==='music'?settings.musicVolume:(settings.voiceVolume??1)")
+# New UI lives outside legacy panels; a single slider is opened for the selected layer.
+_DK411_JS += r"""
+(()=>{const root=document.getElementById('ed'),tools=document.getElementById('edTools'),lane=document.getElementById('edOverlayLane');if(!root||!tools||!lane)return;const emit=(n,d)=>root.dispatchEvent(new CustomEvent(n,{detail:d}));
+let tap=null;document.addEventListener('pointerdown',e=>{const b=e.target.closest('#edOverlayLane button[data-overlay-id]');tap=b?{id:e.pointerId,key:b.dataset.overlayId,x:e.clientX,y:e.clientY}:null},true);
+document.addEventListener('pointerup',e=>{const t=tap;tap=null;if(t&&t.id===e.pointerId&&Math.hypot(e.clientX-t.x,e.clientY-t.y)<8)queueMicrotask(()=>emit('dk-overlay-focus',t.key))},true);
+const panel=document.createElement('div');panel.className='dk-context-volume';panel.innerHTML='<div class="dk-volume-head"><span>Ses düzeyi</span><button type="button" aria-label="Onayla">✓</button></div><div class="dk-volume-read"><output>100%</output></div><input type="range" min="0" max="2" step=".01" value="1" aria-label="Ses düzeyi"><div class="dk-slider-scale"><span>0</span><span>200</span></div>';root.append(panel);const slider=panel.querySelector('input'),out=panel.querySelector('output');const update=()=>{out.textContent=Math.round(Number(slider.value)*100)+'%';slider.style.setProperty('--fill',Number(slider.value)*50+'%')};
+root.addEventListener('dk-context-volume-value',e=>{slider.value=e.detail;update()});slider.oninput=()=>{update();emit('dk-context-volume',{value:slider.value})};slider.onchange=()=>emit('dk-context-volume',{commit:true});panel.querySelector('button').onclick=()=>{emit('dk-context-volume',{commit:true});root.classList.remove('dk-volume-open','ed-controls-open')};
+root.addEventListener('click',e=>{const b=e.target.closest('#edTools button');if(!b)return;const label=b.getAttribute('aria-label')||b.textContent.trim();if((b.dataset.layerTool==='media'||b.dataset.layerTool==='overlay')&&/^Ses( düzeyi)?$/i.test(label)){e.preventDefault();e.stopImmediatePropagation();root.classList.remove('ed-controls-open');emit('dk-context-volume-open')}},true);
+root.addEventListener('dk-main-focus',()=>root.classList.remove('dk-volume-open'));root.addEventListener('dk-overlay-focus',()=>root.classList.remove('dk-volume-open'));
+for(const id of ['edMusicLane','edVoiceLane'])document.getElementById(id)?.addEventListener('click',()=>{root.classList.remove('ed-controls-open');emit('dk-context-volume-open')});
+})();
+"""
+_DK411_HTML += r"""<style>
+#ed #edOverlayLane{flex-shrink:0!important;overflow:visible!important}
+#ed #edOverlayLane button[data-overlay-id]{position:absolute!important;z-index:2;pointer-events:auto!important;min-width:1px!important;background-size:auto 100%!important;background-repeat:repeat-x!important}
+#ed #edOverlayLane button[data-overlay-id][aria-pressed=true]{z-index:3;outline:2px solid #fff!important}
+#ed .ed-layer-frame{max-width:none!important;max-height:none!important;overflow:visible!important}
+#ed .edpreview{touch-action:none!important}
+#ed .dk-context-volume{display:none;background:#202020;color:#eee;padding:6px 12px 10px;flex:0 0 auto;z-index:12}
+#ed.dk-volume-open .dk-context-volume{display:block}
+#ed.dk-volume-open #edTools,#ed.dk-volume-open .edsettingswrap{display:none!important}
+#ed .dk-volume-head{display:flex;align-items:center;justify-content:space-between;font-size:13px}
+#ed .dk-volume-head button{border:0!important;background:transparent!important;min-height:30px!important;width:35px!important;padding:0!important;font-size:19px}
+#ed .dk-volume-read{text-align:center;font-size:13px}
+#ed .dk-context-volume input{-webkit-appearance:none!important;appearance:none!important;background:transparent!important;border:0!important;padding:0!important;min-height:32px!important;touch-action:none}
+#ed .dk-context-volume input::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:linear-gradient(to right,#ddd var(--fill,50%),#555 var(--fill,50%))}
+#ed .dk-context-volume input::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#eee;margin-top:-6.5px}
+</style>"""
