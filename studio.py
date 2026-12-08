@@ -5560,7 +5560,7 @@ _DK411_JS = _DK411_JS.replace(
 "finally{playing=false;refresh();const action=pendingEdit;pendingEdit=null;if(action)action()}",1
 ).replace(
 "$('edSplit').onclick=()=>{",
-r"""function requestClipEdit(action){if(busy||loading||!clips.length)return;const target=time;const perform=()=>{time=clamp(target,0,total());const p=locate(time);if(!p)return;selected=p.i;refresh();if(action==='split')$('edSplit').click();else{selectTab('clip');root.classList.add('ed-controls-open');$('edStart').focus();scrub(time)}};if(playing){pendingEdit=perform;stopRequested=true}else perform()}
+r"""function requestClipEdit(action){if(busy||loading||!clips.length)return;const target=time;const perform=()=>{time=clamp(target,0,total());const p=locate(time);if(!p)return;selected=p.i;refresh();if(action==='split')$('edSplit').click();else{root.classList.remove('ed-controls-open');const c=p.c,local=p.local,d=dur(c);if(local<.25||d-local<.25){status('Kesmek için imleci klibin içine getir.');return}const cutAt=c.start+local;mutate(()=>{if(local<=d/2){c.start=cutAt;time=startOf(p.i)}else{c.end=cutAt;time=Math.min(total(),startOf(p.i)+dur(c))}});scrub(time);status('Video imleçten kesildi.')}};if(playing){pendingEdit=perform;stopRequested=true}else perform()}
 root.addEventListener('dk-cut',()=>requestClipEdit('cut'));
 root.addEventListener('dk-split',()=>requestClipEdit('split'));
 $('edSplit').onclick=()=>{""",1
