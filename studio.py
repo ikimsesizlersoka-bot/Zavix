@@ -6429,3 +6429,41 @@ _DK411_HTML += r"""<style>
 #ed .dk-context-volume input::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:linear-gradient(to right,#ddd var(--fill,50%),#555 var(--fill,50%))}
 #ed .dk-context-volume input::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#eee;margin-top:-6.5px}
 </style>"""
+
+
+# Stage 6 final polish: timeline pinch priority, exact frame guides and sequential duplication.
+_DK411_JS = _DK411_JS.replace("const step=pixelsPerSecond>=70?1:pixelsPerSecond>=35?2:5;", "const step=pixelsPerSecond>=130?.5:pixelsPerSecond>=65?1:pixelsPerSecond>=32?2:5;",1)
+_DK411_JS = _DK411_JS.replace("function overlayStart(p){return clamp(Number(p.overlayAt)||0,0,Math.max(0,total()-.25))}", "function overlayStart(p){return Math.max(0,Number(p.overlayAt)||0)}",1)
+_DK411_JS = _DK411_JS.replace("const at=overlayStart(p)+overlayLength(p),length=overlayLength(p);if(length<.25||at+length>total()+.001)return status('Bindirmeyi çoğaltmak için ana videoda yeterli süre olmalı.');", "const at=overlayStart(p)+overlayLength(p),length=overlayLength(p);if(length<.25||at+length>total()+.001)return status('Bindirme kopyası için ana videoya yeterli süre ekle.');",1)
+_DK411_JS = _DK411_JS.replace("loadOverlay({...p,overlay:id,overlayId:'o'+(++serial),overlayAt:at,overlayLength:length});time=at;", "loadOverlay({...p,overlay:id,overlayId:'o'+(++serial),overlayAt:at,overlayLength:length});editLane='overlay';time=at;root.classList.remove('ed-controls-open');",1)
+_DK411_JS = _DK411_JS.replace("function overlayLength(p){", "function overlayLength(p){",1)
+_DK411_JS = _DK411_JS.replace("function fitPreview(){const rect=viewport.getBoundingClientRect();if(!rect.width||!rect.height)return;const scale=Math.min(rect.width/cv.width,rect.height/cv.height);", "function fitPreview(){const rect=viewport.getBoundingClientRect();if(!rect.width||!rect.height)return;const scale=Math.min(Math.max(1,rect.width-16)/cv.width,Math.max(1,rect.height-16)/cv.height);",1)
+_DK411_JS = _DK411_JS.replace("if(!e.target.closest('.edpreview')||e.target.closest('button')", "if(e.target!==cv||e.target.closest('button')",1)
+_DK411_JS = _DK411_JS.replace("const z=clamp(g.zoom*freeDistance()/g.distance,.1,5);if(g.lane==='overlay')settings.overlaySize=z;else c.zoom=z",r"""let z=clamp(g.zoom*freeDistance()/g.distance,.1,5);let target=1;if(g.lane==='overlay'){const a=assets.get(settings.overlay)?.el;if(a?.videoWidth&&a.videoHeight)target=Math.max(cv.width/a.videoWidth,cv.height/a.videoHeight)/Math.min(cv.width/a.videoWidth,cv.height/a.videoHeight)}else{const a=assets.get(c.id),el=a?.el,iw=a?.kind==='image'?el?.naturalWidth:el?.videoWidth,ih=a?.kind==='image'?el?.naturalHeight:el?.videoHeight;if(iw&&ih&&c.fit!=='cover'){const rw=c.rotate%180?ih:iw,rh=c.rotate%180?iw:ih;target=Math.max(cv.width/rw,cv.height/rh)/Math.min(cv.width/rw,cv.height/rh)}}const near=Math.abs(z-target)/target<.035;if(near)z=target;root.classList.toggle('dk-frame-snap',near);if(g.lane==='overlay')settings.overlaySize=z;else c.zoom=z""",1)
+_DK411_JS = _DK411_JS.replace("freeGesture=null;if(g.changed)", "freeGesture=null;root.classList.remove('dk-frame-snap');if(g.changed)",1)
+# A second finger takes priority over an in-progress single-finger timeline edit.
+_DK411_JS = _DK411_JS.replace("function focusOverlay(id){",r"""const timelineTouches=new Map();let timelinePinch=null,timelinePinchRaf=0,timelinePinchNext=null;
+function timelinePair(){const [a,b]=timelineTouches.values();return {dist:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),center:(a.x+b.x)/2-pinchView.getBoundingClientRect().left}}
+document.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!e.target.closest('#edTimeline')||busy||loading||!clips.length)return;timelineTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(timelineTouches.size!==2)return;const q=timelinePair();timelinePinch={dist:q.dist,scale:pixelsPerSecond,anchor:(pinchView.scrollLeft+q.center)/pixelsPerSecond};gesture=null;fingers.clear();trimDrag=null;overlayDrag=null;seekPointer=null;pinchSuppress=performance.now()+500;for(const id of timelineTouches.keys()){try{pinchView.setPointerCapture(id)}catch{}}e.preventDefault();e.stopImmediatePropagation()},true);
+document.addEventListener('pointermove',e=>{if(!timelineTouches.has(e.pointerId))return;timelineTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!timelinePinch)return;e.preventDefault();e.stopImmediatePropagation();if(timelineTouches.size!==2)return;const q=timelinePair();timelinePinchNext={scale:clamp(timelinePinch.scale*q.dist/timelinePinch.dist,Math.min(timelineMinScale(),160),240),center:q.center,anchor:timelinePinch.anchor};if(!timelinePinchRaf)timelinePinchRaf=requestAnimationFrame(()=>{timelinePinchRaf=0;const p=timelinePinchNext;if(!p)return;timelinePinchNext=null;pixelsPerSecond=p.scale;refresh();pinchView.scrollLeft=Math.max(0,p.anchor*p.scale-p.center)})},true);
+function timelineTouchEnd(e){if(!timelineTouches.has(e.pointerId))return;timelineTouches.delete(e.pointerId);if(!timelinePinch)return;e.preventDefault();e.stopImmediatePropagation();pinchSuppress=performance.now()+450;if(!timelineTouches.size){timelinePinch=null;refresh()}}
+document.addEventListener('pointerup',timelineTouchEnd,true);document.addEventListener('pointercancel',timelineTouchEnd,true);
+function focusOverlay(id){""",1)
+# The fixed output frame is separate from the selected media outline.
+_DK411_JS += r"""
+(()=>{const root=document.getElementById('ed'),cv=document.getElementById('edCanvas');if(!root||!cv)return;const frame=document.createElement('div');frame.className='dk-output-frame';cv.parentElement.append(frame);
+const update=()=>{const r=cv.getBoundingClientRect(),p=cv.parentElement.getBoundingClientRect();Object.assign(frame.style,{left:(r.left-p.left)+'px',top:(r.top-p.top)+'px',width:r.width+'px',height:r.height+'px'})};
+if(window.ResizeObserver){const ro=new ResizeObserver(update);ro.observe(cv);ro.observe(cv.parentElement)}update();
+})();
+"""
+_DK411_HTML += r"""<style>
+#ed #edPlayhead{width:1px!important;pointer-events:none!important}
+#ed #edPlayhead:before{width:4px!important;height:4px!important;left:-1.5px!important;pointer-events:none!important}
+#ed #edTimeline,#ed #edTimelineInner{touch-action:none!important}
+#ed .edpreview{touch-action:pan-y!important}
+#ed #edCanvas{touch-action:none!important}
+#ed .dk-output-frame{position:absolute;pointer-events:none;z-index:6;box-sizing:border-box;border:1px solid #ddd;border-radius:0!important}
+#ed.dk-frame-snap .dk-output-frame{border:2px solid #fff;box-shadow:0 0 4px #fff9}
+#ed .ed-layer-frame{z-index:7}
+@media(max-width:700px){#ed:not(.ed-controls-open):not(.dk-volume-open){height:auto!important;min-height:100dvh!important;max-height:none!important;overflow:visible!important}#ed:not(.ed-controls-open):not(.dk-volume-open) .edpreviewgroup{flex:0 0 auto!important;min-height:0!important}#ed:not(.ed-controls-open):not(.dk-volume-open) .edpreviewgroup .edpreview{height:38dvh!important;flex:none!important}#ed:not(.ed-controls-open):not(.dk-volume-open) .edworkspace{max-height:35dvh!important;overflow:auto!important}}
+</style>"""
