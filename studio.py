@@ -5981,18 +5981,6 @@ _DK411_HTML += r"""<style>
 #ed #edTextCancel{margin-right:3px!important}
 </style>"""
 
-# Text editor: cancel on the left, confirm on the right, new text centered.
-_DK411_JS = _DK411_JS.replace("if(wasEmpty&&settings.text){settings.textAt=", "if(wasEmpty&&settings.text){settings.pos='center';settings.textX=.5;settings.textY=.5;settings.textAt=",1)
-_DK411_JS = _DK411_JS.replace("const textConfirm=document.createElement('button');",r"""let textEditBaseline=null;
-const textCancel=document.createElement('button');textCancel.type='button';textCancel.id='edTextCancel';textCancel.textContent='×';textCancel.setAttribute('aria-label','Metin düzenlemesini iptal et');$('edText').before(textCancel);
-new MutationObserver(()=>{const open=root.dataset.edTab==='text'&&root.classList.contains('ed-controls-open');if(open&&textEditBaseline===null)textEditBaseline=snap();if(!open)textEditBaseline=null}).observe(root,{attributes:true,attributeFilter:['class','data-ed-tab']});
-textCancel.onclick=()=>{const baseline=textEditBaseline;textBefore=null;$('edText').blur();if(baseline){const old=JSON.parse(baseline).settings;for(const key of Object.keys(settings)){if(key==='text'||key==='pos'||key==='size'||key.startsWith('text'))delete settings[key]}for(const key of Object.keys(old)){if(key==='text'||key==='pos'||key==='size'||key.startsWith('text'))settings[key]=old[key]}refresh();draw(time)}root.classList.remove('ed-controls-open');textEditBaseline=null};
-const textConfirm=document.createElement('button');""",1)
-_DK411_HTML += r"""<style>
-#ed #edTextCancel{vertical-align:top;width:34px;min-height:34px!important;padding:3px!important;margin-right:3px!important;font-size:22px}
-#ed #edText{width:calc(100% - 78px)!important}
-</style>"""
-
 # Compact inline dropdowns in the text editor; keep the native selects as state controls.
 _DK411_HTML += r"""<style>
 #ed .ed-inline-choice{position:relative;width:100%;min-width:0}
@@ -6021,3 +6009,16 @@ _DK411_JS += r"""
  new MutationObserver(()=>{if(!root.classList.contains('ed-controls-open'))closeAll();for(const w of widgets){const sel=w.trigger.parentElement.querySelector('select');w.trigger.textContent=(sel.selectedOptions[0]?.textContent||'Seç')+'  ⌄';w.trigger.disabled=sel.disabled}}).observe(root,{attributes:true,attributeFilter:['class','data-ed-tab']});
 })();
 """
+
+# Compact typography and a practical collection of text presets.
+_DK411_JS = _DK411_JS.replace("['Altın','#ffd477','serif','shadow']]", "['Altın','#ffd477','serif','shadow'],['Retro','#ffb984','monospace','outline'],['Pastel','#f9c6df','system-ui','plain'],['Daktilo','#ffffff','monospace','plain'],['El yazısı','#f5e2ff','cursive','shadow'],['Gece','#a9bcff','system-ui','glow'],['Sinematik','#fff1c9','serif','shadow'],['Kırmızı','#ff6464','system-ui','outline'],['Buz','#a8eaff','system-ui','glow']]",1)
+_DK411_JS = _DK411_JS.replace('<option value="cursive">El yazısı</option>', '<option value="cursive">El yazısı</option><option value="sans-serif">Sade</option><option value="Georgia, serif">Zarif</option><option value="Arial, sans-serif">Modern</option><option value="Courier New, monospace">Retro</option><option value="Times New Roman, serif">Geleneksel</option>',1)
+_DK411_HTML += r"""<style>
+#ed [data-panel=text]{font-size:12px!important;padding:7px!important}
+#ed #edText{font-size:13px!important;min-height:36px!important;height:36px!important;line-height:1.3;padding:6px!important}
+#ed .edTextTabs{gap:4px;margin:4px 0!important}
+#ed .edTextTabs button{font-size:11px!important;min-height:30px!important;padding:4px 7px!important;font-weight:500}
+#ed[data-ed-tab=text] [data-text-page=templates]:not([hidden]){grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;max-height:145px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+#ed[data-ed-tab=text] [data-text-page=templates] button{min-height:38px!important;height:38px!important;font-size:12px!important;padding:3px!important;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ed [data-panel=text] .ed-inline-choice>button,#ed [data-panel=text] .ed-inline-options>button{font-size:12px!important}
+</style>"""
