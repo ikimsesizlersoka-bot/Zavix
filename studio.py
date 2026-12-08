@@ -5956,3 +5956,14 @@ new MutationObserver(activate).observe(root,{attributes:true,attributeFilter:['c
 root.addEventListener('click',e=>{const b=e.target.closest('#edTextLane button');if(b){root.classList.remove('ed-controls-open');root.dataset.edTab='text'}});
 })();
 """
+
+# Stage 5 test 26: capture text-lane drag before generic timeline gestures.
+_DK411_JS = _DK411_JS.replace("function soundBegin(e){",r"""let textLaneDrag=null;
+function textLaneBegin(e){const b=e.target.closest('#edTextLane button');if(!b||b.disabled||busy||loading||playing||textLaneDrag||e.button!==0)return;e.preventDefault();e.stopImmediatePropagation();pinchView.setPointerCapture(e.pointerId);textLaneDrag={id:e.pointerId,b,x:e.clientX,scroll:pinchView.scrollLeft,at:layerStart('text'),length:layerDuration('text'),next:layerStart('text'),moved:false}}
+function textLaneMove(e){const g=textLaneDrag;if(!g||g.id!==e.pointerId)return;e.preventDefault();e.stopImmediatePropagation();const dx=e.clientX-g.x+pinchView.scrollLeft-g.scroll;if(Math.abs(dx)>4)g.moved=true;if(!g.moved)return;g.next=clamp(g.at+dx/pixelsPerSecond,0,Math.max(0,total()-g.length));g.b.style.left=(g.next*pixelsPerSecond)+'px'}
+function textLaneEnd(e){const g=textLaneDrag;if(!g||g.id!==e.pointerId)return;e.preventDefault();e.stopImmediatePropagation();textLaneDrag=null;pinchSuppress=performance.now()+400;if(e.type!=='pointerup'){refresh();return}if(!g.moved){g.b.click();return}mutate(()=>{settings.textAt=g.next;settings.textLength=g.length});scrub(time)}
+pinchView.addEventListener('pointerdown',textLaneBegin,true);pinchView.addEventListener('pointermove',textLaneMove,true);pinchView.addEventListener('pointerup',textLaneEnd,true);pinchView.addEventListener('pointercancel',textLaneEnd,true);
+function soundBegin(e){""",1)
+# A newly inserted text defaults to a movable three-second segment.
+_DK411_JS = _DK411_JS.replace("settings.text=$('edText').value;if(settings.text", "const wasEmpty=!settings.text;settings.text=$('edText').value;if(wasEmpty&&settings.text){settings.textAt=clamp(time,0,Math.max(0,total()-.25));settings.textLength=Math.min(3,total()-settings.textAt)}if(settings.text",1)
+_DK411_HTML += '<style>#ed #edTextLane button{cursor:grab;touch-action:none!important}#ed #edTextLane button:active{cursor:grabbing}</style>'
