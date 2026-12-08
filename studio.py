@@ -7120,3 +7120,11 @@ _DK411_HTML += r"""<style>
 #ed button:focus-visible,#ed a:focus-visible{outline-color:#eee!important}
 #dkCropScreen nav button[aria-pressed=true]{border-color:#bbb!important;background:#383838!important}
 </style>"""
+
+
+# Color accent limited to the empty preview brand, never applied to media.
+_DK411_HTML += r"""<style>
+#ed .edemptybrand svg{stroke:#8ce8db!important;filter:drop-shadow(0 0 6px #48cbbb55)!important}
+#ed .edemptybrand strong{color:#fff!important;background:linear-gradient(105deg,#8ce8db 0%,#d9f6ff 40%,#8dbbff 72%,#f6ce8e 100%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+#ed .edemptybrand small{color:#a5c9e5!important;letter-spacing:.5px}
+</style>"""
