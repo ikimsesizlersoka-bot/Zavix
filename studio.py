@@ -6022,3 +6022,14 @@ _DK411_HTML += r"""<style>
 #ed[data-ed-tab=text] [data-text-page=templates] button{min-height:38px!important;height:38px!important;font-size:12px!important;padding:3px!important;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ed [data-panel=text] .ed-inline-choice>button,#ed [data-panel=text] .ed-inline-options>button{font-size:12px!important}
 </style>"""
+
+# Test 26: prioritize text gestures on the timeline before the generic capture handler.
+_DK411_JS = _DK411_JS.replace("pinchView.addEventListener('pointerdown',e=>{if(e.pointerType", "pinchView.addEventListener('pointerdown',e=>{if(e.target.closest('#edTextLane button'))return;if(e.pointerType",1)
+_DK411_JS = _DK411_JS.replace("textLaneDrag={id:e.pointerId,b,x:e.clientX", "editLane='text';root.dataset.edTab='text';root.classList.remove('ed-controls-open');b.setAttribute('aria-pressed','true');textLaneDrag={id:e.pointerId,b,x:e.clientX",1)
+_DK411_JS = _DK411_JS.replace("if(!g.moved){g.b.click();return}mutate(()=>{settings.textAt=g.next;settings.textLength=g.length});scrub(time)", "if(!g.moved){refresh();draw(time);return}mutate(()=>{settings.textAt=g.next;settings.textLength=g.length});scrub(time)",1)
+_DK411_JS = _DK411_JS.replace("const lane=$(id);lane.replaceChildren();", "const lane=$(id);lane.replaceChildren();",1)
+_DK411_JS = _DK411_JS.replace("b.textContent=label;b.style.width", "b.textContent=label;if(key==='text')b.setAttribute('aria-pressed',String(editLane==='text'));b.style.width",1)
+_DK411_HTML += r"""<style>
+#ed #edTextLane button[aria-pressed=true]{outline:2px solid #fff!important;outline-offset:-2px!important;border-color:#fff!important}
+#ed #edTextLane button{pointer-events:auto!important;touch-action:none!important}
+</style>"""
