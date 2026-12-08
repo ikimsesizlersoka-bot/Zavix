@@ -6985,16 +6985,61 @@ for(const b of tools.querySelectorAll('[data-text-context]')){const label=(b.get
 const pageMap={'Stil':'style','Yazı tipi':'font','Efekt':'effect','Animasyon':'anim','Süre':'timing','Şablon':'templates'};
 tools.addEventListener('click',e=>{const b=e.target.closest('[data-text-context]');if(!b)return;const label=(b.getAttribute('aria-label')||b.textContent).trim(),page=pageMap[label];if(page)queueMicrotask(()=>{const p=root.querySelector('[data-text-tab="'+page+'"]');if(p)p.click()})},true);
 const rotate=$('edRotate');if(rotate){const row=document.createElement('div');row.className='dk-rotate-choices';row.dataset.dkSource='edRotate';for(const o of rotate.options){const b=document.createElement('button');b.type='button';b.dataset.dkSource='edRotate';b.innerHTML='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><g transform="rotate('+Number(o.value)+' 16 16)"><rect x="10" y="4" width="12" height="24" rx="2"/><path d="M13 17l3-5 3 5z"/></g></svg><small>'+o.textContent+'</small>';b.onclick=()=>{rotate.value=o.value;rotate.dispatchEvent(new Event('change',{bubbles:true}));syncRotate()};row.append(b)}rotate.after(row);const trigger=rotate.parentElement.querySelector('.dk-scoped-trigger');if(trigger)trigger.style.setProperty('display','none','important');function syncRotate(){[...row.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(rotate.options[i].value===rotate.value)))}rotate.addEventListener('change',syncRotate);tools.addEventListener('click',()=>queueMicrotask(syncRotate));syncRotate()}
-const frame=document.createElement('div');frame.className='dk-crop-frame';frame.hidden=true;cv.parentElement.append(frame);for(const corner of ['tl','tr','bl','br']){const h=document.createElement('i');h.dataset.corner=corner;frame.append(h)}
-let q={x:0,y:0,w:1,h:1},drag=null;
-function layout(){const r=cv.getBoundingClientRect(),p=cv.parentElement.getBoundingClientRect();Object.assign(frame.style,{left:r.left-p.left+q.x*r.width+'px',top:r.top-p.top+q.y*r.height+'px',width:q.w*r.width+'px',height:q.h*r.height+'px'})}
-root.addEventListener('dk-final-crop-value',e=>{q={...e.detail};layout()});
-function showCrop(){const on=root.classList.contains('ed-controls-open')&&root.dataset.dkTool==='Kırp';if(on&&frame.hidden){frame.hidden=false;emit('dk-final-crop-read');requestAnimationFrame(layout)}else if(!on)frame.hidden=true}
-tools.addEventListener('click',()=>queueMicrotask(showCrop));root.addEventListener('dk-panel-confirm',()=>{frame.hidden=true});root.addEventListener('dk-panel-cancel',()=>{frame.hidden=true});
-root.addEventListener('click',e=>{if(!frame.hidden&&e.target.closest('.ed-panel-head [aria-label=Onayla]'))emit('dk-final-crop-apply')},true);
-frame.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-corner]');if(!h)return;e.preventDefault();e.stopPropagation();drag={id:e.pointerId,corner:h.dataset.corner,start:{...q},x:e.clientX,y:e.clientY};h.setPointerCapture(e.pointerId)});
-frame.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const r=cv.getBoundingClientRect(),dx=(e.clientX-drag.x)/r.width,dy=(e.clientY-drag.y)/r.height,a=drag.start,cl=(v,l,h)=>Math.max(l,Math.min(h,v));let l=a.x,t=a.y,rr=a.x+a.w,bb=a.y+a.h;if(drag.corner.includes('l'))l=cl(l+dx,0,rr-.12);else rr=cl(rr+dx,l+.12,1);if(drag.corner.includes('t'))t=cl(t+dy,0,bb-.12);else bb=cl(bb+dy,t+.12,1);q={x:l,y:t,w:rr-l,h:bb-t};layout();emit('dk-final-crop-set',q)});
-for(const n of ['pointerup','pointercancel'])frame.addEventListener(n,()=>{drag=null});
-if(window.ResizeObserver)new ResizeObserver(()=>{if(!frame.hidden)layout()}).observe(cv);
+
+})();
+"""
+
+# Dedicated crop workspace: original media coordinates, transactional confirmation.
+_DK411_JS = _DK411_JS.replace("let dkCropDraft=null;",r"""let dkCropDraft=null;
+root.addEventListener('dk-crop-open',async()=>{const c=clips[selected],a=c&&assets.get(c.id);if(!a||busy||playing||loading)return;const el=a.el;try{if(a.kind==='video'&&el.readyState<2)await seekMedia(el,c.start);const w=a.kind==='image'?el.naturalWidth:el.videoWidth,h=a.kind==='image'?el.naturalHeight:el.videoHeight;if(!w||!h)return status('Kırpma için medya hazır değil.');const shot=document.createElement('canvas'),z=Math.min(1,1600/Math.max(w,h));shot.width=Math.max(1,Math.round(w*z));shot.height=Math.max(1,Math.round(h*z));shot.getContext('2d').drawImage(el,0,0,shot.width,shot.height);root.dispatchEvent(new CustomEvent('dk-crop-ready',{detail:{src:shot.toDataURL('image/jpeg',.94),w,h,index:selected,id:c.id,q:c.dkCrop||{x:0,y:0,w:1,h:1}}}))}catch(e){status('Kırpma görüntüsü alınamadı.')}});
+root.addEventListener('dk-crop-save',e=>{const d=e.detail,c=clips[d.index];if(!c||c.id!==d.id||busy||playing||loading)return;const q=d.q;if(!q||![q.x,q.y,q.w,q.h].every(Number.isFinite)||q.x<0||q.y<0||q.w<=0||q.h<=0||q.x+q.w>1.000001||q.y+q.h>1.000001)return;mutate(()=>{c.dkCrop={...q}});});
+""",1)
+_DK411_HTML += r"""<style>
+#dkCropScreen{position:fixed;inset:0;margin:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;box-sizing:border-box;border:0;padding:0;background:#151515;color:#eee;overflow:hidden;font:14px system-ui;-webkit-tap-highlight-color:transparent}
+#dkCropScreen[open]{display:flex;flex-direction:column}
+#dkCropScreen header{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center;min-height:48px;padding:0 6px;border-bottom:1px solid #303030}
+#dkCropScreen button{font:inherit;color:inherit;background:transparent;border:0;cursor:pointer}
+#dkCropScreen header button{font-size:27px;height:44px}
+#dkCropScreen .dc-stage{flex:1;min-height:0;display:grid;place-items:center;padding:16px 20px;overflow:hidden;touch-action:none}
+#dkCropScreen .dc-image{position:relative;overflow:hidden;touch-action:none;user-select:none}
+#dkCropScreen .dc-image img{display:block;width:100%;height:100%;pointer-events:none}
+#dkCropScreen .dc-box{position:absolute;border:1px solid #fff;box-sizing:border-box;box-shadow:0 0 0 3000px #0009;touch-action:none;cursor:move}
+#dkCropScreen .dc-box:before,#dkCropScreen .dc-box:after{content:'';position:absolute;pointer-events:none;inset:0}
+#dkCropScreen .dc-box:before{left:33.333%;right:33.333%;border-left:1px solid #ffffff8c;border-right:1px solid #ffffff8c}
+#dkCropScreen .dc-box:after{top:33.333%;bottom:33.333%;border-top:1px solid #ffffff8c;border-bottom:1px solid #ffffff8c}
+#dkCropScreen .dc-box i{position:absolute;width:28px;height:28px;z-index:2;touch-action:none;box-sizing:border-box}
+#dkCropScreen .dc-box i:after{content:'';position:absolute;inset:4px;border:3px solid white}
+#dkCropScreen i[data-h=tl]{left:-8px;top:-8px}#dkCropScreen i[data-h=tr]{right:-8px;top:-8px}#dkCropScreen i[data-h=bl]{left:-8px;bottom:-8px}#dkCropScreen i[data-h=br]{right:-8px;bottom:-8px}
+#dkCropScreen i[data-h=tl]:after{border-right:0;border-bottom:0}#dkCropScreen i[data-h=tr]:after{border-left:0;border-bottom:0}#dkCropScreen i[data-h=bl]:after{border-right:0;border-top:0}#dkCropScreen i[data-h=br]:after{border-left:0;border-top:0}
+#dkCropScreen i[data-h=t],#dkCropScreen i[data-h=b]{left:50%;transform:translateX(-50%)}#dkCropScreen i[data-h=t]{top:-12px}#dkCropScreen i[data-h=b]{bottom:-12px}
+#dkCropScreen i[data-h=l],#dkCropScreen i[data-h=r]{top:50%;transform:translateY(-50%)}#dkCropScreen i[data-h=l]{left:-12px}#dkCropScreen i[data-h=r]{right:-12px}
+#dkCropScreen i[data-h=t]:after,#dkCropScreen i[data-h=b]:after{border:0;border-top:3px solid #fff;top:12px}
+#dkCropScreen i[data-h=l]:after,#dkCropScreen i[data-h=r]:after{border:0;border-left:3px solid #fff;left:12px}
+#dkCropScreen nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:8px 8px max(12px,env(safe-area-inset-bottom));border-top:1px solid #303030}
+#dkCropScreen nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:54px;border:1px solid transparent;border-radius:8px;font-size:11px}
+#dkCropScreen nav button[aria-pressed=true]{border-color:#b99aef;background:#292333}
+#dkCropScreen nav svg{width:24px;height:24px}
+</style>"""
+_DK411_JS += r"""
+(()=>{
+const root=document.getElementById('ed'),tools=document.getElementById('edTools');if(!root||!tools)return;
+const emit=(n,d)=>root.dispatchEvent(new CustomEvent(n,{detail:d}));
+const dialog=document.createElement('dialog');dialog.id='dkCropScreen';dialog.setAttribute('aria-label','Kırp');dialog.innerHTML='<header><button type="button" aria-label="İptal">×</button><strong>Kırp</strong><button type="button" aria-label="Onayla">✓</button></header><div class="dc-stage"><div class="dc-image"><img alt="Kırpılacak medya"><div class="dc-box"></div></div></div><nav></nav>';document.body.append(dialog);
+const stage=dialog.querySelector('.dc-stage'),surface=dialog.querySelector('.dc-image'),img=surface.querySelector('img'),box=surface.querySelector('.dc-box'),nav=dialog.querySelector('nav');let data=null,q=null,ratio=0,drag=null;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+for(const h of ['tl','tr','bl','br','t','b','l','r']){const el=document.createElement('i');el.dataset.h=h;box.append(el)}
+const ratios=[['Serbest',0,17,17],['9:16',9/16,12,21],['16:9',16/9,21,12],['1:1',1,17,17],['4:5',4/5,15,19]];
+for(const [label,v,w,h] of ratios){const b=document.createElement('button');b.type='button';b.dataset.ratio=String(v);b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">'+(v?'<rect x="'+(24-w)/2+'" y="'+(24-h)/2+'" width="'+w+'" height="'+h+'" rx="2"/>':'<path d="M7 2v15h15M2 7h15v15"/>')+'</svg><span>'+label+'</span>';b.onclick=()=>{ratio=v;if(v){const k=v*data.h/data.w;let w=Math.min(q.w,q.h*k),h=w/k;const cx=q.x+q.w/2,cy=q.y+q.h/2;q={x:clamp(cx-w/2,0,1-w),y:clamp(cy-h/2,0,1-h),w,h}}render()};nav.append(b)}
+function render(){if(!q)return;Object.assign(box.style,{left:q.x*100+'%',top:q.y*100+'%',width:q.w*100+'%',height:q.h*100+'%'});for(const b of nav.children)b.setAttribute('aria-pressed',String(Number(b.dataset.ratio)===ratio))}
+function fit(){if(!data||!dialog.open)return;const s=Math.min(Math.max(1,stage.clientWidth-40)/data.w,Math.max(1,stage.clientHeight-32)/data.h);surface.style.width=data.w*s+'px';surface.style.height=data.h*s+'px';render()}
+root.addEventListener('dk-crop-ready',e=>{if(dialog.open)return;data=e.detail;q={...data.q};ratio=0;img.src=data.src;dialog.showModal();fit()});
+dialog.querySelector('[aria-label=İptal]').onclick=()=>dialog.close();
+dialog.querySelector('[aria-label=Onayla]').onclick=()=>{if(data&&q)emit('dk-crop-save',{index:data.index,id:data.id,q:{...q}});dialog.close()};
+dialog.addEventListener('close',()=>{data=null;q=null;drag=null;img.removeAttribute('src')});
+window.addEventListener('resize',fit);
+tools.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||((b.getAttribute('aria-label')||b.textContent).trim()!=='Kırp'))return;e.preventDefault();e.stopImmediatePropagation();emit('dk-crop-open')},true);
+box.addEventListener('pointerdown',e=>{if(!q||drag)return;e.preventDefault();drag={id:e.pointerId,h:e.target.dataset.h||'move',x:e.clientX,y:e.clientY,q:{...q}};box.setPointerCapture(e.pointerId)});
+box.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const rect=surface.getBoundingClientRect(),dx=(e.clientX-drag.x)/rect.width,dy=(e.clientY-drag.y)/rect.height,a=drag.q,h=drag.h;if(h==='move'){q={...a,x:clamp(a.x+dx,0,1-a.w),y:clamp(a.y+dy,0,1-a.h)}}else{let l=a.x,t=a.y,r=a.x+a.w,b=a.y+a.h;if(h.includes('l'))l=clamp(l+dx,0,r-.05);if(h.includes('r'))r=clamp(r+dx,l+.05,1);if(h.includes('t'))t=clamp(t+dy,0,b-.05);if(h.includes('b'))b=clamp(b+dy,t+.05,1);if(ratio){const k=ratio*data.h/data.w,ow=r-l,oh=b-t;let w=h==='t'||h==='b'?oh*k:ow,hh=w/k;const ax=h.includes('l')?a.x+a.w:h.includes('r')?a.x:a.x+a.w/2,ay=h.includes('t')?a.y+a.h:h.includes('b')?a.y:a.y+a.h/2;const maxW=h.includes('l')?ax:h.includes('r')?1-ax:2*Math.min(ax,1-ax),maxH=h.includes('t')?ay:h.includes('b')?1-ay:2*Math.min(ay,1-ay);w=Math.min(w,maxW,maxH*k);hh=w/k;l=h.includes('l')?ax-w:h.includes('r')?ax:ax-w/2;t=h.includes('t')?ay-hh:h.includes('b')?ay:ay-hh/2;r=l+w;b=t+hh}q={x:clamp(l,0,1),y:clamp(t,0,1),w:r-l,h:b-t}}render()});
+for(const name of ['pointerup','pointercancel','lostpointercapture'])box.addEventListener(name,()=>{drag=null});
 })();
 """
