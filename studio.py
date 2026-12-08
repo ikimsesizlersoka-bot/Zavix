@@ -5677,3 +5677,18 @@ _DK411_HTML += "<style>\n#ed #edTrack .edclip .edfilm[data-fixed-strip]{display:
 
 # Stage 4: live duration feedback while dragging trim handles.
 _DK411_JS = _DK411_JS.replace("else if(g.b._waveData)paintWave(g.b,g.b._waveData,source,length);", "else if(g.b._waveData)paintWave(g.b,g.b._waveData,source,length);const label=g.b.querySelector('small,.ed-duration');if(label)label.textContent=length.toFixed(1)+' sn';", 1)
+
+
+# Stage 5: move sound segments without modifying their source or duration.
+_DK411_JS = _DK411_JS.replace("if(settings.musicParts==null)bindLayerDrag(b,key);", "", 1)
+_DK411_JS = _DK411_JS.replace("bindLayerDrag(b,key);lane.append(b);if(key!=='text')", "if(key==='text')bindLayerDrag(b,key);lane.append(b);if(key!=='text')", 1)
+_DK411_JS = _DK411_JS.replace("let trimDrag=null;", r"""let trimDrag=null;
+let soundMove=null;
+function soundTarget(b){const key=b.closest('#edMusicLane')?'music':'voice',index=key==='music'?[...$('edMusicLane').querySelectorAll('.edmusicpart')].indexOf(b):0;const p=key==='music'?musicParts()[index]:{at:layerStart('voice'),length:layerDuration('voice'),source:settings.voiceSource||0};return p?{key,index,p:{...p}}:null}
+function soundPosition(g,delta){let lo=0,hi=Math.max(g.p.at, total()-.25);if(g.key==='music'){for(const [i,p] of musicParts().entries()){if(i===g.index)continue;if(p.at+p.length<=g.p.at+.001)lo=Math.max(lo,p.at+p.length);else if(p.at>=g.p.at+g.p.length-.001)hi=Math.min(hi,p.at-g.p.length)}}return clamp(g.p.at+delta,Math.min(lo,g.p.at),Math.max(g.p.at,hi))}
+function soundBegin(e){if(busy||loading||playing||e.button!==0||soundMove||e.target.closest('.edtrim'))return;const b=e.target.closest('#edMusicLane .edmusicpart,#edVoiceLane button');if(!b||b.disabled)return;const target=soundTarget(b);if(!target)return;e.preventDefault();e.stopImmediatePropagation();pinchView.setPointerCapture(e.pointerId);soundMove={...target,b,id:e.pointerId,x:e.clientX,scroll:pinchView.scrollLeft,moved:false,at:target.p.at}}
+function soundDrag(e){const g=soundMove;if(!g||g.id!==e.pointerId)return;e.preventDefault();e.stopImmediatePropagation();const dx=e.clientX-g.x+pinchView.scrollLeft-g.scroll;if(Math.abs(dx)>4)g.moved=true;if(!g.moved)return;g.at=soundPosition(g,dx/pixelsPerSecond);g.b.style.left=(g.at*pixelsPerSecond)+'px'}
+function soundEnd(e){const g=soundMove;if(!g||g.id!==e.pointerId)return;e.preventDefault();e.stopImmediatePropagation();soundMove=null;pinchSuppress=performance.now()+400;if(e.type!=='pointerup'){refresh();return}if(!g.moved){g.b.click();return}editLane=g.key;if(g.key==='music')musicSelected=g.index;mutate(()=>{if(g.key==='music'){const parts=musicParts().map(p=>({...p}));if(parts[g.index])parts[g.index].at=g.at;settings.musicParts=parts}else settings.voiceAt=g.at});scrub(time)}
+pinchView.addEventListener('pointerdown',soundBegin,true);pinchView.addEventListener('pointermove',soundDrag,true);pinchView.addEventListener('pointerup',soundEnd,true);pinchView.addEventListener('pointercancel',soundEnd,true);
+""",1)
+_DK411_HTML += '<style>#ed #edMusicLane button,#ed #edVoiceLane button{touch-action:none!important;cursor:grab}#ed #edMusicLane button:active,#ed #edVoiceLane button:active{cursor:grabbing}</style>'
