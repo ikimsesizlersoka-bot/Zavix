@@ -4696,3 +4696,49 @@ body:has(input[name="android_challenge"]) input[type=checkbox]{width:18px!import
 body:has(input[name="android_challenge"]) a{color:inherit!important}
 body:has(input[name="android_challenge"]) button{width:100%;background:var(--dk-action,#ddd)!important;color:var(--dk-action-text,#111)!important;border-radius:12px}
 """
+
+
+# Text-to-video stage 1: isolated UI; existing access guards remain active.
+_dktv_previous_workspace = _b28_workspace
+_DK409_CSS += r"""
+#dktv{max-width:460px;margin:auto;padding:12px 16px 28px;display:grid;gap:12px}
+#dktv *{box-sizing:border-box} #dktv header{display:flex;align-items:center;gap:12px}
+#dktv h1{font-size:19px!important;margin:0!important;flex:1}
+#dktv header a{font-size:26px;text-decoration:none;min-width:44px;text-align:center}
+#dktv label,#dktv legend{font-size:13px;font-weight:600;margin:0 0 5px}
+#dktv textarea,#dktv select{width:100%;min-width:0;font-size:16px!important;border:1px solid var(--dk-line);border-radius:10px;background:var(--dk-field);color:var(--dk-text);padding:10px}
+#dktv textarea{min-height:100px;resize:vertical}
+#dktv .tv-preview{height:140px;display:grid;place-content:center;justify-items:center;gap:8px;border:1px solid var(--dk-line);border-radius:12px;background:var(--dk-card);color:var(--dk-sub);font-size:12px}
+#dktv .tv-preview svg{width:32px;height:32px}
+#dktv .tv-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#dktv fieldset{border:0;padding:0;margin:0;min-width:0}
+#dktv .tv-ratios{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#dktv .tv-ratios label{display:grid;place-items:center;gap:5px;position:relative;padding:8px 2px;margin:0;border:1px solid var(--dk-line);border-radius:9px;background:var(--dk-card);cursor:pointer}
+#dktv .tv-ratios input{position:absolute;opacity:0;width:1px;height:1px}
+#dktv .tv-ratios label:has(input:checked){border-color:var(--dk-text);background:var(--dk-hover)}
+#dktv .tv-ratios label:has(input:focus-visible){outline:2px solid var(--dk-text)}
+#dktv .tv-ratios svg{width:29px;height:29px}
+#dktv small{color:var(--dk-sub);font-size:12px}
+#dktv button{margin:0;width:100%;min-height:44px;border-radius:10px}
+"""
+_DKTV_HTML = '''<main id="dktv"><header><a href="/studio-beta/create" aria-label="Geri dön">‹</a><h1>Metinden video</h1></header>
+<div class="tv-preview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 8h18v13H3zM3 8l2-5 16 2-2 3M8 4l3 4m3-3 3 3M10 12l5 3-5 3z"/></svg><span>Video önizleme alanı</span></div>
+<div><label for="tv-prompt">Video açıklaması</label><textarea id="tv-prompt" maxlength="2000" placeholder="Oluşturmak istediğiniz videoyu tarif edin…"></textarea><small id="tv-count">0 / 2000</small></div>
+<div><label for="tv-style">Video tarzı</label><select id="tv-style"><option>Gerçekçi</option><option>Sinematik</option><option>Anime</option><option>3D</option><option>Çizgi film</option></select></div>
+<fieldset><legend>Görüntü oranı</legend><div class="tv-ratios">''' + ''.join(
+    '<label><input type="radio" name="tv-ratio" value="'+ratio+'"'+(' checked' if ratio=='9:16' else '')+'><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="'+str((32-w)/2)+'" y="'+str((32-h)/2)+'" width="'+str(w)+'" height="'+str(h)+'" rx="2"/></svg>'+ratio+'</label>'
+    for ratio,w,h in [('9:16',14,25),('16:9',25,14),('1:1',21,21),('4:5',19,24)]
+) + '''</div></fieldset><div class="tv-pair"><div><label for="tv-duration">Süre</label><select id="tv-duration"><option>5 sn</option><option>10 sn</option><option>15 sn</option><option>30 sn</option></select></div><div><label for="tv-quality">Kalite</label><select id="tv-quality"><option>480p</option><option selected>720p</option><option>1080p</option></select></div></div>
+<button type="button" disabled>Video oluştur</button><small>Arayüz testi · Video üretimi henüz aktif değil.</small></main>'''
+_DKTV_JS = r"""(()=>{const p=document.getElementById('tv-prompt'),c=document.getElementById('tv-count');if(!p||!c)return;const update=()=>{c.textContent=p.value.length+' / 2000'};p.addEventListener('input',update);update()})();"""
+def _b28_workspace(tool):
+    if tool != 'story':
+        return _dktv_previous_workspace(tool)
+    if not _beta_enabled() or not _acct_persistent():
+        return _beta_account_page('Stüdyo şu an kullanılamıyor.',503)
+    try:
+        if not _beta_current():return _acct_redirect(_BETA,303)
+        return _beta_page(_DKTV_HTML,script=_DKTV_JS,csrf=_beta_csrf())
+    except Exception:
+        app.logger.exception('Text-to-video UI unavailable')
+        return _beta_account_page('Stüdyo şu an kullanılamıyor.',503)
