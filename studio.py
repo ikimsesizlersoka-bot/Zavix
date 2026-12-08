@@ -6817,3 +6817,37 @@ _DK411_HTML += r"""<style>
 #ed #edResultPanel .edresulthead strong{margin:0}
 #ed #edResultClose{width:36px!important;height:36px!important;min-height:36px!important;padding:0!important;flex:0 0 36px;color:var(--edtext);background:transparent!important;border:0!important;box-shadow:none!important;font-size:26px!important;line-height:1!important}
 </style>"""
+
+# Stage 8: explicit export settings; keep the preview canvas lightweight.
+_DK411_HTML = _DK411_HTML.replace('<option value="1080">1080p</option></select>', '<option value="1080">1080p</option><option value="1440">2K</option><option value="2160">4K</option></select>', 1)
+_DK411_HTML += r"""<style>
+#edExportOptions{box-sizing:border-box;width:min(310px,calc(100vw - 32px));max-height:85dvh;overflow:auto;background:#202020;color:#eee;border:1px solid #555;border-radius:12px;padding:14px;font:14px system-ui}
+#edExportOptions::backdrop{background:#0009;backdrop-filter:blur(3px)}
+#edExportOptions .dk8head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+#edExportOptions label{display:block;margin:10px 0 4px;color:#ccc}
+#edExportOptions select{box-sizing:border-box;width:100%;height:36px;background:#303030;color:#eee;border:1px solid #666;border-radius:7px;padding:4px 8px}
+#edExportOptions button{background:transparent;color:#eee;border:0;font-size:24px;min-width:36px;min-height:36px;cursor:pointer}
+#edExportOptions #dk8Estimate{margin:14px 0 2px;font-size:13px}
+#edExportOptions #dk8Support{font-size:12px;color:#ccc;margin:6px 0}
+@media(prefers-color-scheme:light){#edExportOptions{background:#fff;color:#222;border-color:#ccc}#edExportOptions label,#edExportOptions #dk8Support{color:#444}#edExportOptions select{background:#eee;color:#222;border-color:#bbb}#edExportOptions button{color:#222}}
+</style>"""
+_DK411_JS = _DK411_JS.replace("const divisor=output?1:(s===1080?3:2);", "const divisor=output?1:Math.max(1,s/360);", 1)
+_DK411_JS = _DK411_JS.replace("const mime=(withAudio?['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm']:['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp8','video/webm']).find(x=>MediaRecorder.isTypeSupported(x));if(!mime)throw Error('Video dışa aktarma desteklenmiyor.');", "const mime=dk8Mime(dk8Format,withAudio);if(!mime)throw Error(dk8Format.toUpperCase()+' bu cihazda desteklenmiyor. Başka format seç.');", 1)
+_DK411_JS = _DK411_JS.replace("stream=cv.captureStream(30);", "stream=cv.captureStream(dk8Fps);", 1)
+_DK411_JS = _DK411_JS.replace("videoBitsPerSecond:settings.quality==='1080'?5000000:2500000", "videoBitsPerSecond:dk8Bitrate(settings.quality,dk8Fps,dk8Quality),...(withAudio?{audioBitsPerSecond:128000}:{})", 1)
+_DK411_JS = _DK411_JS.replace("if(!blob.size||stopRequested)throw Error('Dışa aktarma tamamlanmadı.');", "if(!blob.size||stopRequested)throw Error('Dışa aktarma tamamlanmadı.');if(!blob.type.toLowerCase().includes(dk8Format))throw Error('Seçilen formatta video oluşturulamadı.');await dk8Verify(blob,cv.width,cv.height);if(stopRequested)throw Error('Dışa aktarma iptal edildi.');", 1)
+_DK411_JS = _DK411_JS.replace("${settings.quality}p · ${fmt(total())}", "${settings.quality==='1440'?'2K':settings.quality==='2160'?'4K':settings.quality+'p'} · ${dk8Fps} FPS (hedef) · ${fmt(total())}", 1)
+_DK411_JS = _DK411_JS.replace("$('edExport').onclick=async()=>{", r"""let dk8Fps=30,dk8Format='mp4',dk8Quality='standard';
+function dk8Bitrate(res,fps,quality){return Math.round(({480:1500000,720:2500000,1080:5000000,1440:10000000,2160:25000000}[res]||2500000)*(fps/30)*({low:.65,standard:1,high:1.5}[quality]||1))}
+function dk8HasAudio(){return !!(settings.music||settings.voice||(settings.original>0&&clips.some(c=>assets.get(c.id).kind==='video')))}
+function dk8Mime(format,audio){if(!window.MediaRecorder)return '';const list=format==='mp4'?(audio?['video/mp4;codecs=avc1,mp4a.40.2','video/mp4']:['video/mp4;codecs=avc1','video/mp4']):(audio?['video/webm;codecs=vp8,opus','video/webm']:['video/webm;codecs=vp8','video/webm']);return list.find(x=>MediaRecorder.isTypeSupported(x))||''}
+function dk8Verify(blob,w,h){return new Promise((resolve,reject)=>{const v=document.createElement('video'),u=URL.createObjectURL(blob);let timer;const finish=err=>{clearTimeout(timer);v.onloadedmetadata=v.onerror=null;v.removeAttribute('src');URL.revokeObjectURL(u);err?reject(Error(err)):resolve()};v.preload='metadata';v.onloadedmetadata=()=>finish(v.videoWidth===w&&v.videoHeight===h?'':'Cihaz seçilen çözünürlüğü kaydedemedi. Daha düşük çözünürlük seç.');v.onerror=()=>finish('Oluşturulan video doğrulanamadı.');timer=setTimeout(()=>finish('Video doğrulaması zaman aşımına uğradı.'),10000);v.src=u})}
+const dk8Dialog=document.createElement('dialog');dk8Dialog.id='edExportOptions';dk8Dialog.setAttribute('aria-label','Dışa aktarma ayarları');
+dk8Dialog.innerHTML='<div class="dk8head"><button type="button" id="dk8Cancel" aria-label="İptal">×</button><strong>Dışa aktar</strong><button type="button" id="dk8Go" aria-label="Onayla">✓</button></div><label for="dk8Res">Çözünürlük</label><select id="dk8Res"><option value="480">480p</option><option value="720">720p</option><option value="1080">1080p</option><option value="1440">2K (1440p)</option><option value="2160">4K (2160p)</option></select><label for="dk8FPS">FPS</label><select id="dk8FPS"><option>24</option><option>30</option><option>60</option></select><label for="dk8Quality">Video kalitesi</label><select id="dk8Quality"><option value="low">Düşük</option><option value="standard">Standart</option><option value="high">Yüksek</option></select><label for="dk8Format">Format</label><select id="dk8Format"><option value="mp4">MP4</option><option value="webm">WebM</option></select><p id="dk8Estimate" aria-live="polite"></p><p id="dk8Support" aria-live="polite"></p>';
+document.body.append(dk8Dialog);
+function dk8Estimate(){const res=$('dk8Res').value,fps=Number($('dk8FPS').value),quality=$('dk8Quality').value,format=$('dk8Format').value,audio=dk8HasAudio(),supported=!!dk8Mime(format,audio);const mb=(dk8Bitrate(res,fps,quality)+(audio?128000:0))*total()/8000000;$('dk8Estimate').textContent='Tahmini dosya boyutu: '+mb.toFixed(1)+' MB';$('dk8Support').textContent=supported?'Gerçek boyut ve kare hızı cihazın kodlayıcısına göre değişebilir.':format.toUpperCase()+' bu cihazda desteklenmiyor; diğer formatı seç.';$('dk8Go').disabled=!supported}
+for(const id of ['dk8Res','dk8FPS','dk8Quality','dk8Format'])$(id).addEventListener('change',dk8Estimate);
+$('dk8Cancel').onclick=()=>dk8Dialog.close();
+$('dk8Go').onclick=()=>{if($('dk8Go').disabled)return;dk8Fps=Number($('dk8FPS').value);dk8Format=$('dk8Format').value;dk8Quality=$('dk8Quality').value;settings.quality=$('dk8Res').value;$('edQuality').value=settings.quality;dk8Dialog.close();dk8Export()};
+$('edExport').onclick=()=>{if(busy||playing||loading||!clips.length)return;$('dk8Res').value=settings.quality;$('dk8FPS').value=String(dk8Fps);$('dk8Quality').value=dk8Quality;$('dk8Format').value=dk8Format;dk8Estimate();dk8Dialog.showModal()};
+const dk8Export=async()=>{""",1)
