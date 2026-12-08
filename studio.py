@@ -6520,3 +6520,75 @@ _DK411_HTML += r"""<style>
 #ed #edTools{flex:0 0 auto!important;min-height:56px!important}
 #ed .dk-layer-dragging{z-index:20!important;opacity:.8;outline:2px solid white!important;pointer-events:none!important}
 </style>"""
+
+# Full-screen reference layout before stage 7; retain the stage 1–6 editor engine.
+_DK411_HTML += r"""<style>
+#ed{--edbg:#151515;--edcard:#232323;--edtext:#eee;--edmuted:#aaa;--edline:#414141;background:#151515!important;color:#eee!important;box-sizing:border-box}
+#ed .edhead{background:#151515!important;box-shadow:none!important;border:0!important;gap:7px!important}
+#ed .edhead .edbtn{font-size:25px!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#ed .edhead .edbrand{flex:1 1 auto!important;font-size:13px!important;min-width:0!important}
+#ed .edhead .edbrand small,#ed .edhead .edbrandmark{display:none!important}
+#ed .edhead #edQuality{width:auto!important;max-width:90px!important;min-height:34px!important;padding:4px!important;background:#292929!important;color:#eee!important}
+#ed .edhead #edExport{background:#eee!important;color:#111!important;white-space:nowrap!important}
+#ed .edpreviewgroup,#ed .edpreviewgroup .edpreview{background:#151515!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+#ed #edRatioBadge,#ed #edCenterPlay{display:none!important}
+#ed .edtransport{display:flex!important;align-items:center!important;justify-content:space-between!important;background:transparent!important;border:0!important;gap:5px!important}
+#ed .edtransport button{border:0!important;background:transparent!important;box-shadow:none!important}
+#ed .edtransport #edPlay{margin:auto!important;flex:0 0 44px!important;font-size:20px!important}
+#ed .edtransport #edSeek{flex:1 1 30px!important;min-width:20px!important}
+#ed .edtransport #edTime{font-size:10px!important}
+#ed .edworkspace{background:#1d1d1d!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:4px 0!important}
+#ed .edtimelineshell{gap:4px!important;align-items:flex-start!important}
+#ed .dk-reference-rail{flex:0 0 65px;display:flex;flex-direction:column;gap:4px;padding-top:24px}
+#ed .dk-reference-rail button{width:100%!important;min-height:34px!important;padding:3px!important;font-size:10px!important;line-height:1.15!important;background:#292929!important;color:#eee!important;border:0!important;box-shadow:none!important}
+#ed .dk-reference-rail #edAdd{margin:0!important;min-height:48px!important;flex:none!important}
+#ed #edMusicLane:empty,#ed #edTextLane:empty{display:block!important;height:32px!important;min-height:32px!important;background:#292929!important;cursor:pointer}
+#ed #edMusicLane:empty::before,#ed #edTextLane:empty::before{display:block!important;color:#aaa!important;font-size:12px!important;padding:7px 12px!important}
+#ed #edMusicLane:empty::before{content:'+ Ses ekle'!important}
+#ed #edTextLane:empty::before{content:'+ Metin ekle'!important}
+#ed #edPlayhead{width:1px!important;pointer-events:none!important}
+#ed #edTools{background:#1d1d1d!important;border-top:1px solid #333!important;border-radius:0!important;box-shadow:none!important}
+#ed #edTools button{background:transparent!important;color:#eee!important}
+#ed #edTools button[aria-pressed=true]{background:#343434!important}
+@media(max-width:900px) and (orientation:portrait){
+#ed,#ed.ed-controls-open,#ed.dk-volume-open,#ed:not(.ed-expanded):not(.ed-controls-open):not(.dk-volume-open){display:flex!important;flex-direction:column!important;height:100dvh!important;min-height:0!important;max-height:100dvh!important;overflow:hidden!important;gap:0!important;padding:0 0 env(safe-area-inset-bottom,0px)!important;margin:0!important;width:100%!important}
+#ed .edhead{flex:0 0 auto!important;position:relative!important;padding:5px 8px!important;min-height:42px!important}
+#ed .edpreviewgroup,#ed:not(.ed-expanded):not(.ed-controls-open):not(.dk-volume-open) .edpreviewgroup{flex:1 1 0!important;display:flex!important;flex-direction:column!important;min-height:60px!important;margin:0!important;padding:0!important}
+#ed .edpreviewgroup .edpreview,#ed:not(.ed-expanded):not(.ed-controls-open):not(.dk-volume-open) .edpreviewgroup .edpreview{flex:1 1 0!important;height:0!important;min-height:0!important;max-height:none!important}
+#ed .edtransport{flex:0 0 34px!important;padding:0 6px!important}
+#ed .edworkspace,#ed:not(.ed-expanded):not(.ed-controls-open):not(.dk-volume-open) .edworkspace{flex:0 1 28dvh!important;min-height:100px!important;max-height:32dvh!important;overflow-y:auto!important;overscroll-behavior:contain}
+#ed #edTimeline,#ed:not(.ed-expanded):not(.ed-controls-open):not(.dk-volume-open) #edTimeline{min-height:120px!important;max-height:none!important;overflow-x:auto!important}
+#ed #edTools{flex:0 0 56px!important;min-height:56px!important;margin:0!important;padding:0 4px!important;position:relative!important;bottom:auto!important}
+#ed .edfoot,#ed .edquick{display:none!important}
+#ed #edStatus{flex:0 0 auto!important;max-height:18px!important;min-height:0!important;margin:0 5px!important;font-size:10px!important;overflow:auto!important}
+#ed.ed-controls-open .edworkspace,#ed.dk-volume-open .edworkspace{flex-basis:21dvh!important;min-height:65px!important}
+#ed.ed-expanded .edworkspace,#ed.ed-expanded #edTools{display:none!important}
+}
+</style>"""
+_DK411_JS = _DK411_JS.replace("let contextGainBefore=null;",r"""root.addEventListener('dk-reference-clip-volume',()=>{if(!clips.length||busy||loading)return;editLane='media';root.classList.remove('ed-controls-open');root.dispatchEvent(new CustomEvent('dk-context-volume-open'))});
+let contextGainBefore=null;""",1)
+_DK411_JS += r"""
+(()=>{
+ const root=document.getElementById('ed'),get=id=>document.getElementById(id);if(!root)return;
+ const head=root.querySelector('.edhead'),transport=root.querySelector('.edtransport'),shell=root.querySelector('.edtimelineshell'),add=get('edAdd'),quality=get('edQuality'),tools=get('edTools');
+ if(!head||!transport||!shell||!add||!tools)return;
+ if(quality){head.insertBefore(quality,get('edExport'));quality.setAttribute('aria-label','Dışa aktarma kalitesi')}
+ const undo=get('edUndo'),redo=get('edRedo'),expand=get('edExpand');if(expand)transport.prepend(expand);if(undo)transport.append(undo);if(redo)transport.append(redo);
+ const back=head.querySelector('a.edbtn');if(back){back.textContent='×';back.setAttribute('aria-label','Editörü kapat')}
+ const rail=document.createElement('div');rail.className='dk-reference-rail';shell.insertBefore(rail,add);rail.append(add);
+ const make=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);rail.append(b);return b};
+ const volume=make('◖ Klip sesi',()=>root.dispatchEvent(new CustomEvent('dk-reference-clip-volume')));
+ const music=make('♫ Ses ekle',()=>get('edMusicAdd')?.click());
+ const text=make('T Metin ekle',()=>root.dispatchEvent(new CustomEvent('dk-text-add')));
+ const track=get('edTrack'),sync=()=>{const empty=!track?.querySelector('.edclip');volume.disabled=empty||add.disabled;text.disabled=empty||add.disabled;music.disabled=add.disabled};
+ if(track)new MutationObserver(sync).observe(track,{childList:true});new MutationObserver(sync).observe(add,{attributes:true,attributeFilter:['disabled']});sync();
+ // Empty lane taps use the same existing actions as the rail. Nonempty lanes keep their drag handlers.
+ for(const [id,action] of [['edMusicLane',()=>music.click()],['edTextLane',()=>text.click()]]){
+ const lane=get(id);if(!lane)continue;let tap=null;
+ document.addEventListener('pointerdown',e=>{if(e.target===lane&&!lane.children.length)tap={id:e.pointerId,x:e.clientX,y:e.clientY};else tap=null},true);
+ document.addEventListener('pointerup',e=>{const p=tap;tap=null;if(p&&p.id===e.pointerId&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<8&&e.target===lane&&!lane.children.length)action()},true);
+ }
+ const fx=tools.querySelector('[data-tab=fx]');if(fx)fx.hidden=false;
+ const order=['clip','sound','text','fx','overlay','settings'];for(const tab of order){const b=tools.querySelector('[data-tab='+tab+']');if(b)tools.append(b)}
+})();
+"""
