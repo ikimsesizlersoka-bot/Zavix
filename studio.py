@@ -7087,3 +7087,36 @@ _DK411_HTML += r"""<style>
 #ed[data-dk-tool=Filtre]:not([data-dk7]) [data-panel=fx] > .dk-scoped-trigger:not([data-dk-hide]){display:block!important;width:100%}
 #ed[data-dk7=filter].ed-controls-open .dk7-panel{display:block!important;max-height:35dvh;overflow-y:auto}
 </style>"""
+
+
+# DKVideo monochrome visual identity — CSS only; media and editor logic unchanged.
+_DK411_HTML += r"""<style>
+#ed{--edbg:#151515;--edcard:#252525;--edpanel:#202020;--edline:#454545;--edtext:#f4f4f4;--edmuted:#b5b5b5;--edaccent:#dedede;--edsound:#424242;color-scheme:dark;background:radial-gradient(ellipse at 5% 0%,#303030,transparent 28%),linear-gradient(145deg,#202020,#151515 45%,#111)!important;color:var(--edtext)!important}
+#ed .edhead,#ed .edpreviewgroup,#ed .edpreviewgroup .edpreview{background:transparent!important}
+#ed .edbrandmark{color:#eee!important;text-shadow:0 0 8px #ffffff30}
+#ed .edbrandmark svg,#ed .edemptybrand svg{stroke:#e8e8e8!important;filter:drop-shadow(0 1px 2px #ffffff28)!important}
+#ed .edhead #edExport,#ed #edExport{background:linear-gradient(177deg,#fff,#e0e0e0 48%,#aaa)!important;color:#141414!important;border-color:#dedede!important;box-shadow:inset 0 1px 2px #fff9,0 2px 8px #0005!important}
+#ed .edhead #edQuality,#ed .edhead button:not(#edExport),#ed .edhead a.edbtn,#ed .edtrackhead button,#ed #edAdd,#ed #edExpand,#ed .edratioBadge{background:linear-gradient(155deg,#363636,#252525 40%,#202020)!important;border-color:#555!important;color:#eee!important;box-shadow:inset 0 1px 1px #ffffff15!important}
+#ed .edtransport button,#ed .edtransport #edPlay{background:transparent!important;box-shadow:none!important}
+#ed .edworkspace,#ed .edquick,#ed .edtools,#ed #edTools{background:linear-gradient(145deg,#292929,#1e1e1e 50%,#191919)!important;border-color:#414141!important;box-shadow:none!important}
+#ed .edpanel,#ed .edsettingswrap,#ed .edsettingswrap .edpanel{background:#202020!important;border-color:#414141!important}
+#ed .edquick button,#ed .edtools button{color:#f2f2f2!important;text-shadow:none!important}
+#ed #edTools button.eddefault,#ed #edTools button.edactive,#ed #edTools button[aria-pressed=true],#ed .edquick button.edactive,#ed .edquick button[aria-pressed=true]{background:linear-gradient(145deg,#565656,#343434 55%,#454545)!important;border-color:#aaa!important;color:#fff!important;box-shadow:inset 0 1px 2px #ffffff24!important}
+#ed .edtools:after{background:linear-gradient(90deg,transparent,#777,#ddd,#777,transparent)!important;box-shadow:0 1px 6px #ffffff22!important}
+#ed .edtools button.edactive:after,#ed .edtools button.eddefault:after{background:#eee!important;box-shadow:0 0 5px #ffffff40!important}
+#ed #edCanvas,#ed .edpreviewgroup:has(#edCenterPlay:disabled) #edCanvas{outline-color:#aaa!important;box-shadow:0 0 0 1px #777!important}
+#ed .edemptybrand{background:#111!important;color:#fff!important}
+#ed .edemptybrand:before{background:linear-gradient(170deg,transparent 12%,#111 29%,#303030 44%,#777 49%,#eee 50%,#555 52%,#151515 65%,#080808 78%)!important;box-shadow:0 -5px 22px #ffffff15!important}
+#ed .edemptybrand small{color:#bdbdbd!important}
+#ed input,#ed select,#ed textarea{accent-color:#ddd!important}
+#ed #edSeek::-webkit-slider-thumb{border-color:#ddd!important;box-shadow:0 0 4px #ffffff40!important}
+#ed #edSeek::-moz-range-thumb{border-color:#ddd!important;box-shadow:0 0 4px #ffffff40!important}
+#ed #edMusicLane button,#ed #edVoiceLane button,#ed #edOverlayLane button{background:#383838!important;border-color:#888!important}
+#ed #edTextLane button{background:#545454!important;color:#fff!important}
+#ed #edMusicLane canvas,#ed #edVoiceLane canvas{filter:grayscale(1)!important}
+#ed #edTrack .edclip .edfilm,#ed .edclip .edfilm img{background:#151515!important}
+#ed #edTextOutline{border-color:#ddd!important;box-shadow:0 0 2px #111!important}
+#ed .edTextTabs button[aria-pressed=true],#ed .ed-inline-options>button[aria-selected=true]{border-color:#aaa!important;background:#444!important;color:#fff!important}
+#ed button:focus-visible,#ed a:focus-visible{outline-color:#eee!important}
+#dkCropScreen nav button[aria-pressed=true]{border-color:#bbb!important;background:#383838!important}
+</style>"""
