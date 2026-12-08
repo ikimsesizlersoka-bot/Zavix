@@ -6629,3 +6629,35 @@ new MutationObserver(update).observe(play,{childList:true,subtree:true,character
 const fit=()=>root.style.setProperty('--dk-visible-height',Math.floor(window.visualViewport?.height||window.innerHeight)+'px');fit();window.addEventListener('resize',fit);window.visualViewport?.addEventListener('resize',fit);
 })();
 """
+
+# Stage 7 entry: compact transport and independent filter shortcut.
+_DK411_HTML += r"""<style>
+#ed .edpreviewgroup .edtransport{grid-template-columns:30px minmax(45px,1fr) auto 30px 30px 30px!important;gap:4px!important}
+#ed .edtransport #edPlay{grid-column:1!important;width:30px!important;height:34px!important;min-height:34px!important}
+#ed .edtransport #edPlay:after{border-top-width:5px;border-bottom-width:5px;border-left-width:8px}
+#ed .edtransport #edPlay[data-playing=true]:after{width:8px;height:11px;border:0;border-left:2px solid currentColor;border-right:2px solid currentColor}
+#ed .edtransport #edSeek{display:block!important;grid-column:2!important;grid-row:1!important;width:100%!important;min-width:0!important;height:28px!important;min-height:28px!important;padding:0!important;margin:0!important;appearance:none!important;-webkit-appearance:none!important;background:transparent!important;border:0!important;box-shadow:none!important;touch-action:pan-x}
+#ed #edSeek::-webkit-slider-runnable-track{height:2px;background:#777;border-radius:2px}
+#ed #edSeek::-webkit-slider-thumb{-webkit-appearance:none;width:8px;height:8px;border-radius:50%;background:#eee;margin-top:-3px}
+#ed #edSeek::-moz-range-track{height:2px;background:#777;border-radius:2px}
+#ed #edSeek::-moz-range-thumb{width:8px;height:8px;border:0;background:#eee;border-radius:50%}
+#ed .edtransport #edTime{grid-column:3!important;font-size:10px!important}
+#ed .edtransport #edExpand{grid-column:4!important;grid-row:1!important}
+#ed .edtransport :is(#edExpand,#edUndo,#edRedo){width:30px!important;max-width:30px!important;font-size:18px!important}
+#ed #edTools button.dk-filter-shortcut{display:none!important}
+#ed:not([data-layer-context=overlay]):not([data-layer-context=text]) #edTools:not([data-context=text]) button.dk-filter-main{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+#ed[data-layer-context=overlay] #edTools button.dk-filter-overlay{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+#ed .dk-filter-shortcut svg{width:20px;height:20px}
+#ed[data-dk-tool=Filtre] [data-panel=fx] > :not(#edFilter):not(label[for=edFilter]){display:none!important}
+</style>"""
+_DK411_JS = _DK411_JS.replace("'Efektler':['edFilter']", "'Efektler':['edFilter'],'Filtre':['edFilter']",1)
+_DK411_JS += r"""
+(()=>{const root=document.getElementById('ed'),tools=document.getElementById('edTools');if(!root||!tools)return;
+const emit=(n,d)=>root.dispatchEvent(new CustomEvent(n,{detail:d}));
+for(const overlay of [false,true]){
+const b=document.createElement('button');b.type='button';b.className='dk-filter-shortcut '+(overlay?'dk-filter-overlay':'dk-filter-main');b.setAttribute('aria-label','Filtre');b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="9" r="5"/><circle cx="15" cy="9" r="5"/><circle cx="12" cy="15" r="5"/></svg><small>Filtre</small>';
+b.onclick=()=>{if(!document.querySelector('#edTrack .edclip'))return;if(overlay){emit('dk-overlay-panel','effect')}else{emit('dk-main-panel','fx');root.dataset.dkTool='Filtre'}};
+const target=[...tools.querySelectorAll('button')].find(x=>overlay?x.dataset.layerTool==='overlay'&&x.getAttribute('aria-label')==='Efektler':x.dataset.layerTool==='media'&&x.getAttribute('aria-label')==='Efektler');if(target)target.after(b);else tools.append(b);
+}
+})();
+"""
