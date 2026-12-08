@@ -5601,3 +5601,21 @@ _DK411_HTML += r"""
 #ed .edsettingswrap input,#ed .edsettingswrap select{max-width:100%;box-sizing:border-box}
 </style>
 """
+
+
+# Stage 3 final: replace redundant trim shortcut with direct selected-clip deletion.
+_DK411_JS = _DK411_JS.replace(
+"['cut','Kes',()=>root.dispatchEvent(new Event('dk-cut'))]",
+"['trash','Sil',()=>root.dispatchEvent(new Event('dk-delete'))]",1
+).replace(
+"const paths={\n cut:",
+"""const paths={
+ trash:'<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/>',
+ cut:""",1
+).replace(
+"root.addEventListener('dk-cut',()=>requestClipEdit('cut'));",
+r"""root.addEventListener('dk-delete',()=>{if(busy||loading||!clips.length||selected<0)return;const index=selected;const perform=()=>{if(!clips[index])return;selected=index;root.classList.remove('ed-controls-open');refresh();$('edDelete').click();status('Seçilen parça silindi.')};if(playing){pendingEdit=perform;stopRequested=true}else perform()});""",1
+).replace(
+"quick.querySelector('[aria-label=\x22Kes\x22]')",
+"quick.querySelector('[aria-label=\x22Sil\x22]')",1
+)
