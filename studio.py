@@ -6077,3 +6077,22 @@ for(const [label,event] of [['＋ Metin','dk-text-add'],['Çoğalt','dk-text-cop
 const guide=document.createElement('div');guide.className='edTextGuides';cv.parentElement.append(guide);const sync=()=>{const r=cv.getBoundingClientRect(),v=cv.parentElement.getBoundingClientRect();Object.assign(guide.style,{left:(r.left-v.left+r.width*.07)+'px',top:(r.top-v.top+r.height*.07)+'px',width:r.width*.86+'px',height:r.height*.86+'px'})};if(window.ResizeObserver)new ResizeObserver(sync).observe(cv);sync();
 })();
 """
+
+# Stage 5 correction: explicit add versus edit and unified contextual actions.
+_DK411_JS = _DK411_JS.replace("function requestClipEdit(action){", "function requestClipEdit(action){if(editLane==='text'||root.dataset.edTab==='text'){if(action==='split')textSplit();return} ",1)
+_DK411_JS = _DK411_JS.replace("function textAdd(){if(busy||playing||loading||!clips.length)return;mutate", "function textAdd(){if(busy||playing||loading||!clips.length)return;$('edText').blur();textSession={snapshot:snap(),past:past.slice(),future:future.slice()};editLane='text';mutate",1)
+_DK411_JS = _DK411_JS.replace("selectTab('text');root.classList.add('ed-controls-open');$('edText').focus()", "selectTab('text');$('edText').value='';root.classList.add('ed-controls-open');$('edText').focus()",1)
+_DK411_JS = _DK411_JS.replace("textConfirm.onclick=()=>{$('edText').blur();root.classList.remove('ed-controls-open');draw(time)}", "textConfirm.onclick=()=>{$('edText').blur();editLane='text';root.classList.remove('ed-controls-open');refresh();draw(time)}",1)
+_DK411_JS = _DK411_JS.replace("root.addEventListener('dk-text-add',textAdd);", "root.addEventListener('dk-text-edit',()=>{if(!settings.text)return textAdd();editLane='text';selectTab('text');root.classList.add('ed-controls-open');$('edText').focus()});root.addEventListener('dk-text-add',textAdd);",1)
+_DK411_JS = _DK411_JS.replace("make('Metin',()=>{root.classList.add('ed-controls-open');document.getElementById('edText').focus()});", "make('Yeni metin',()=>root.dispatchEvent(new Event('dk-text-add')));make('Düzenle',()=>root.dispatchEvent(new Event('dk-text-edit')));make('Çoğalt',()=>root.dispatchEvent(new Event('dk-text-copy')));make('Böl',()=>root.dispatchEvent(new Event('dk-text-split')));",1)
+_DK411_JS = _DK411_JS.replace("for(const [label,event] of [['＋ Metin','dk-text-add'],['Çoğalt','dk-text-copy'],['Böl','dk-text-split']])", "for(const [label,event] of [])",1)
+_DK411_JS = _DK411_JS.replace("make('‹ Geri',()=>{root.classList.remove('ed-controls-open');root.dataset.edTab='clip';tools.dataset.context='';});", "make('‹ Geri',()=>{root.dispatchEvent(new Event('dk-text-back'));root.classList.remove('ed-controls-open');root.dataset.edTab='clip';tools.dataset.context='';});",1)
+_DK411_JS = _DK411_JS.replace("root.addEventListener('dk-text-copy',textDuplicate);", "root.addEventListener('dk-text-back',()=>{editLane='media';refresh()});root.addEventListener('dk-text-copy',textDuplicate);",1)
+_DK411_JS += r"""
+(()=>{const root=document.getElementById('ed');if(!root)return;
+root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+if(b.dataset.tab==='text'&&!root.classList.contains('ed-controls-open')){e.preventDefault();e.stopImmediatePropagation();root.dispatchEvent(new Event('dk-text-add'));return}
+if(root.dataset.edTab==='text'&&(b.getAttribute('aria-label')==='Böl'||b.id==='edSplit')&&!b.dataset.textContext){e.preventDefault();e.stopImmediatePropagation();root.dispatchEvent(new Event('dk-text-split'))}
+},true);
+})();
+"""
