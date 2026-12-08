@@ -5826,3 +5826,14 @@ new MutationObserver(syncTextRemove).observe(root,{attributes:true,attributeFilt
 function textDistance(){""",1)
 _DK411_JS = _DK411_JS.replace("function draw(t){", "function draw(t){queueMicrotask(syncTextRemove);",1)
 _DK411_HTML += '<style>#ed #edTextRemoveHandle{position:absolute!important;z-index:8!important;transform:translate(-50%,-50%);width:25px!important;height:25px!important;min-height:25px!important;padding:0!important;border-radius:50%!important;background:#202025!important;border:1px solid #eee!important;color:#fff!important;font-size:20px;line-height:21px;touch-action:manipulation}</style>'
+
+# Stage 5 correction: single fullscreen control and reliable two-finger text gestures.
+_DK411_HTML += r"""<style>
+#ed .edtrackhead{display:none!important}
+#ed[data-ed-tab=text] #edViewport,#ed[data-ed-tab=text] #edCanvas{touch-action:none!important}
+</style>"""
+_DK411_JS = _DK411_JS.replace("cv.addEventListener('pointerdown',e=>{if(root.dataset.edTab", "cv.parentElement.addEventListener('pointerdown',e=>{if(e.target.closest('button')||root.dataset.edTab",1)
+_DK411_JS = _DK411_JS.replace("if(Math.abs(e.clientX-r.left-p.x*r.width)>tw/2+24||Math.abs(e.clientY-r.top-p.y*r.height)>fs/2+24)return;", "if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return;",1)
+_DK411_JS = _DK411_JS.replace("e.preventDefault();cv.setPointerCapture(e.pointerId);textPointers.set", "e.preventDefault();e.stopPropagation();cv.parentElement.setPointerCapture(e.pointerId);textPointers.set",1)
+_DK411_JS = _DK411_JS.replace("cv.addEventListener('pointermove',e=>{if(!textGesture", "cv.parentElement.addEventListener('pointermove',e=>{if(!textGesture",1)
+_DK411_JS = _DK411_JS.replace("cv.addEventListener('pointerup',endTextGesture,true);cv.addEventListener('pointercancel',endTextGesture,true);", "cv.parentElement.addEventListener('pointerup',endTextGesture,true);cv.parentElement.addEventListener('pointercancel',endTextGesture,true);",1)
