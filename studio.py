@@ -5855,3 +5855,38 @@ _DK411_HTML += r"""<style>
 #ed.ed-expanded .edpreviewgroup{min-height:0!important}
 }
 </style>"""
+
+# Approved reference plan: fixed preview, contextual single toolbar, compact text panel,
+# selection handles, independent text segments, styles, templates, animation and export.
+# This increment implements the panel, styles, rotation and contextual text toolbar.
+_DK411_JS = _DK411_JS.replace("ctx.globalAlpha=alpha;ctx.font=`bold ${fs}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=Math.max(2,fs*.12);ctx.strokeStyle='#000';ctx.fillStyle='#fff';ctx.strokeText(settings.text,x,y,w*.9);ctx.fillText(settings.text,x,y,w*.9);",r"""ctx.globalAlpha=alpha;ctx.translate(x,y);ctx.rotate((settings.textRotation||0)*Math.PI/180);ctx.font=(settings.textWeight||'bold')+' '+fs+'px '+(settings.textFont||'system-ui');ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=Math.max(1,fs*.12);ctx.strokeStyle=settings.textStroke||'#000';ctx.fillStyle=settings.textColor||'#fff';if(settings.textEffect==='glow'){ctx.shadowColor=settings.textColor||'#fff';ctx.shadowBlur=fs*.35}else if(settings.textEffect==='shadow'){ctx.shadowColor='#000';ctx.shadowBlur=fs*.15;ctx.shadowOffsetY=fs*.12}if(settings.textEffect!=='plain')ctx.strokeText(settings.text,0,0,w*.9);ctx.fillText(settings.text,0,0,w*.9);""",1)
+_DK411_JS = _DK411_JS.replace("textPanel.append(textExtra);",r"""textPanel.append(textExtra);
+const textOptions=document.createElement('div');textOptions.innerHTML='<div class="edTextTabs"><button type="button" data-text-tab="style">Stiller</button><button type="button" data-text-tab="font">Yazı tipleri</button><button type="button" data-text-tab="effect">Efektler</button><button type="button" data-text-tab="anim">Animasyon</button><button type="button" data-text-tab="timing">Süre</button></div><div data-text-page="style" class="edgrid"><div><label>Renk</label><input id="edTextColor" type="color" value="#ffffff"></div><div><label>Kalınlık</label><select id="edTextWeight"><option value="bold">Kalın</option><option value="normal">Normal</option></select></div></div><div data-text-page="font" hidden><select id="edTextFont"><option value="system-ui">Standart</option><option value="serif">Klasik</option><option value="monospace">Daktilo</option><option value="cursive">El yazısı</option></select></div><div data-text-page="effect" hidden><select id="edTextEffect"><option value="outline">Kenarlık</option><option value="plain">Sade</option><option value="shadow">Gölge</option><option value="glow">Parlama</option></select></div><div data-text-page="anim" hidden></div><div data-text-page="timing" hidden></div>';
+textPanel.insertBefore(textOptions,textExtra);
+textOptions.querySelector('[data-text-page=anim]').append(textExtra.firstElementChild);
+while(textExtra.firstChild)textOptions.querySelector('[data-text-page=timing]').append(textExtra.firstChild);
+textExtra.remove();
+for(const b of textOptions.querySelectorAll('[data-text-tab]'))b.onclick=()=>{for(const p of textOptions.querySelectorAll('[data-text-page]'))p.hidden=p.dataset.textPage!==b.dataset.textTab;for(const x of textOptions.querySelectorAll('[data-text-tab]'))x.setAttribute('aria-pressed',String(x===b))};
+for(const [id,key] of [['edTextColor','textColor'],['edTextWeight','textWeight'],['edTextFont','textFont'],['edTextEffect','textEffect']])$(id).onchange=()=>mutate(()=>{settings[key]=$(id).value});
+const textConfirm=document.createElement('button');textConfirm.type='button';textConfirm.textContent='✓';textConfirm.id='edTextConfirm';textConfirm.setAttribute('aria-label','Metni onayla');$('edText').after(textConfirm);textConfirm.onclick=()=>{$('edText').blur();root.classList.remove('ed-controls-open');draw(time)};
+""",1)
+_DK411_JS = _DK411_JS.replace("function textDistance(){",r"""const textRotate=document.createElement('button');textRotate.type='button';textRotate.id='edTextRotate';textRotate.textContent='↻';textRotate.hidden=true;textRotate.setAttribute('aria-label','Metni döndür');cv.parentElement.append(textRotate);
+let rotateDrag=null;
+textRotate.addEventListener('pointerdown',e=>{if(busy||playing||loading)return;e.preventDefault();e.stopPropagation();const r=cv.getBoundingClientRect(),p=textCenter(),x=r.left+p.x*r.width,y=r.top+p.y*r.height;rotateDrag={id:e.pointerId,x,y,angle:Math.atan2(e.clientY-y,e.clientX-x),start:settings.textRotation||0,before:snap()};textRotate.setPointerCapture(e.pointerId)});
+textRotate.addEventListener('pointermove',e=>{const g=rotateDrag;if(!g||g.id!==e.pointerId)return;settings.textRotation=Math.round((g.start+(Math.atan2(e.clientY-g.y,e.clientX-g.x)-g.angle)*180/Math.PI+540)%360-180);draw(time)});
+function finishRotate(e){if(!rotateDrag||rotateDrag.id!==e.pointerId)return;past.push(rotateDrag.before);if(past.length>25)past.shift();future=[];rotateDrag=null;refresh();draw(time)}
+textRotate.addEventListener('pointerup',finishRotate);textRotate.addEventListener('pointercancel',finishRotate);
+function textDistance(){""",1)
+_DK411_JS = _DK411_JS.replace("textOutline.hidden=!visible;if(!visible)return;", "textOutline.hidden=!visible;textRotate.hidden=!visible;if(!visible)return;",1)
+_DK411_JS = _DK411_JS.replace("height:Math.max(22,fs+12)+'px'});textRemove.style.left=", "height:Math.max(22,fs+12)+'px',transform:'translate(-50%,-50%) rotate('+(settings.textRotation||0)+'deg)'});textRotate.style.left=clamp(left-tw/2-4,r.left-v.left+12,r.right-v.left-12)+'px';textRotate.style.top=clamp(top+fs/2+6,r.top-v.top+12,r.bottom-v.top-12)+'px';textRemove.style.left=",1)
+_DK411_JS = _DK411_JS.replace("ctx.font='bold '+Math.round(cv.width*settings.size)+'px system-ui';", "ctx.font=(settings.textWeight||'bold')+' '+Math.round(cv.width*settings.size)+'px '+(settings.textFont||'system-ui');")
+_DK411_HTML += r"""<style>
+#ed #edCenterPlay{display:none!important}
+#ed .edTextTabs{display:flex;overflow-x:auto;gap:4px;scrollbar-width:none}
+#ed .edTextTabs button{flex:0 0 auto;white-space:nowrap;min-height:29px!important;font-size:11px;padding:4px 7px!important}
+#ed .edTextTabs button[aria-pressed=true]{border-color:#b58cff!important}
+#ed [data-panel=text]{position:relative}
+#ed #edText{width:calc(100% - 39px)!important}
+#ed #edTextConfirm{vertical-align:top;width:34px;min-height:34px!important;padding:3px!important;margin-left:3px!important}
+#ed #edTextRotate{position:absolute!important;z-index:8!important;transform:translate(-50%,-50%);width:25px!important;height:25px!important;min-height:25px!important;padding:0!important;border-radius:50%!important;background:#202025!important;border:1px solid #eee!important;color:white!important;touch-action:none}
+</style>"""
