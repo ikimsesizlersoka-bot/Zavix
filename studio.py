@@ -5742,3 +5742,54 @@ _DK411_HTML += r"""<style>
 #ed .edpreviewgroup .edpreview:not(:fullscreen){height:clamp(240px,48dvh,480px)!important}
 }
 </style>"""
+
+# Stage 5 compact approved mobile layout and immediate text editing.
+_DK411_JS = _DK411_JS.replace("selectTab('clip');", "selectTab('clip');",1)
+_DK411_JS = _DK411_JS.replace("for(const b of $('edRatios').querySelectorAll('button'))b.onclick=", r"""let textBefore=null;
+$('edText').oninput=()=>{if(busy||playing||loading)return;if(textBefore===null)textBefore=snap();settings.text=$('edText').value;draw(time);timelineRefresh()};
+$('edText').onchange=()=>{if(textBefore!==null){past.push(textBefore);if(past.length>25)past.shift();future=[];textBefore=null;refresh();draw(time)}};
+for(const b of $('edRatios').querySelectorAll('button'))b.onclick=""",1)
+_DK411_HTML += r"""<style>
+#ed .edtransport #edExpand{position:static!important;flex:0 0 32px;min-width:32px!important;width:32px!important;height:32px!important;min-height:32px!important}
+#ed .edtrackhead>span{display:none!important}
+#ed .edtrackhead{justify-content:flex-end;margin:0!important}
+#ed .edquick{display:none!important}
+#ed #edTools{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;justify-content:flex-start!important;scrollbar-width:none;touch-action:pan-x}
+#ed #edTools::-webkit-scrollbar{display:none}
+#ed #edTools button{flex:0 0 58px!important;min-width:58px!important;max-width:58px!important}
+#ed #edMusicLane:not(:empty),#ed #edVoiceLane:not(:empty){height:49px!important;min-height:49px!important}
+#ed #edMusicLane button,#ed #edVoiceLane button{height:45px!important;min-height:45px!important;background:#34244e!important}
+#ed #edTextLane:not(:empty){height:30px!important}
+#ed #edTextLane button{background:#51357a!important;color:#fff!important;height:27px!important}
+@media(max-width:600px) and (orientation:portrait){
+#ed,#ed.ed-controls-open{height:100dvh!important;min-height:0!important;max-height:100dvh!important;overflow:hidden!important;display:flex!important;flex-direction:column;gap:3px;padding:4px 7px calc(5px + env(safe-area-inset-bottom))!important}
+#ed .edhead,#ed .edworkspace,#ed #edTools{flex:0 0 auto}
+#ed .edpreviewgroup{flex:1 1 0;min-height:85px;display:flex;flex-direction:column;margin:0!important;padding:0!important}
+#ed .edpreviewgroup .edpreview{flex:1 1 0;height:auto!important;min-height:0!important}
+#ed .edtransport{flex:0 0 auto}
+#ed #edStatus{min-height:0;margin:0;font-size:10px;max-height:24px;overflow:auto}
+#ed .edsettingswrap{flex:0 1 auto;max-height:25dvh!important;overflow:auto!important;overscroll-behavior:contain!important}
+#ed .edsettingswrap .edpanel{margin:0!important;padding:5px!important}
+#ed .edclosepanel{min-height:28px!important;padding:2px!important}
+#ed #edTools{margin:0!important;padding:3px!important;position:relative!important;bottom:auto!important}
+#ed .edfoot{display:none}
+#ed.ed-expanded .edworkspace,#ed.ed-expanded #edTools,#ed.ed-expanded .edsettingswrap{display:none!important}
+#ed #edResultPanel:not([hidden]){position:absolute;inset:10% 8px auto;max-height:80dvh;overflow:auto;z-index:30}
+}
+</style>"""
+_DK411_JS += r"""
+(()=>{
+ const root=document.getElementById('ed'),tools=document.getElementById('edTools'),quick=root?.querySelector('.edquick'),expand=document.getElementById('edExpand'),transport=root?.querySelector('.edtransport');
+ if(!tools||!quick||!expand||!transport)return;
+ transport.append(expand);
+ const buttons=[...quick.querySelectorAll('button'),...tools.querySelectorAll('button')];
+ const used=new Set();
+ for(const label of ['Böl','Sil','Metin','Ses','Efekt','Animasyon','Medya','Bindirme','Düzenle','Altyazı','AI Araç','Format']){
+ const b=buttons.find(x=>!used.has(x)&&!x.hidden&&(x.getAttribute('aria-label')===label||x.textContent.trim()===label));
+ if(b){used.add(b);tools.append(b);if(b.dataset.tab)b.addEventListener('click',()=>root.classList.add('ed-controls-open'))}
+ }
+ for(const b of buttons)if(!used.has(b)&&!b.hidden){tools.append(b)}
+ // Keep the isolated preview banner from consuming editor space.
+ const banner=root.previousElementSibling;if(banner?.tagName==='P'&&banner.textContent.includes('bağımsız editör'))banner.hidden=true;
+})();
+"""
