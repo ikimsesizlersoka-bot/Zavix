@@ -5837,3 +5837,21 @@ _DK411_JS = _DK411_JS.replace("if(Math.abs(e.clientX-r.left-p.x*r.width)>tw/2+24
 _DK411_JS = _DK411_JS.replace("e.preventDefault();cv.setPointerCapture(e.pointerId);textPointers.set", "e.preventDefault();e.stopPropagation();cv.parentElement.setPointerCapture(e.pointerId);textPointers.set",1)
 _DK411_JS = _DK411_JS.replace("cv.addEventListener('pointermove',e=>{if(!textGesture", "cv.parentElement.addEventListener('pointermove',e=>{if(!textGesture",1)
 _DK411_JS = _DK411_JS.replace("cv.addEventListener('pointerup',endTextGesture,true);cv.addEventListener('pointercancel',endTextGesture,true);", "cv.parentElement.addEventListener('pointerup',endTextGesture,true);cv.parentElement.addEventListener('pointercancel',endTextGesture,true);",1)
+
+# Stage 5: visible selection bounds and unobstructed text editing.
+_DK411_JS = _DK411_JS.replace("function syncTextRemove(){",r"""const textOutline=document.createElement('div');textOutline.id='edTextOutline';textOutline.hidden=true;cv.parentElement.insertBefore(textOutline,textRemove);
+function syncTextRemove(){""",1)
+_DK411_JS = _DK411_JS.replace("textRemove.hidden=!visible;if(!visible)return;", "textRemove.hidden=!visible;textOutline.hidden=!visible;if(!visible)return;",1)
+_DK411_JS = _DK411_JS.replace("ctx.restore();textRemove.style.left=",r"""ctx.restore();const left=r.left-v.left+p.x*r.width,top=r.top-v.top+p.y*r.height;Object.assign(textOutline.style,{left:left+'px',top:top+'px',width:Math.max(24,tw+12)+'px',height:Math.max(22,fs+12)+'px'});textRemove.style.left=""",1)
+_DK411_HTML += r"""<style>
+#ed #edTextOutline{position:absolute;z-index:6;pointer-events:none;transform:translate(-50%,-50%);border:1px dashed #e5caff;box-shadow:0 0 2px #151019;box-sizing:border-box}
+#ed[data-ed-tab=text].ed-controls-open #edCenterPlay{display:none!important}
+@media(max-width:600px) and (orientation:portrait){
+#ed .edpreviewgroup{flex:1 0 0;min-height:calc(37dvh + 34px)!important}
+#ed .edworkspace{flex:0 1 auto;min-height:0;overflow-y:auto}
+#ed .edsettingswrap{flex:0 1 auto;min-height:0;max-height:22dvh!important}
+#ed .edsettingswrap textarea#edText{height:40px!important;min-height:40px!important}
+#ed .edsettingswrap .edpanel label{margin:2px 0!important}
+#ed.ed-expanded .edpreviewgroup{min-height:0!important}
+}
+</style>"""
