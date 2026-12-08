@@ -5713,3 +5713,24 @@ _DK411_HTML += r"""<style>
 #ed #edMusicLane canvas,#ed #edVoiceLane canvas{opacity:.85!important}
 #ed #edTrack .edclip{cursor:grab}
 </style>"""
+
+
+# Shared transport clock, visible long-press reorder, and waveform contrast.
+_DK411_JS = _DK411_JS.replace("time=clamp(t,0,total());const p=locate(time);","time=clamp(t,0,total());clock();const p=locate(time);",1)
+_DK411_JS = _DK411_JS.replace("if(playing&&(x<view.scrollLeft||x>view.scrollLeft+view.clientWidth-16))","if(!gesture?.pinch&&!gesture?.reorder&&(x<view.scrollLeft||x>view.scrollLeft+view.clientWidth-16))",1)
+# Do not refer to gesture before its declaration during initialization.
+_DK411_JS = _DK411_JS.replace("if(!gesture?.pinch&&!gesture?.reorder&&(x<view.scrollLeft||x>view.scrollLeft+view.clientWidth-16))","if((x<view.scrollLeft||x>view.scrollLeft+view.clientWidth-16)&&!view.classList.contains('ed-reordering'))",1)
+_DK411_JS = _DK411_JS.replace("function clock(){timelineClock();","function clock(){timelineClock();",1)
+_DK411_JS = _DK411_JS.replace("const half=peak*Math.max(0,h/2-1);c.fillRect(x,h/2-half,1.5,Math.max(1,2*half))","const half=Math.min(1,Math.pow(peak,.55)*1.5)*Math.max(0,h/2-2);c.fillRect(x,h/2-half,2,Math.max(2,2*half))",1)
+_DK411_JS = _DK411_JS.replace("if(gesture.seek)touchSeek(e.clientX)}else if(fingers.size===2)","if(gesture.seek)touchSeek(e.clientX);const g=gesture;if(g.from>=0&&!playing&&clips.length>1)g.timer=setTimeout(()=>{if(gesture===g&&!g.moved&&fingers.size===1){g.reorder=true;g.target=g.from;g.nodes=[...$('edTrack').children];g.rects=g.nodes.map(b=>b.getBoundingClientRect());g.nodes[g.from].classList.add('ed-lifted');pinchView.classList.add('ed-reordering')}},300)}else if(fingers.size===2)",1)
+_DK411_JS = _DK411_JS.replace("if(gesture?.reorder)refresh();const [a,b]=fingers.values()","if(gesture?.timer)clearTimeout(gesture.timer);if(gesture?.reorder){pinchView.classList.remove('ed-reordering');refresh()}const [a,b]=fingers.values()",1)
+_DK411_JS = _DK411_JS.replace(
+ "const dx=e.clientX-gesture.x;if(Math.abs(dx)>4){if(!gesture.moved&&gesture.from>=0&&!playing&&performance.now()-gesture.heldAt>=300)gesture.reorder=true;gesture.moved=true}if(gesture.reorder){const nodes=[...$('edTrack').children];const pos=e.clientX;let target=nodes.findIndex(b=>pos<b.getBoundingClientRect().right);if(target<0)target=nodes.length-1;gesture.target=target;nodes.forEach((b,i)=>{b.style.opacity=i===gesture.from?'.5':'';b.style.boxShadow=i===target?'inset 0 0 0 2px #aaa':''})}",
+ r"""const dx=e.clientX-gesture.x;if(Math.abs(dx)>4){gesture.moved=true;if(gesture.timer&&!gesture.reorder)clearTimeout(gesture.timer)}if(gesture.reorder){const g=gesture,nodes=g.nodes,rects=g.rects;if(!nodes||!rects)return;const pos=e.clientX;let target=rects.findIndex(r=>pos<r.left+r.width/2);if(target<0)target=nodes.length;target=clamp(target>g.from?target-1:target,0,nodes.length-1);g.target=target;nodes.forEach((b,i)=>{const shift=i===g.from?dx:g.from<target&&i>g.from&&i<=target?-rects[g.from].width:g.from>target&&i>=target&&i<g.from?rects[g.from].width:0;b.style.setProperty('transform','translateX('+shift+'px)'+(i===g.from?' translateY(-3px)':''),'important')})}""",1)
+_DK411_JS = _DK411_JS.replace("if(g.reorder){if(e.type==='pointerup'","if(g.timer)clearTimeout(g.timer);if(g.reorder){pinchView.classList.remove('ed-reordering');if(e.type==='pointerup'",1)
+_DK411_JS = _DK411_JS.replace("selected=g.target;time=startOf(selected)});scrub(time)","selected=g.target;time=startOf(selected)});scrub(time);status('Klip '+(g.target+1)+'. sıraya taşındı.')",1)
+_DK411_HTML += r"""<style>
+#ed #edMusicLane canvas,#ed #edVoiceLane canvas{opacity:1!important}
+#ed #edTrack .edclip{transition:transform .12s ease}
+#ed #edTrack .edclip.ed-lifted{z-index:5!important;outline:2px solid #fff!important;opacity:.9!important;transform:translateY(-3px);transition:none!important;box-shadow:0 2px 8px #0009}
+</style>"""
