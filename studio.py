@@ -6467,3 +6467,22 @@ _DK411_HTML += r"""<style>
 #ed .ed-layer-frame{z-index:7}
 @media(max-width:700px){#ed:not(.ed-controls-open):not(.dk-volume-open){height:auto!important;min-height:100dvh!important;max-height:none!important;overflow:visible!important}#ed:not(.ed-controls-open):not(.dk-volume-open) .edpreviewgroup{flex:0 0 auto!important;min-height:0!important}#ed:not(.ed-controls-open):not(.dk-volume-open) .edpreviewgroup .edpreview{height:38dvh!important;flex:none!important}#ed:not(.ed-controls-open):not(.dk-volume-open) .edworkspace{max-height:35dvh!important;overflow:auto!important}}
 </style>"""
+
+
+# Sequential copy must not silently fail when it reaches the end of the main track.
+# Explicit overlay segments can extend the output, with a black background beyond main media.
+_DK411_JS = _DK411_JS.replace("total=()=>clips.reduce((s,c)=>s+dur(c),0),startOf=", "mainTotal=()=>clips.reduce((s,c)=>s+dur(c),0),total=()=>Math.min(30,Math.max(mainTotal(),...overlayLayers().map(p=>p.overlayLength==null?0:overlayStart(p)+p.overlayLength))),startOf=",1)
+_DK411_JS = _DK411_JS.replace("remaining=30-total()", "remaining=30-mainTotal()",1)
+_DK411_JS = _DK411_JS.replace("clips.length>=10||total()>=29.75", "clips.length>=10||mainTotal()>=29.75",1)
+_DK411_JS = _DK411_JS.replace("Math.min(dur(c),30-total())", "Math.min(dur(c),30-mainTotal())",1)
+_DK411_JS = _DK411_JS.replace("function locate(t){let offset=0;", "function locate(t){if(mainTotal()<total()&&t>=mainTotal())return null;let offset=0;",1)
+_DK411_JS = _DK411_JS.replace("if(!p){ctx.fillStyle='#aaa';ctx.font=", "if(!p&&clips.length){drawOverlay(t);for(const layer of allTextLayers())drawTextLayer(layer,t,w,h);return}if(!p){ctx.fillStyle='#aaa';ctx.font=",1)
+_DK411_JS = _DK411_JS.replace("if(p&&p.i!==current){await activate(p);current=p.i;last=performance.now()}", "if(p&&p.i!==current){await activate(p);current=p.i;last=performance.now()}else if(!p&&current!==-2){await activate(null);current=-2;last=performance.now()}",1)
+_DK411_JS = _DK411_JS.replace("const at=overlayStart(p)+overlayLength(p),length=overlayLength(p);if(length<.25||at+length>total()+.001)return status('Bindirme kopyası için ana videoya yeterli süre ekle.');", "const length=overlayLength(p),at=overlayStart(p)+length;if(length<.25||at+length>30+.001)return status('30 saniyelik proje sınırında kopya için yeterli yer yok.');p.overlayLength=length;",1)
+_DK411_JS = _DK411_JS.replace("const overlayKeys=['overlayFilter'", "const overlayKeys=['overlayGroup','overlayFilter'",1)
+_DK411_JS = _DK411_JS.replace("(settings.overlayOthers??=[]).push(p);loadOverlay({...p,overlay:id,overlayId:'o'+(++serial),overlayAt:at,overlayLength:length})", "p.overlayGroup=p.overlayGroup||p.overlayId;(settings.overlayOthers??=[]).push(p);loadOverlay({...p,overlay:id,overlayId:'o'+(++serial),overlayAt:at,overlayLength:length})",1)
+_DK411_JS = _DK411_JS.replace("rows=[];for(const p of layers)", "rows=[],groups=new Map();for(const p of layers)",1)
+_DK411_JS = _DK411_JS.replace("let row=rows.findIndex(end=>end<=at+.001);if(row<0)row=rows.length;rows[row]=at+len;", "const preferred=groups.get(p.overlayGroup);let row=preferred!==undefined&&rows[preferred]<=at+.001?preferred:rows.findIndex(end=>end<=at+.001);if(row<0)row=rows.length;rows[row]=at+len;if(p.overlayGroup)groups.set(p.overlayGroup,row);",1)
+_DK411_JS = _DK411_JS.replace("tick.textContent=fmt(t);", "tick.textContent=step<1?fmt(t)+(t%1?',5':',0'):fmt(t);",1)
+# Prevent a pinch from committing stale text/music drags.
+_DK411_JS = _DK411_JS.replace("trimDrag=null;overlayDrag=null;seekPointer=null;", "trimDrag=null;overlayDrag=null;textLaneDrag=null;seekPointer=null;",1)
