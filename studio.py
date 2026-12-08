@@ -5890,3 +5890,37 @@ _DK411_HTML += r"""<style>
 #ed #edTextConfirm{vertical-align:top;width:34px;min-height:34px!important;padding:3px!important;margin-left:3px!important}
 #ed #edTextRotate{position:absolute!important;z-index:8!important;transform:translate(-50%,-50%);width:25px!important;height:25px!important;min-height:25px!important;padding:0!important;border-radius:50%!important;background:#202025!important;border:1px solid #eee!important;color:white!important;touch-action:none}
 </style>"""
+
+# Stage 5 follow-up: contextual toolbar, text templates, resize handle and alignment.
+_DK411_JS = _DK411_JS.replace("const textPointers=new Map();",r"""const templatePage=document.createElement('div');templatePage.dataset.textPage='templates';templatePage.hidden=true;
+const templateTab=document.createElement('button');templateTab.type='button';templateTab.textContent='Şablonlar';templateTab.dataset.textTab='templates';textOptions.querySelector('.edTextTabs').prepend(templateTab);textOptions.append(templatePage);
+templateTab.onclick=()=>{for(const p of textOptions.querySelectorAll('[data-text-page]'))p.hidden=p!==templatePage;for(const x of textOptions.querySelectorAll('[data-text-tab]'))x.setAttribute('aria-pressed',String(x===templateTab))};
+for(const [label,color,font,effect] of [['Klasik','#ffffff','serif','outline'],['Neon','#d4a8ff','system-ui','glow'],['Minimal','#ffffff','system-ui','plain'],['Altın','#ffd477','serif','shadow']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.style.fontFamily=font;b.style.setProperty('color',color,'important');b.onclick=()=>mutate(()=>{settings.textColor=color;settings.textFont=font;settings.textEffect=effect});templatePage.append(b)}
+const textPointers=new Map();""",1)
+_DK411_JS = _DK411_JS.replace("function textDistance(){",r"""const textScale=document.createElement('button');textScale.type='button';textScale.id='edTextScale';textScale.textContent='⤢';textScale.hidden=true;textScale.setAttribute('aria-label','Metni köşeden boyutlandır');cv.parentElement.append(textScale);
+let scaleDrag=null;
+textScale.addEventListener('pointerdown',e=>{if(busy||playing||loading)return;e.preventDefault();e.stopPropagation();const r=cv.getBoundingClientRect(),p=textCenter(),x=r.left+p.x*r.width,y=r.top+p.y*r.height;scaleDrag={id:e.pointerId,x,y,d:Math.max(1,Math.hypot(e.clientX-x,e.clientY-y)),size:settings.size,before:snap()};textScale.setPointerCapture(e.pointerId)});
+textScale.addEventListener('pointermove',e=>{const g=scaleDrag;if(!g||g.id!==e.pointerId)return;settings.size=clamp(g.size*Math.hypot(e.clientX-g.x,e.clientY-g.y)/g.d,.02,.3);draw(time)});
+function finishScale(e){if(!scaleDrag||scaleDrag.id!==e.pointerId)return;past.push(scaleDrag.before);if(past.length>25)past.shift();future=[];scaleDrag=null;refresh();draw(time)}
+textScale.addEventListener('pointerup',finishScale);textScale.addEventListener('pointercancel',finishScale);
+function textDistance(){""",1)
+_DK411_JS = _DK411_JS.replace("textRotate.hidden=!visible;if(!visible)return;", "textRotate.hidden=!visible;textScale.hidden=!visible;if(!visible)return;",1)
+_DK411_JS = _DK411_JS.replace("textRemove.style.left=clamp(", "textScale.style.left=clamp(left+tw/2+4,r.left-v.left+12,r.right-v.left-12)+'px';textScale.style.top=clamp(top+fs/2+6,r.top-v.top+12,r.bottom-v.top-12)+'px';textRemove.style.left=clamp(",1)
+_DK411_JS = _DK411_JS.replace("g.moved=true}draw(time)},true);", "g.moved=true;if(Math.abs(settings.textX-.5)<.025)settings.textX=.5;if(Math.abs(settings.textY-.5)<.025)settings.textY=.5}draw(time)},true);",1)
+_DK411_HTML += r"""<style>
+#ed #edTextScale{position:absolute!important;z-index:8!important;transform:translate(-50%,-50%);width:25px!important;height:25px!important;min-height:25px!important;padding:0!important;border-radius:50%!important;background:#202025!important;border:1px solid #eee!important;color:#fff!important;touch-action:none}
+#ed [data-text-page=templates]:not([hidden]){display:flex;overflow-x:auto;gap:4px}
+#ed #edTools[data-context=text] button:not([data-text-context]){display:none!important}
+#ed #edTools:not([data-context=text]) button[data-text-context]{display:none!important}
+</style>"""
+_DK411_JS += r"""
+(()=>{
+const root=document.getElementById('ed'),tools=document.getElementById('edTools');if(!root||!tools)return;
+const make=(label,action)=>{const b=document.createElement('button');b.type='button';b.dataset.textContext='1';b.textContent=label;b.onclick=action;tools.append(b)};
+make('‹ Geri',()=>{root.classList.remove('ed-controls-open');root.dataset.edTab='clip';tools.dataset.context='';});
+make('Metin',()=>{root.classList.add('ed-controls-open');document.getElementById('edText').focus()});
+for(const [label,tab] of [['Stil','style'],['Yazı tipi','font'],['Efekt','effect'],['Animasyon','anim'],['Süre','timing'],['Şablon','templates']])make(label,()=>{root.classList.add('ed-controls-open');root.querySelector('[data-text-tab='+tab+']')?.click()});
+const sync=()=>{tools.dataset.context=root.dataset.edTab==='text'?'text':''};
+new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-ed-tab']});sync();
+})();
+"""
