@@ -6728,3 +6728,53 @@ if(mode==='format')choices([['Normal',false],['Aynala',true]],state.mirror,v=>ch
 root.addEventListener('dk7-state',e=>{state=e.detail;render()});new MutationObserver(()=>{if(!root.classList.contains('ed-controls-open')&&root.dataset.dk7){delete root.dataset.dk7;mode=''}}).observe(root,{attributes:true,attributeFilter:['class']});
 })();
 """
+
+# Stage 7 completion: real pixel processing and independently editable effect lane.
+_DK411_JS = _DK411_JS.replace("function dk7Transform(p,t,length,w,h){",r"""const dk7Work=document.createElement('canvas'),dk7Pixels=document.createElement('canvas'),dk7WorkCtx=dk7Work.getContext('2d',{willReadFrequently:true}),dk7PixelCtx=dk7Pixels.getContext('2d');
+function dk7Media(p,el,t,length,iw,ih){
+ const a=p.dk7Adjust||{},e=dk7Active(p,t,length),sharp=Number(a.sharpness)||0,shadow=Number(a.shadows)||0,pixel=e?.kind==='pixel'?(e.intensity??50)/100:0;
+ if(!sharp&&!shadow&&!pixel)return el;
+ const cap=sharp||shadow?Math.min(720,Math.max(cv.width,cv.height)):Math.max(iw,ih);
+ const scale=Math.min(1,cap/Math.max(iw,ih)),w=Math.max(1,Math.round(iw*scale)),h=Math.max(1,Math.round(ih*scale));
+ if(dk7Work.width!==w||dk7Work.height!==h){dk7Work.width=w;dk7Work.height=h}
+ const k=dk7WorkCtx;k.clearRect(0,0,w,h);k.imageSmoothingEnabled=true;k.drawImage(el,0,0,w,h);
+ if(sharp||shadow){const im=k.getImageData(0,0,w,h),d=im.data,src=sharp?new Uint8ClampedArray(d):d,amount=sharp/100*.65;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,lum=(src[i]*.2126+src[i+1]*.7152+src[i+2]*.0722)/255,weight=Math.pow(1-lum,2)*shadow*1.25;
+ for(let c=0;c<3;c++){let v=src[i+c];if(sharp&&x>0&&x<w-1&&y>0&&y<h-1)v+=amount*(4*v-src[i-4+c]-src[i+4+c]-src[i-w*4+c]-src[i+w*4+c]);d[i+c]=v+weight}}k.putImageData(im,0,0)}
+ if(pixel){const block=1+Math.round(pixel*45),pw=Math.max(1,Math.round(w/block)),ph=Math.max(1,Math.round(h/block));dk7Pixels.width=pw;dk7Pixels.height=ph;dk7PixelCtx.imageSmoothingEnabled=true;dk7PixelCtx.drawImage(dk7Work,0,0,pw,ph);k.clearRect(0,0,w,h);k.imageSmoothingEnabled=false;k.drawImage(dk7Pixels,0,0,w,h)}
+ return dk7Work;
+}
+function dk7Transform(p,t,length,w,h){""",1)
+_DK411_JS = _DK411_JS.replace("ctx.filter=dk7Filter(c,local,dur(c));try{ctx.drawImage(el,-iw*scale/2,-ih*scale/2,iw*scale,ih*scale)}", "ctx.filter=dk7Filter(c,local,dur(c));try{const source=dk7Media(c,el,local,dur(c),iw,ih);if(dk7Active(c,local,dur(c))?.kind==='pixel')ctx.imageSmoothingEnabled=false;ctx.drawImage(source,-iw*scale/2,-ih*scale/2,iw*scale,ih*scale)}",1)
+_DK411_JS = _DK411_JS.replace("try{ctx.drawImage(el,(w-dw)*(p.overlayX??.5),(h-dh)*(p.overlayY??.5)+dy,dw,dh)}", "try{const source=dk7Media(p,el,local,overlayLength(p),el.videoWidth,el.videoHeight);if(eff?.kind==='pixel')ctx.imageSmoothingEnabled=false;ctx.drawImage(source,(w-dw)*(p.overlayX??.5),(h-dh)*(p.overlayY??.5)+dy,dw,dh)}",1)
+_DK411_JS = _DK411_JS.replace("['Pozlama','exposure']])slider", "['Pozlama','exposure'],['Keskinlik','sharpness'],['Gölgeler','shadows']])slider",1)
+_DK411_JS = _DK411_JS.replace("['Neon','neon'],['Flaş','flash']", "['Neon','neon'],['Piksel','pixel'],['Flaş','flash']",1)
+# Effect lane is rendered in project coordinates, separate from the media and text tracks.
+_DK411_JS = _DK411_JS.replace("renderTextLayers();renderOverlayLane();addTrimHandles();timelineClock();","renderTextLayers();renderOverlayLane();dk7RenderLane();addTrimHandles();timelineClock();",1)
+_DK411_JS = _DK411_JS.replace("let dk7Before=null;",r"""const dk7Names={blur:'Bulanıklık',shake:'Titreme',glow:'Parlama',glitch:'Glitch',film:'Eski film',neon:'Neon',pixel:'Piksel',flash:'Flaş',mirror:'Ayna'};
+let dk7Drag=null;
+function dk7Entries(){return [...clips.map((p,i)=>({p,i,base:startOf(i),length:dur(p),key:'m'+i})),...overlayLayers().map(p=>({p,base:overlayStart(p),length:overlayLength(p),key:'o'+p.overlayId}))].filter(q=>q.p.dk7Effect&&q.p.dk7Effect.kind!=='none'&&q.length>=.25)}
+function dk7Bounds(q){const e=q.p.dk7Effect,start=clamp(Number(e.start)||0,0,Math.max(0,q.length-.25)),length=clamp(Number(e.duration??q.length),.25,Math.max(.25,q.length-start));return {start,length}}
+function dk7RenderLane(){const inner=$('edTimelineInner');if(!inner)return;let lane=$('edEffectLane');if(!lane){lane=document.createElement('div');lane.id='edEffectLane';lane.className='edlane';lane.setAttribute('aria-label','Efektler');inner.insertBefore(lane,$('edPlayhead'))}lane.replaceChildren();const rows=[];for(const q of dk7Entries()){const {start,length}=dk7Bounds(q),at=q.base+start;let row=rows.findIndex(x=>x<=at+.001);if(row<0)row=rows.length;rows[row]=at+length;const b=document.createElement('button');b.type='button';b.dataset.dk7Key=q.key;b.textContent=dk7Names[q.p.dk7Effect.kind]||'Efekt';b.style.left=at*pixelsPerSecond+'px';b.style.width=Math.max(1,length*pixelsPerSecond)+'px';b.style.top=(row*30+1)+'px';b.disabled=busy||loading||playing;for(const side of ['left','right']){const h=document.createElement('span');h.className='dk7-edge';h.dataset.side=side;b.append(h)}lane.append(b)}lane.style.height=Math.max(0,rows.length*30)+'px';lane.hidden=!rows.length}
+function dk7Focus(q){if(q.i!==undefined){selected=q.i;editLane='media'}else{chooseOverlay(q.p.overlayId);editLane='overlay'}selectTab('fx');root.dataset.dk7='effect';root.classList.add('ed-controls-open');dk7Publish()}
+window.addEventListener('pointerdown',e=>{const b=e.target.closest?.('#edEffectLane button');if(!b||b.disabled||e.button!==0||dk7Drag)return;const q=dk7Entries().find(q=>q.key===b.dataset.dk7Key);if(!q)return;e.preventDefault();e.stopImmediatePropagation();const bounds=dk7Bounds(q);dk7Drag={q,b,id:e.pointerId,x:e.clientX,scroll:$('edTimeline').scrollLeft,side:e.target.dataset.side||'move',...bounds,next:bounds.start,nextLength:bounds.length,moved:false};try{b.setPointerCapture(e.pointerId)}catch{}},true);
+window.addEventListener('pointermove',e=>{const g=dk7Drag;if(!g||e.pointerId!==g.id)return;e.preventDefault();e.stopImmediatePropagation();const dx=(e.clientX-g.x+$('edTimeline').scrollLeft-g.scroll)/pixelsPerSecond;if(Math.abs(e.clientX-g.x)>4)g.moved=true;if(g.side==='left'){g.next=clamp(g.start+dx,0,g.start+g.length-.25);g.nextLength=g.start+g.length-g.next}else if(g.side==='right'){g.nextLength=clamp(g.length+dx,.25,g.q.length-g.start)}else g.next=clamp(g.start+dx,0,g.q.length-g.length);g.b.style.left=(g.q.base+g.next)*pixelsPerSecond+'px';g.b.style.width=Math.max(1,g.nextLength*pixelsPerSecond)+'px';},true);
+function dk7DragEnd(e){const g=dk7Drag;if(!g||e.pointerId!==g.id)return;dk7Drag=null;e.preventDefault();e.stopImmediatePropagation();if(e.type==='pointercancel'){dk7RenderLane();return}if(g.moved){remember();if(g.q.i===undefined){chooseOverlay(g.q.p.overlayId);editLane='overlay'}else{selected=g.q.i;editLane='media'}const p=dk7Target();p.dk7Effect={...p.dk7Effect,start:g.next,duration:g.nextLength};time=g.q.base+g.next;refresh();scrub(time)}else{time=g.q.base+g.start;dk7Focus(g.q);scrub(time)}}
+window.addEventListener('pointerup',dk7DragEnd,true);window.addEventListener('pointercancel',dk7DragEnd,true);
+let dk7Before=null;""",1)
+# Synchronize panel opening from the independent lane and update slider bounds after commit.
+_DK411_JS = _DK411_JS.replace("dk7Before=null;refresh();draw(time)}return}", "dk7Before=null;refresh();draw(time);dk7Publish()}return}",1)
+_DK411_JS = _DK411_JS.replace("root.addEventListener('dk7-state',e=>{state=e.detail;render()});", "root.addEventListener('dk7-state',e=>{state=e.detail;mode=root.dataset.dk7||mode;render()});",1)
+_DK411_JS = _DK411_JS.replace("if(d.key==='effect'&&d.field==='start')time=", "if(d.key==='effect'){const e=p.dk7Effect;e.start=clamp(e.start||0,0,Math.max(0,dk7Length()-.25));e.duration=clamp(e.duration??dk7Length(),.25,Math.max(.25,dk7Length()-e.start))}if(d.key==='effect'&&d.field==='start')time=",1)
+# Keep single effect selection in a standalone timeline row; no changes to existing media gestures.
+_DK411_HTML += r"""<style>
+#ed #edEffectLane{position:relative!important;display:block!important;min-height:0!important;flex-shrink:0!important;overflow:visible!important;background:transparent!important}
+#ed #edEffectLane[hidden]{display:none!important}
+#ed #edEffectLane button{position:absolute!important;min-width:1px!important;min-height:27px!important;height:27px!important;background:#555!important;color:#fff!important;border:1px solid #888!important;border-radius:4px!important;padding:0 9px!important;font-size:10px!important;overflow:hidden;white-space:nowrap;touch-action:none!important;cursor:grab}
+#ed #edEffectLane .dk7-edge{position:absolute;top:0;bottom:0;width:7px;background:#ddd;cursor:ew-resize}
+#ed #edEffectLane .dk7-edge[data-side=left]{left:0}
+#ed #edEffectLane .dk7-edge[data-side=right]{right:0}
+#ed #edTimelineInner{padding-bottom:4px!important}
+#ed #edTools .dk7-main[aria-label=Efektler],#ed[data-layer-context=overlay] #edTools .dk7-overlay[aria-label=Efektler]{display:flex!important}
+#ed[data-layer-context=overlay] #edTools .dk7-main[aria-label=Efektler],#ed:not([data-layer-context=overlay]) #edTools .dk7-overlay[aria-label=Efektler],#ed #edTools[data-context=text] .dk7-tool{display:none!important}
+</style>"""
