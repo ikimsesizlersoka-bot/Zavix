@@ -6778,3 +6778,35 @@ _DK411_HTML += r"""<style>
 #ed #edTools .dk7-main[aria-label=Efektler],#ed[data-layer-context=overlay] #edTools .dk7-overlay[aria-label=Efektler]{display:flex!important}
 #ed[data-layer-context=overlay] #edTools .dk7-main[aria-label=Efektler],#ed:not([data-layer-context=overlay]) #edTools .dk7-overlay[aria-label=Efektler],#ed #edTools[data-context=text] .dk7-tool{display:none!important}
 </style>"""
+
+# Stage 7 regression fix: panel transactions and decoder-safe color transitions.
+_DK411_JS = _DK411_JS.replace("function selectTab(tab){root.dataset.edTab=tab;",r"""function selectTab(tab){root.dispatchEvent(new CustomEvent('dk-panel-tab',{detail:tab}));root.dataset.edTab=tab;""",1)
+_DK411_JS = _DK411_JS.replace("root.addEventListener('dk-panel-confirm',()=>{",r"""var dkPanelTxn=null;
+function dkPanelBegin(){if(dkPanelTxn||busy||loading||playing||!clips.length)return;dkPanelTxn={snapshot:snap(),past:past.slice(),future:future.slice(),time,lane:editLane}}
+function dkPanelFinish(cancel){const q=dkPanelTxn;dkPanelTxn=null;if(!q)return;dk7Before=null;if(cancel){past.splice(0,past.length,...q.past);future.splice(0,future.length,...q.future);editLane=q.lane;time=q.time;restore(q.snapshot);scrub(time)}else if(q.snapshot!==snap()){past.splice(0,past.length,...q.past,q.snapshot);if(past.length>25)past.shift();future.splice(0,future.length);refresh()} }
+root.addEventListener('dk-panel-begin',dkPanelBegin);
+root.addEventListener('dk-panel-cancel',()=>{dkPanelFinish(true);root.classList.remove('ed-controls-open');delete root.dataset.dk7;delete root.dataset.overlayControl;syncLayerUI()});
+root.addEventListener('dk-panel-confirm',()=>{dkPanelFinish(false);""",1)
+_DK411_JS = _DK411_JS.replace("root.addEventListener('dk7-open',e=>{if(busy||playing||loading||!clips[selected])return;", "root.addEventListener('dk7-open',e=>{if(busy||playing||loading||!clips[selected])return;dkPanelFinish(false);dkPanelBegin();",1)
+_DK411_JS = _DK411_JS.replace("root.addEventListener('dk-main-panel',e=>{if(!clips[selected])return;", "root.addEventListener('dk-main-panel',e=>{if(!clips[selected])return;dkPanelFinish(false);dkPanelBegin();",1)
+_DK411_JS = _DK411_JS.replace("function dk7Focus(q){if(q.i!==undefined)", "function dk7Focus(q){dkPanelFinish(false);if(q.i!==undefined)",1)
+_DK411_JS = _DK411_JS.replace("selectTab('fx');root.dataset.dk7='effect';root.classList.add('ed-controls-open');dk7Publish()", "dkPanelBegin();selectTab('fx');root.dataset.dk7='effect';root.classList.add('ed-controls-open');dk7Publish()",1)
+_DK411_JS = _DK411_JS.replace("head.append(label,ok);wrap?.prepend(head);", "const cancel=document.createElement('button');cancel.type='button';cancel.textContent='×';cancel.setAttribute('aria-label','İptal');cancel.onclick=()=>emit('dk-panel-cancel');head.append(cancel,label,ok);wrap?.prepend(head);",1)
+_DK411_JS = _DK411_JS.replace("head.append(title,close);panel.append(head);", "const cancel=document.createElement('button');cancel.type='button';cancel.textContent='×';cancel.setAttribute('aria-label','İptal');cancel.onclick=()=>{emit('dk-panel-cancel');mode=''};head.append(cancel,title,close);panel.append(head);",1)
+# Legacy animation selector only changes canvas settings, never seeks/reloads the decoder.
+_DK411_JS = _DK411_JS.replace("c[key]=id==='edRotate'?Number($(id).value):$(id).value;frameTime();scrub(time)", "c[key]=id==='edRotate'?Number($(id).value):$(id).value;if(key==='fade'||key==='motion'||key==='filter'){draw(time);return}frameTime();scrub(time)",1)
+_DK411_JS = _DK411_JS.replace("ctx.restore();dk7Transition(c,local,dur(c),w,h);if(c.fade==='fade'&&!c.dk7Transition)", "ctx.restore();dk7Transition(c,local,dur(c),w,h);if(c.fade==='fade'&&(!c.dk7Transition||c.dk7Transition.kind==='none'))",1)
+_DK411_JS = _DK411_JS.replace("async function seekMedia(el,t){if(el.readyState<1)await waitEvent(el,'loadedmetadata');const target=Math.max(0,Math.min(t,Math.max(0,el.duration-.04)));if(Math.abs(el.currentTime-target)>=.045||el.seeking){const p=waitEvent(el,'seeked');el.currentTime=target;await p}if(el.readyState<2)await waitEvent(el,'loadeddata')}",r"""async function seekMedia(el,t){
+ const attempt=async()=>{if(el.readyState<1)await waitEvent(el,'loadedmetadata');const target=Math.max(0,Math.min(t,Math.max(0,el.duration-.04)));if(el.seeking){await waitEvent(el,'seeked')}if(Math.abs(el.currentTime-target)>=.045){const p=waitEvent(el,'seeked');el.currentTime=target;await p}if(el.readyState<2)await waitEvent(el,'loadeddata')};
+ try{await attempt()}catch(err){if(!el.error||!el.src||!el.src.startsWith('blob:'))throw err;const ready=waitEvent(el,'loadedmetadata');el.load();await ready;await attempt()}
+}""",1)
+# Do not seek for color/transition-only controls when the current frame is already selected.
+_DK411_JS = _DK411_JS.replace("if(d.phase!=='live'){refresh();scrub(time);dk7Publish()}else{draw(time);clock()}", "if(d.phase!=='live'){refresh();if(d.key==='effect'&&d.field==='start')scrub(time);else draw(time);dk7Publish()}else{draw(time);clock()}",1)
+_DK411_HTML += r"""<style>
+#ed .ed-panel-head,#ed .dk7-head{display:grid!important;grid-template-columns:34px 1fr 34px!important;align-items:center;text-align:center;gap:6px}
+#ed .ed-panel-head button,#ed .dk7-head button{width:34px!important;height:32px!important;min-height:32px!important;font-size:22px!important;line-height:1!important;color:#eee!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#ed .ed-panel-head[hidden]{display:none!important}
+</style>"""
+_DK411_JS += r"""
+(()=>{const root=document.getElementById('ed');if(!root)return;let open=false;new MutationObserver(()=>{const now=root.classList.contains('ed-controls-open');if(now&&!open)root.dispatchEvent(new Event('dk-panel-begin'));if(!now&&open)root.dispatchEvent(new Event('dk-panel-confirm'));open=now}).observe(root,{attributes:true,attributeFilter:['class']})})();
+"""
