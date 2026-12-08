@@ -5992,3 +5992,32 @@ _DK411_HTML += r"""<style>
 #ed #edTextCancel{vertical-align:top;width:34px;min-height:34px!important;padding:3px!important;margin-right:3px!important;font-size:22px}
 #ed #edText{width:calc(100% - 78px)!important}
 </style>"""
+
+# Compact inline dropdowns in the text editor; keep the native selects as state controls.
+_DK411_HTML += r"""<style>
+#ed .ed-inline-choice{position:relative;width:100%;min-width:0}
+#ed .ed-inline-choice>button{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;min-height:34px!important;padding:6px 9px!important}
+#ed .ed-inline-options{max-height:min(116px,16dvh);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;border:1px solid var(--edline);border-radius:7px;background:var(--edcard);margin-top:3px;scrollbar-width:thin}
+#ed .ed-inline-options>button{display:flex;width:100%;align-items:center;justify-content:space-between;text-align:left;min-height:32px!important;padding:5px 9px!important;border:0!important;border-radius:0!important;background:transparent!important}
+#ed .ed-inline-options>button[aria-selected=true]{background:#513579!important;color:#fff!important}
+#ed .ed-inline-choice select{display:none!important}
+</style>"""
+_DK411_JS += r"""
+(()=>{
+ const root=document.getElementById('ed'),panel=root?.querySelector('[data-panel=text]');if(!panel)return;
+ const widgets=[];
+ function closeAll(except){for(const w of widgets)if(w!==except){w.list.hidden=true;w.trigger.setAttribute('aria-expanded','false')}}
+ for(const sel of panel.querySelectorAll('select')){
+ const wrap=document.createElement('div');wrap.className='ed-inline-choice';sel.before(wrap);wrap.append(sel);
+ const trigger=document.createElement('button');trigger.type='button';trigger.setAttribute('aria-expanded','false');trigger.setAttribute('aria-haspopup','listbox');
+ const list=document.createElement('div');list.className='ed-inline-options';list.setAttribute('role','listbox');list.hidden=true;
+ wrap.append(trigger,list);const w={trigger,list};widgets.push(w);
+ const sync=()=>{trigger.textContent=(sel.selectedOptions[0]?.textContent||'Seç')+'  ⌄';trigger.disabled=sel.disabled;for(const b of list.children)b.setAttribute('aria-selected',String(b.dataset.value===sel.value))};
+ const populate=()=>{list.replaceChildren();for(const option of sel.options){const b=document.createElement('button');b.type='button';b.dataset.value=option.value;b.setAttribute('role','option');b.textContent=option.textContent;b.disabled=option.disabled;if(sel.id==='edTextFont')b.style.fontFamily=option.value;b.onclick=()=>{sel.value=option.value;sel.dispatchEvent(new Event('change',{bubbles:true}));closeAll();sync()};list.append(b)}sync()};
+ trigger.onclick=()=>{const open=list.hidden;closeAll(w);populate();list.hidden=!open;trigger.setAttribute('aria-expanded',String(open));if(open)requestAnimationFrame(()=>{const sc=root.querySelector('.edsettingswrap');if(sc){const bottom=list.getBoundingClientRect().bottom-sc.getBoundingClientRect().bottom;if(bottom>0)sc.scrollTop+=bottom}})};
+ sel.addEventListener('change',sync);new MutationObserver(populate).observe(sel,{attributes:true,childList:true,subtree:true});populate();
+ }
+ panel.addEventListener('click',e=>{if(e.target.closest('[data-text-tab]'))closeAll()});
+ new MutationObserver(()=>{if(!root.classList.contains('ed-controls-open'))closeAll();for(const w of widgets){const sel=w.trigger.parentElement.querySelector('select');w.trigger.textContent=(sel.selectedOptions[0]?.textContent||'Seç')+'  ⌄';w.trigger.disabled=sel.disabled}}).observe(root,{attributes:true,attributeFilter:['class','data-ed-tab']});
+})();
+"""
