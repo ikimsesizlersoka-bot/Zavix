@@ -4748,51 +4748,43 @@ def _b28_workspace(tool):
         return _beta_account_page('Stüdyo şu an kullanılamıyor.',503)
 
 
-# Text-to-video stage 2: owner-only Wan 3.0, one paid attempt per UTC day.
+
+# Text-to-video stage 2: free public LTX demo, private owner testing only.
 _DK409_CSS += r"""
 #dktv header{position:static!important;inset:auto!important;transform:none!important;background:none!important;box-shadow:none!important;border-radius:0!important;min-height:44px!important}
 #dktv header:before,#dktv header:after{display:none!important}
-#dktv video{width:100%;max-height:340px} #dktv dialog{width:min(320px,88vw);border:1px solid var(--dk-line);border-radius:14px;padding:16px;background:var(--dk-card);color:var(--dk-text)} #dktv dialog::backdrop{background:#0009} #dktv #tv-go,#dktv #tv-accept{background:var(--dk-action,#ddd)!important;color:var(--dk-action-text,#111)!important}
+#dktv video{width:100%;max-height:340px}
+#dktv #tv-go{background:var(--dk-action,#ddd)!important;color:var(--dk-action-text,#111)!important}
+#dktv #tv-consent{width:18px!important;height:18px!important;flex:none}
+#dktv .tv-consent-row{display:flex!important;align-items:flex-start;gap:8px}
 """
-_DKTV_HTML = _DKTV_HTML.replace('4:5','3:4').replace('</fieldset>','</fieldset>',1)
-_DKTV_HTML = _DKTV_HTML.replace('value="3:4"','value="3:4"').replace('>4:5<','>3:4<')
-_DKTV_HTML = _DKTV_HTML.replace('<button type="button" disabled>Video oluştur</button><small>Arayüz testi · Video üretimi henüz aktif değil.</small>','<small>Wan 3.0 · Günde bir deneme. <span id="tv-cost"></span></small><button id="tv-go" type="button">Video oluştur</button><dialog id="tv-confirm"><p id="tv-confirm-text"></p><div class="tv-pair"><button type="button" id="tv-cancel">İptal</button><button type="button" id="tv-accept">Onayla</button></div></dialog><small id="tv-status" role="status" aria-live="polite"></small><video id="tv-result" controls playsinline hidden></video><a id="tv-save" hidden target="_blank" rel="noopener noreferrer">Videoyu aç / indir</a>')
-_DKTV_JS = r"""(()=>{const e=id=>document.getElementById(id),p=e('tv-prompt'),b=e('tv-go'),s=e('tv-status');let busy=false;function update(){e('tv-count').textContent=p.value.length+' / 2000';b.disabled=busy||!p.value.trim()}const duration=()=>parseInt(e('tv-duration').value,10),quality=()=>e('tv-quality').value,cost=()=>duration()*({'480p':.05,'720p':.10,'1080p':.20}[quality()]);function price(){e('tv-cost').textContent='Tahmini ücret: '+cost().toFixed(2)+' USD';}e('tv-duration').onchange=e('tv-quality').onchange=price;price();p.addEventListener('input',update);update();async function call(data){const r=await fetch('/studio-beta/story',{method:'POST',headers:{'Content-Type':'application/json','X-Zavix-CSRF':TV_CSRF},body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw Error(d.error||d.message||'İşlem başarısız');return d}b.onclick=async()=>{if(busy||!p.value.trim())return;const dialog=e('tv-confirm');e('tv-confirm-text').textContent='Tarifiniz Replicate ile paylaşılacak. Tahmini ücret: '+cost().toFixed(2)+' USD. Onaylıyor musunuz?';const agreed=await new Promise(resolve=>{e('tv-cancel').onclick=()=>dialog.close('no');e('tv-accept').onclick=()=>dialog.close('yes');dialog.returnValue='no';dialog.onclose=()=>resolve(dialog.returnValue==='yes');dialog.showModal()});if(!agreed)return;busy=true;update();s.textContent='Üretim başlatılıyor…';try{let d=await call({action:'start',prompt:p.value,style:e('tv-style').value,duration:duration(),resolution:quality(),aspect_ratio:document.querySelector('input[name="tv-ratio"]:checked').value,consent:true});const id=d.id;for(let i=0;i<120;i++){await new Promise(resolve=>setTimeout(resolve,5000));d=await call({action:'status',id});s.textContent='Video hazırlanıyor…';if(d.status==='succeeded'){if(!d.url)throw Error('Video adresi alınamadı.');e('tv-result').src=d.url;e('tv-result').hidden=false;e('tv-save').href=d.url;e('tv-save').hidden=false;s.textContent='Video hazır.';return}if(['failed','canceled'].includes(d.status))throw Error('Video üretimi başarısız.')}s.textContent='Üretim sonucu zamanında alınamadı.'}catch(x){s.textContent=x.message}finally{busy=false;update()}}})();"""
+_DKTV_HTML = _DKTV_HTML.replace('<option>5 sn</option><option>10 sn</option><option>15 sn</option><option>30 sn</option>','<option value="2">2 sn</option><option value="5">5 sn</option><option value="8.5">8,5 sn</option>').replace('<option>480p</option><option selected>720p</option><option>1080p</option>','<option value="standard">Standart</option><option value="high">Yüksek</option>')
+_DKTV_HTML = _DKTV_HTML.replace('<button type="button" disabled>Video oluştur</button><small>Arayüz testi · Video üretimi henüz aktif değil.</small></main>','<small>LTX Video · ZeroGPU ücretsiz test kotası. Ücretli alternatif kullanılmaz.</small><label class="tv-consent-row"><input id="tv-consent" type="checkbox">Video tarifimin Hugging Face üzerindeki LTX demosuna gönderilmesini kabul ediyorum.</label><button id="tv-go" type="button" disabled>Video oluştur</button><small id="tv-status" role="status" aria-live="polite"></small><video id="tv-result" controls playsinline hidden></video><a id="tv-save" hidden target="_blank" rel="noopener noreferrer">Videoyu aç / indir</a></main>')
+_DKTV_JS = r"""(()=>{const e=id=>document.getElementById(id),p=e('tv-prompt'),b=e('tv-go'),s=e('tv-status'),consent=e('tv-consent');const origin='https://lightricks-ltx-video-distilled.hf.space',api=origin+'/gradio_api/call/text_to_video';let busy=false;
+function update(){e('tv-count').textContent=p.value.length+' / 2000';b.disabled=busy||!p.value.trim()||!consent.checked}
+p.addEventListener('input',update);consent.addEventListener('change',update);update();
+const sizes={'9:16':[[288,512],[576,1024]],'16:9':[[512,288],[1024,576]],'1:1':[[512,512],[768,768]],'4:5':[[384,480],[768,960]]};
+b.onclick=async()=>{if(busy||!p.value.trim()||!consent.checked)return;busy=true;update();s.textContent='Ücretsiz GPU sırasına bağlanılıyor…';const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),600000);try{
+const style={'Gerçekçi':'photorealistic','Sinematik':'cinematic','Anime':'anime','3D':'3D animation','Çizgi film':'cartoon'}[e('tv-style').value];const ratio=document.querySelector('input[name="tv-ratio"]:checked').value;const [w,h]=sizes[ratio][e('tv-quality').value==='high'?1:0];const duration=Number(e('tv-duration').value);
+const response=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',signal:controller.signal,body:JSON.stringify({data:[p.value.trim()+', '+style,'worst quality, blurry, distorted, jittery',null,null,h,w,'text-to-video',duration,9,42,true,3,true]})});
+if(!response.ok)throw Error('LTX bağlantısı HTTP '+response.status);const job=await response.json();if(!/^[a-zA-Z0-9_-]{1,100}$/.test(job.event_id||''))throw Error('Üretim kimliği alınamadı.');
+s.textContent='Video hazırlanıyor…';const result=await fetch(api+'/'+job.event_id,{credentials:'omit',signal:controller.signal});if(!result.ok||!result.body)throw Error('GPU sonuç bağlantısı başarısız.');const reader=result.body.getReader(),decoder=new TextDecoder();let buffer='',complete=false;
+while(true){const chunk=await reader.read();if(chunk.done)break;buffer+=decoder.decode(chunk.value,{stream:true});buffer=buffer.replace(/\r\n/g,'\n');if(buffer.length>262144)throw Error('Beklenmeyen API yanıtı.');let pos;
+while((pos=buffer.indexOf('\n\n'))>=0){const frame=buffer.slice(0,pos);buffer=buffer.slice(pos+2);const event=frame.split('\n').find(x=>x.startsWith('event:'))?.slice(6).trim();const raw=frame.split('\n').filter(x=>x.startsWith('data:')).map(x=>x.slice(5).trim()).join('\n');
+if(event==='error')throw Error('Ücretsiz GPU isteği başarısız: kota, sıra veya sağlayıcı hatası.');if(event!=='complete')continue;const data=JSON.parse(raw),file=data[0]?.video||data[0];const url=new URL(file?.url||'',origin);if(url.origin!==origin||!url.pathname.includes('/file='))throw Error('Geçerli video adresi alınamadı.');e('tv-result').src=url.href;e('tv-result').hidden=false;e('tv-save').href=url.href;e('tv-save').hidden=false;s.textContent='Video hazır.';complete=true;await reader.cancel();break;}if(complete)break;}
+if(!complete)throw Error('GPU sonucu alınamadı.');}catch(x){s.textContent=x.name==='AbortError'?'GPU bekleme süresi doldu.':(x.message||'Bağlantı başarısız.');}finally{clearTimeout(timer);busy=false;update();}}})();"""
 @app.post(_BETA+'/story')
 def dktv_generate():
-    if not _dk40114_owner():return voice_error('Özel test erişimi gerekli.',403)
-    if not _beta_csrf_ok(request.headers.get('X-Zavix-CSRF','')):return voice_error('Güvenlik doğrulaması başarısız.',403)
-    if not request.is_json or not request.content_length or request.content_length>8192:return voice_error('Geçersiz istek.',400)
-    d=request.get_json(silent=True)
-    if not isinstance(d,dict):return voice_error('Geçersiz istek.',400)
-    if not os.getenv('REPLICATE_API_TOKEN','').strip():return voice_error('Render üzerinde REPLICATE_API_TOKEN eksik.',503)
-    if not _acct_persistent():return voice_error('Kota sistemi kullanılamıyor.',503)
-    try:
-        if d.get('action')=='start':
-            p=d.get('prompt');style=d.get('style');duration=d.get('duration');resolution=d.get('resolution');ratio=d.get('aspect_ratio')
-            if type(duration) is not int or duration not in (5,10,15,30) or resolution not in ('480p','720p','1080p') or ratio not in ('9:16','16:9','1:1','3:4'):return voice_error('Geçersiz video ayarları.',400)
-            if d.get('consent') is not True or not isinstance(p,str) or not 1<=len(p.strip())<=2000 or style not in ('Gerçekçi','Sinematik','Anime','3D','Çizgi film'):return voice_error('Tarif ve onay gerekli.',400)
-            _v36_call('account')
-            if not _acct_redis('SET','zavix:video36:day:'+str(int(time.time())//86400),'1','NX','EX',172800):return voice_error('Günlük deneme hakkı doldu.',429)
-            out=_v36_call('models/alibaba/wan-3/predictions',{'input':{'prompt':style+': '+p.strip(),'duration':duration,'resolution':resolution,'aspect_ratio':ratio}})
-            pid=out['id']
-            _acct_redis('SET','zavix:dktv:job:'+pid,'1','EX',86400)
-            return {'id':pid}
-        if d.get('action')=='status':
-            pid=d.get('id','')
-            if not isinstance(pid,str) or not re.fullmatch('[a-zA-Z0-9_-]{1,100}',pid) or not _acct_redis('GET','zavix:dktv:job:'+pid):return voice_error('İşlem bulunamadı.',404)
-            out=_v36_call('predictions/'+pid);url=out.get('output')
-            url=url if isinstance(url,str) and _v36_url(url).scheme=='https' and ((_v36_url(url).hostname or '')=='replicate.delivery' or (_v36_url(url).hostname or '').endswith('.replicate.delivery')) else None
-            return {'status':out.get('status','unknown'),'url':url}
-        return voice_error('Geçersiz işlem.',400)
-    except _v36_err.HTTPError as exc:return voice_error('Replicate HTTP '+str(exc.code)+'; API yetkisi veya kredi durumunu kontrol edin.',502)
-    except Exception:return voice_error('Video üretim bağlantısı başarısız.',502)
+    # Disable the previous paid provider completely on this endpoint.
+    return voice_error('Ücretli üretim kapalı. Ücretsiz LTX arayüzünü kullanın.',403)
 _dktv_stage1_workspace=_b28_workspace
 def _b28_workspace(tool):
     if tool!='story':return _dktv_stage1_workspace(tool)
     if not _beta_enabled() or not _acct_persistent():return _beta_account_page('Stüdyo şu an kullanılamıyor.',503)
     if not _beta_current():return _acct_redirect(_BETA,303)
     csrf=_beta_csrf()
-    r=_beta_page(_DKTV_HTML,script=_DKTV_JS.replace('TV_CSRF',json.dumps(csrf)),csrf=csrf)
-    r.headers['Content-Security-Policy']=r.headers['Content-Security-Policy'].replace('media-src blob:','media-src blob: https://replicate.delivery https://*.replicate.delivery')
+    r=_beta_page(_DKTV_HTML,script=_DKTV_JS,csrf=csrf)
+    csp=r.headers.get('Content-Security-Policy','')
+    host=' https://lightricks-ltx-video-distilled.hf.space'
+    r.headers['Content-Security-Policy']=csp.replace("connect-src 'self'","connect-src 'self'"+host).replace('media-src blob:','media-src blob:'+host)
     return r
