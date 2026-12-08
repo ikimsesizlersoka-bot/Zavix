@@ -5619,3 +5619,31 @@ r"""root.addEventListener('dk-delete',()=>{if(busy||loading||!clips.length||sele
 "quick.querySelector('[aria-label=\x22Kes\x22]')",
 "quick.querySelector('[aria-label=\x22Sil\x22]')",1
 )
+
+
+# Progressive media import: show the decoded first frame immediately.
+_DK411_JS = _DK411_JS.replace(
+r"""if(kind==='video'){try{poster=await sampleFrame(el);if(poster)samples.push({t:Math.min(.35,Math.max(0,duration-.08)),src:poster})}catch{}
+const limit=Math.min(duration,30),count=Math.min(12,Math.max(2,Math.ceil(limit/2.5)));
+for(let j=0;j<count;j++){const t=Math.min(Math.max(0,duration-.08),limit*(j+.5)/count);if(samples.some(f=>Math.abs(f.t-t)<.08))continue;try{const src=await sampleFrame(el,t);if(src)samples.push({t,src})}catch{break}}
+samples.sort((a,b)=>a.t-b.t);if(!poster&&samples.length)poster=samples[0].src;try{await seekMedia(el,0)}catch{}}""",
+r"""if(kind==='video'){try{const scale=Math.min(1,320/Math.max(el.videoWidth,el.videoHeight)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(el.videoWidth*scale));canvas.height=Math.max(1,Math.round(el.videoHeight*scale));canvas.getContext('2d').drawImage(el,0,0,canvas.width,canvas.height);poster=canvas.toDataURL('image/jpeg',.92);samples.push({t:0,src:poster})}catch{}}""",1
+).replace(
+"assets.set(id,a);if(kind==='video')decodedVideo=a;return id",
+"assets.set(id,a);if(kind==='video'){decodedVideo=a;queueFilm(a)}return id",1
+).replace(
+"async function asset(file,kind){if(kind==='video'",
+r"""const filmQueue=[];let filmTimer=0,filmJob=null,filmIdleUntil=0;
+function scheduleFilm(){clearTimeout(filmTimer);if(filmQueue.length)filmTimer=setTimeout(buildFilm,Math.max(600,filmIdleUntil-performance.now()))}
+function queueFilm(a){filmQueue.push(a);scheduleFilm()}
+function cancelFilm(){filmIdleUntil=performance.now()+1200;if(filmJob){filmJob.cancelled=true;filmJob.v.removeAttribute('src');filmJob.v.load()}scheduleFilm()}
+root.addEventListener('pointerdown',cancelFilm,true);root.addEventListener('keydown',cancelFilm,true);root.addEventListener('input',cancelFilm,true);
+async function buildFilm(){if(filmJob||!filmQueue.length)return;if(loading||playing||busy||document.hidden||performance.now()<filmIdleUntil){scheduleFilm();return}const a=filmQueue[0];if(!clips.some(c=>c.id===a.id)){filmQueue.shift();scheduleFilm();return}const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';const job={v,cancelled:false};filmJob=job;try{const ready=waitEvent(v,'loadeddata',3000);v.src=a.url;v.load();await ready;const limit=Math.min(a.duration,30),count=Math.min(12,Math.max(2,Math.ceil(limit/2.5)));for(let j=0;j<count;j++){if(job.cancelled||loading||playing||busy||document.hidden)break;const t=Math.min(Math.max(0,a.duration-.08),limit*(j+.5)/count);if(a.samples.some(f=>Math.abs(f.t-t)<.08))continue;const src=await sampleFrame(v,t);if(job.cancelled)break;if(src)a.samples.push({t,src});}if(!job.cancelled&&!loading&&!playing&&!busy){a.samples.sort((x,y)=>x.t-y.t);a.filmCache?.clear();filmQueue.shift();refresh()}}catch{if(!job.cancelled){filmQueue.shift()}}finally{v.removeAttribute('src');v.load();filmJob=null;scheduleFilm()}}
+async function asset(file,kind){if(kind==='video'""",1
+).replace(
+"if(a.samples?.length){const count=",
+"if(a.samples?.length){const count=",1
+).replace(
+"if(/Android/i.test(navigator.userAgent))return a.poster?[a.poster]:[];",
+"return a.poster?[a.poster]:[];",1
+)
