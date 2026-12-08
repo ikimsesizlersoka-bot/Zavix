@@ -5577,3 +5577,27 @@ $('edSplit').onclick=()=>{""",1
 "['edStart','edSplit','edAdd'])new MutationObserver(syncTools)",
 "['edStart','edSplit','edAdd','edPlay'])new MutationObserver(syncTools)",1
 )
+
+
+# Stage 3 correction: toolbar children are reordered after initialization.
+_DK411_JS = _DK411_JS.replace(
+"const syncTools=()=>{quick.children[0].disabled=$('edPlay').disabled;quick.children[1].disabled=$('edPlay').disabled;media.disabled=add.disabled};",
+"const cutButton=quick.children[0],splitButton=quick.children[1];const syncTools=()=>{cutButton.disabled=$('edPlay').disabled;splitButton.disabled=$('edPlay').disabled;media.disabled=add.disabled};",1
+)
+_DK411_JS += r"""
+(()=>{
+ const root=document.getElementById('ed'),quick=root.querySelector('.edquick'),play=document.getElementById('edPlay');
+ const cut=quick.querySelector('[aria-label="Kes"]'),split=quick.querySelector('[aria-label="Böl"]');
+ const sync=()=>{if(cut)cut.disabled=play.disabled;if(split)split.disabled=play.disabled};
+ new MutationObserver(sync).observe(play,{attributes:true,attributeFilter:['disabled']});
+ new MutationObserver(sync).observe(document.getElementById('edTrack'),{childList:true});sync();
+})();
+"""
+_DK411_HTML += r"""
+<style>
+#ed .edsettingswrap{max-height:none!important;overflow:visible!important;overscroll-behavior:auto!important}
+#ed.ed-controls-open{height:auto!important;max-height:none!important;overflow:visible!important;padding-bottom:calc(24px + env(safe-area-inset-bottom))!important}
+#ed .edsettingswrap .edpanel{box-sizing:border-box;max-width:100%;min-width:0}
+#ed .edsettingswrap input,#ed .edsettingswrap select{max-width:100%;box-sizing:border-box}
+</style>
+"""
