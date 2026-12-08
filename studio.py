@@ -5924,3 +5924,35 @@ const sync=()=>{tools.dataset.context=root.dataset.edTab==='text'?'text':''};
 new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-ed-tab']});sync();
 })();
 """
+
+# Reference interaction: text editor replaces the lower workspace temporarily,
+# confirmation returns to timeline with selected text controls intact.
+_DK411_JS = _DK411_JS.replace("textConfirm.onclick=()=>{$('edText').blur();root.classList.remove('ed-controls-open');draw(time)}", "textConfirm.onclick=()=>{$('edText').blur();root.classList.remove('ed-controls-open');draw(time)}",1)
+_DK411_JS = _DK411_JS.replace("root.dataset.edTab=tab;for(const p", "if(tab==='text'&&!clips.length){status('Önce medya ekle.');return}root.dataset.edTab=tab;for(const p",1)
+_DK411_JS = _DK411_JS.replace("root.dataset.edTab==='text'&&root.classList.contains('ed-controls-open')&&!!settings.text", "root.dataset.edTab==='text'&&!!settings.text",1)
+_DK411_HTML += r"""<style>
+#ed .edclosepanel{display:none!important}
+#ed[data-ed-tab=text] [data-panel=text]>label[for=edText],#ed[data-ed-tab=text] [data-panel=text]>p,#ed[data-ed-tab=text] [data-panel=text]>.edgrid{display:none!important}
+#ed[data-ed-tab=text] .edsettingswrap{flex:0 1 auto;min-height:0}
+#ed .edTextTabs{margin:5px 0}
+#ed #edTools[data-context=text] button[data-text-context]{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+#ed #edTools[data-context=text] button[data-text-context] svg{width:21px;height:21px}
+#ed[data-ed-tab=text].ed-controls-open .edworkspace,#ed[data-ed-tab=text].ed-controls-open #edTools{display:none!important}
+#ed[data-ed-tab=text].ed-controls-open .edsettingswrap{flex:0 1 40%;max-height:40dvh!important;overflow:auto!important}
+#ed[data-ed-tab=text].ed-controls-open .edpreviewgroup{min-height:0!important;flex:1 1 0}
+#ed[data-ed-tab=text] [data-text-page=templates]:not([hidden]){display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#ed[data-ed-tab=text] [data-text-page=templates] button{min-height:54px!important;font-size:15px}
+</style>"""
+_DK411_JS += r"""
+(()=>{
+const root=document.getElementById('ed'),tools=document.getElementById('edTools'),track=document.getElementById('edTrack'),panel=root?.querySelector('[data-panel=text]');if(!root||!tools||!track||!panel)return;
+const input=document.getElementById('edText'),confirm=document.getElementById('edTextConfirm');
+const icons=['M15 5l-7 7 7 7','M4 5h16M12 5v14M8 19h8','M4 18l6-12 6 12M7 13h6','M4 19l7-14 7 14M7 14h8','M12 3l2 6 6 3-6 2-2 7-2-7-7-2 7-3z','M6 4l14 8-14 8z','M12 6v6l4 2M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20','M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z'];
+[...tools.querySelectorAll('[data-text-context]')].forEach((b,i)=>{const label=b.textContent;b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[i]+'"/></svg><small></small>';b.querySelector('small').textContent=label});
+const sync=()=>{const empty=!track.querySelector('.edclip');const text=tools.querySelector('[data-tab=text]');if(text)text.disabled=empty;if(empty&&root.dataset.edTab==='text'){root.dataset.edTab='clip';root.classList.remove('ed-controls-open')}};
+new MutationObserver(sync).observe(track,{childList:true});sync();
+const activate=()=>{if(root.dataset.edTab==='text'&&root.classList.contains('ed-controls-open')){if(!input.value)panel.querySelector('[data-text-tab=templates]')?.click()}};
+new MutationObserver(activate).observe(root,{attributes:true,attributeFilter:['class']});
+root.addEventListener('click',e=>{const b=e.target.closest('#edTextLane button');if(b){root.classList.remove('ed-controls-open');root.dataset.edTab='text'}});
+})();
+"""
