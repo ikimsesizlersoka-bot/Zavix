@@ -6322,3 +6322,53 @@ _DK411_HTML += r"""<style>
 #ed.ed-align-x .ed-align-line.ed-align-x,#ed.ed-align-y .ed-align-line.ed-align-y{display:block}
 #ed .ed-layer-frame{border-color:#eee!important}
 </style>"""
+
+
+# Stage 6: isolate each bottom tool's controls; no mixed legacy settings panels.
+_DK411_JS += r"""
+(()=>{const root=document.getElementById('ed'),tools=document.getElementById('edTools'),wrap=root?.querySelector('.edsettingswrap');if(!root||!tools||!wrap)return;
+const emit=(name,detail)=>root.dispatchEvent(new CustomEvent(name,{detail}));
+const panel=root.querySelector('[data-panel=overlay]');
+for(const [id,kind,title] of [['edOverlayAlpha','alpha','Şeffaflık'],['edOverlayVolume','volume','Ses düzeyi']]){
+ const input=document.getElementById(id),label=panel?.querySelector('label[for='+id+']');if(!input||!label)continue;
+ const box=document.createElement('div');box.dataset.ovControl=kind;box.className='dk-single-slider';label.hidden=false;input.hidden=false;const titleNode=document.createElement('span');titleNode.textContent=title;const out=label.querySelector('output')||document.createElement('output');out.dataset.overlayValue=id;label.replaceChildren(titleNode,out);box.append(label,input);const scale=document.createElement('div');scale.className='dk-slider-scale';scale.innerHTML='<span>0</span><span>'+ (kind==='alpha'?'100':'200') +'</span>';box.append(scale);panel.append(box);
+ const update=()=>out.textContent=Math.round(Number(input.value)*100)+'%';input.addEventListener('input',update);input.addEventListener('change',update);update();
+}
+const head=wrap.querySelector('.ed-panel-head');
+const groups={sound:{'Ses düzeyi':['edOriginal'],'Müzik':['edMusicVolume','edMusicFile','edMusicAdd','edMusicRemove'],'Seslendirme':[]},clip:{'Kırp':['edStart','edEnd','edFit','edZoom','edPanX','edPanY','edFrameReset'],'Döndür':['edRotate']},fx:{'Animasyon':['edMotion','edFade'],'Efektler':['edFilter']}};
+let chosen='';
+function showSubset(section,ids){for(const child of section.children){const nodes=[child,...child.querySelectorAll('[id],label[for]')];child.toggleAttribute('data-dk-hide',!nodes.some(n=>ids.includes(n.id)||ids.includes(n.htmlFor)));if(child.classList.contains('edgrid')||child.classList.contains('edframe'))for(const n of child.children){const ns=[n,...n.querySelectorAll('[id],label[for]')];n.toggleAttribute('data-dk-hide',!ns.some(x=>ids.includes(x.id)||ids.includes(x.htmlFor)))}else child.querySelectorAll('input,select,textarea,button,label').forEach(n=>n.toggleAttribute('data-dk-hide',!ids.includes(n.id)&&!ids.includes(n.htmlFor)&&!ids.includes(n.parentElement?.querySelector('select')?.id)))}}
+tools.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;chosen=b.getAttribute('aria-label')||b.textContent.trim();root.dataset.dkTool=chosen;queueMicrotask(sync)},true);
+root.addEventListener('dk-main-focus',()=>{chosen='';delete root.dataset.dkTool;root.classList.remove('ed-controls-open')});
+function sync(){const tab=root.dataset.edTab,open=root.classList.contains('ed-controls-open');for(const section of wrap.querySelectorAll('[data-panel]')){section.querySelectorAll('[data-dk-hide]').forEach(n=>n.removeAttribute('data-dk-hide'));section.querySelectorAll(':scope > [data-dk-hide]').forEach(n=>n.removeAttribute('data-dk-hide'));if(section.dataset.panel!==tab)continue;const ids=groups[tab]?.[chosen];if(ids?.length)showSubset(section,ids)}
+ if(head){const span=head.querySelector('span');if(span&&open&&chosen&&tab!=='overlay'&&tab!=='text')span.textContent=chosen}
+}
+new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['class','data-ed-tab','data-overlay-control','data-layer-context']});
+sync();
+})();
+"""
+_DK411_HTML += r"""<style>
+#ed .edsettingswrap [data-dk-hide]{display:none!important}
+#ed .edsettingswrap [data-panel][hidden]{display:none!important}
+#ed [data-panel=overlay] > :not([data-ov-panel]):not([data-ov-control]){display:none!important}
+#ed [data-panel=overlay] [data-ov-control],#ed [data-panel=overlay] [data-ov-panel]{display:none!important}
+#ed[data-overlay-control=alpha] [data-panel=overlay] [data-ov-control=alpha],#ed[data-overlay-control=volume] [data-panel=overlay] [data-ov-control=volume],#ed[data-overlay-control=effect] [data-panel=overlay] [data-ov-panel=effect],#ed[data-overlay-control=animation] [data-panel=overlay] [data-ov-panel=animation]{display:block!important}
+#ed .dk-single-slider{padding:8px 12px 10px}
+#ed .dk-single-slider label{display:flex!important;justify-content:space-between!important;align-items:center;font-size:12px!important;margin:0!important}
+#ed .dk-single-slider input{display:block!important;margin:4px 0!important}
+#ed .dk-slider-scale{display:flex;justify-content:space-between;color:#aaa;font-size:10px}
+#ed.ed-controls-open .edpreviewgroup{flex:1 1 0!important;min-height:90px!important}
+#ed.ed-controls-open .edworkspace{flex:0 1 26dvh!important;min-height:60px!important;overflow:auto!important}
+#ed.ed-controls-open .edsettingswrap{flex:0 0 auto!important;max-height:32dvh!important;min-height:0!important;overflow:auto!important;overscroll-behavior:contain!important;border-radius:0!important;padding:0!important}
+#ed .edsettingswrap .edpanel{margin:0!important;padding:6px 8px!important;border:0!important;border-radius:0!important;background:#202020!important}
+#ed .edsettingswrap .ed-panel-head{position:sticky;top:0;z-index:10;background:#202020!important;padding:2px 10px!important}
+#ed .edsettingswrap .ed-panel-head button{min-height:30px!important;height:30px!important;padding:0!important}
+#ed .edsettingswrap .edgrid{gap:6px!important}
+#ed .edsettingswrap input:not([type=range]),#ed .edsettingswrap select,#ed .edsettingswrap textarea{min-height:32px!important;padding:5px!important;font-size:12px!important}
+#ed .edsettingswrap .edrow button{min-height:30px!important;font-size:12px!important;padding:5px!important}
+#ed .edsettingswrap p{font-size:10px!important;line-height:1.3}
+#ed [data-ov-panel] .ed-ov-options button{min-height:32px!important;padding:6px 10px!important;font-size:12px!important;border-radius:6px!important}
+#ed [data-ov-panel] small{font-size:11px!important}
+#ed .edclosepanel{display:none!important}
+#ed .ed-layer-frame{max-width:100%;max-height:100%;overflow:hidden}
+</style>"""
