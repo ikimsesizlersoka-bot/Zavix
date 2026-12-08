@@ -5734,3 +5734,11 @@ _DK411_HTML += r"""<style>
 #ed #edTrack .edclip{transition:transform .12s ease}
 #ed #edTrack .edclip.ed-lifted{z-index:5!important;outline:2px solid #fff!important;opacity:.9!important;transform:translateY(-3px);transition:none!important;box-shadow:0 2px 8px #0009}
 </style>"""
+
+
+# Larger mobile editing preview; preserve canvas aspect ratio and fullscreen mode.
+_DK411_HTML += r"""<style>
+@media(max-width:600px) and (orientation:portrait){
+#ed .edpreviewgroup .edpreview:not(:fullscreen){height:clamp(240px,48dvh,480px)!important}
+}
+</style>"""
