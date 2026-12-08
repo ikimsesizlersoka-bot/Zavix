@@ -6247,3 +6247,78 @@ _DK411_HTML += r"""<style>
 #ed[data-layer-context=overlay] .edclosepanel{width:36px!important;align-self:flex-end}
 #ed #edOverlayLane{overflow:hidden!important}
 </style>"""
+
+
+# Stage 6 follow-up: single authoritative layer focus, resilient decoder scheduling and compact controls.
+_DK411_JS = _DK411_JS.replace("const overlayKeys=['overlay'","const overlayKeys=['overlayFilter','overlayAnim','overlayOut','overlay'",1)
+_DK411_JS = _DK411_JS.replace("function syncLayerUI(){root.dataset.layerContext=", "function syncLayerUI(){root.dataset.layerContext=",1)
+_DK411_JS = _DK411_JS.replace("function renderOverlayLane(){const lane=$('edOverlayLane');", "function renderOverlayLane(){const lane=$('edOverlayLane');",1)
+_DK411_JS = _DK411_JS.replace("clips.splice(selected,1);selected=", "clips.splice(selected,1);if(!clips.length){for(const p of overlayLayers())assets.get(p.overlay)?.el.pause();settings.overlayOthers=[];loadOverlay(null);editLane='media';root.classList.remove('ed-controls-open')}selected=",1)
+_DK411_JS = _DK411_JS.replace("selected=first;time=startOf(first);", "editLane='media';selectTab('clip');root.classList.remove('ed-controls-open');selected=first;time=startOf(first);",1)
+_DK411_JS = _DK411_JS.replace("b.onclick=()=>{if(busy||playing)return;editLane='media';", "b.onclick=()=>{if(busy||playing)return;editLane='media';",1)
+# Capture genuine main-clip taps before legacy panel handlers; preserve dragging and trimming.
+_DK411_JS = _DK411_JS.replace("function renderOverlayLane(){const lane=",r"""function focusMain(i){if(busy||loading||playing||!clips[i])return;editLane='media';selected=i;selectTab('clip');root.classList.remove('ed-controls-open');delete root.dataset.overlayControl;time=clamp(time,startOf(i),Math.max(startOf(i),startOf(i)+dur(clips[i])-.01));refresh();scrub(time)}
+root.addEventListener('dk-main-focus',e=>focusMain(e.detail));
+root.addEventListener('dk-main-copy',()=>{if(busy||loading||playing||!clips[selected])return;const c=clips[selected],d=Math.min(dur(c),30-total());if(d<.25||clips.length>=10)return status('Proje sınırı doldu.');mutate(()=>{clips.splice(selected+1,0,{...c,end:c.start+d});selected++;time=startOf(selected)});scrub(time)});
+root.addEventListener('dk-panel-confirm',()=>{root.classList.remove('ed-controls-open');delete root.dataset.overlayControl;syncLayerUI();draw(time)});
+root.addEventListener('dk-main-panel',e=>{if(!clips[selected])return;editLane='media';selectTab(e.detail);root.classList.add('ed-controls-open');syncLayerUI()});
+root.addEventListener('dk-overlay-style',e=>{if(!settings.overlay)return;mutate(()=>{settings[e.detail.key]=e.detail.value});draw(time)});
+function renderOverlayLane(){const lane=""",1)
+# Single queued seek: stale asynchronous seeks cannot overwrite the latest requested frame.
+_DK411_JS = _DK411_JS.replace("async function scrub(t){",r"""let scrubChain=Promise.resolve(),scrubWanted=0;
+function scrub(t){const ticket=++scrubWanted;const target=clamp(t,0,total());time=target;clock();scrubChain=scrubChain.catch(()=>{}).then(()=>{if(ticket!==scrubWanted)return;return performScrub(target)});return scrubChain}
+async function performScrub(t){""",1)
+_DK411_JS = _DK411_JS.replace("if(!play||a.el.paused||Math.abs(a.el.currentTime-local)>.25)await seekMedia(a.el,local);", "if(!play||a.el.paused||Math.abs(a.el.currentTime-local)>.65)await seekMedia(a.el,local);",1)
+# Reuse uploaded blob for copies; avoid expensive thumbnail regeneration and a second file-picker import.
+_DK411_JS = __import__('re').sub(r"async function overlayDuplicate\(\)\{[^\n]*\}",r"""async function overlayDuplicate(){if(busy||loading||playing||!settings.overlay)return;const p=currentOverlay(),a=assets.get(p.overlay);if(!a)return;loading=true;refresh();let el=null;try{el=document.createElement('video');el.playsInline=true;el.preload='metadata';const ready=waitEvent(el,'loadedmetadata');el.src=a.url;$('edMedia').append(el);await ready;const id=String(++serial);assets.set(id,{...a,id,el,gain:null});remember();(settings.overlayOthers??=[]).push(p);loadOverlay({...p,overlay:id,overlayId:'o'+(++serial),overlayX:clamp((p.overlayX??.5)+.04,0,1),overlayY:clamp((p.overlayY??.5)+.04,0,1)});status('Bindirme çoğaltıldı.')}catch(e){el?.remove();status(e.message)}finally{loading=false;refresh();await scrub(time)}}""",_DK411_JS,count=1)
+_DK411_JS = _DK411_JS.replace("overlayLength:len-d})});scrub(time)}","overlayLength:len-d})});status('Bindirme bölündü.');scrub(time)}",1)
+# Timed filter and animation apply to both preview and export.
+_DK411_JS = _DK411_JS.replace("const scale=Math.min(w/el.videoWidth,h/el.videoHeight)*(p.overlaySize??.45),dw=el.videoWidth*scale,dh=el.videoHeight*scale;ctx.save();ctx.globalAlpha=p.overlayAlpha??1;try{ctx.drawImage(el,(w-dw)*(p.overlayX??.5),(h-dh)*(p.overlayY??.5),dw,dh)}",r"""const local=t-overlayStart(p),span=Math.min(.5,overlayLength(p)/2),enter=clamp(local/Math.max(.01,span),0,1),exit=clamp((overlayLength(p)-local)/Math.max(.01,span),0,1);let z=1,alpha=p.overlayAlpha??1,dy=0;if(p.overlayAnim==='fade')alpha*=enter;if(p.overlayAnim==='zoom')z=.5+.5*enter;if(p.overlayAnim==='slide')dy=(1-enter)*h*.25;if(p.overlayOut==='fade')alpha*=exit;if(p.overlayOut==='zoom')z*=.5+.5*exit;const scale=Math.min(w/el.videoWidth,h/el.videoHeight)*(p.overlaySize??.45)*z,dw=el.videoWidth*scale,dh=el.videoHeight*scale;ctx.save();ctx.globalAlpha=alpha;ctx.filter=p.overlayFilter||'none';try{ctx.drawImage(el,(w-dw)*(p.overlayX??.5),(h-dh)*(p.overlayY??.5)+dy,dw,dh)}""",1)
+_DK411_JS = _DK411_JS.replace("function syncLayerFrame(){const frame=", "function syncLayerFrame(){const frame=",1)
+_DK411_JS = _DK411_JS.replace("g.moved=true;draw(time);syncLayerFrame()", "g.moved=true;const nearX=Math.abs((settings.overlayX??.5)-.5)<.025,nearY=Math.abs((settings.overlayY??.5)-.5)<.025;if(nearX)settings.overlayX=.5;if(nearY)settings.overlayY=.5;root.classList.toggle('ed-align-x',nearX);root.classList.toggle('ed-align-y',nearY);draw(time);syncLayerFrame()",1)
+_DK411_JS = _DK411_JS.replace("overlayGesture=null;if(g.moved)", "overlayGesture=null;root.classList.remove('ed-align-x','ed-align-y');if(g.moved)",1)
+_DK411_JS = _DK411_JS.replace("root.dataset.overlayControl=e.detail;root.classList.add('ed-controls-open');refresh()", "root.dataset.overlayControl=e.detail;root.classList.add('ed-controls-open');refresh();for(const b of root.querySelectorAll('[data-ov-key]'))b.setAttribute('aria-pressed',String((settings[b.dataset.ovKey]||'none')===b.dataset.ovValue))",1)
+_DK411_JS += r"""
+(()=>{const root=document.getElementById('ed'),tools=document.getElementById('edTools'),track=document.getElementById('edTrack'),cv=document.getElementById('edCanvas');if(!root||!tools||!track||!cv)return;
+const emit=(name,detail)=>root.dispatchEvent(new CustomEvent(name,{detail}));
+let tap=null;
+track.addEventListener('pointerdown',e=>{const b=e.target.closest('.edclip');if(!b||e.target.closest('.edtrim'))return;tap={id:e.pointerId,x:e.clientX,y:e.clientY,i:[...track.querySelectorAll('.edclip')].indexOf(b)}},true);
+document.addEventListener('pointerup',e=>{const t=tap;tap=null;if(!t||t.id!==e.pointerId||Math.hypot(e.clientX-t.x,e.clientY-t.y)>8)return;queueMicrotask(()=>emit('dk-main-focus',t.i))},true);
+track.addEventListener('click',e=>{const b=e.target.closest('.edclip');if(!b||e.target.closest('.edtrim'))return;const i=[...track.querySelectorAll('.edclip')].indexOf(b);e.stopImmediatePropagation();emit('dk-main-focus',i)},true);
+const wrap=root.querySelector('.edsettingswrap'),panel=root.querySelector('[data-panel=overlay]');
+const head=document.createElement('div');head.className='ed-panel-head';const label=document.createElement('span');label.textContent='Ayarlar';const ok=document.createElement('button');ok.type='button';ok.textContent='✓';ok.setAttribute('aria-label','Ayarları onayla');ok.onclick=()=>emit('dk-panel-confirm');head.append(label,ok);wrap?.prepend(head);
+const paths={back:'M15 5l-7 7 7 7',split:'M5 5l14 14M5 19L19 5',sound:'M3 9h4l5-4v14l-5-4H3zM16 9q4 3 0 6',fx:'M12 3l2 6 7 3-7 2-2 7-2-7-7-2 7-3z',play:'M7 4l14 8-14 8z',del:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',copy:'M8 8h12v12H8zM4 16V4h12',crop:'M6 3v15h15M3 6h15v15',rotate:'M4 10a8 8 0 1 1 3 8M4 4v6h6'};
+function button(title,icon,ctx,fn){const b=document.createElement('button');b.type='button';b.dataset.layerTool=ctx;b.setAttribute('aria-label',title);b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[icon]+'"/></svg><small></small>';b.querySelector('small').textContent=title;b.onclick=fn;tools.append(b);return b}
+for(const [name,icon,action] of [['Geri','back',()=>{root.dataset.layerContext='';emit('dk-panel-confirm');root.dataset.layerContext='home'}],['Böl','split',()=>emit('dk-split')],['Ses düzeyi','sound',()=>emit('dk-main-panel','sound')],['Animasyon','play',()=>emit('dk-main-panel','fx')],['Efektler','fx',()=>emit('dk-main-panel','fx')],['Sil','del',()=>emit('dk-delete')],['Çoğalt','copy',()=>emit('dk-main-copy')],['Kırp','crop',()=>emit('dk-main-panel','clip')],['Döndür','rotate',()=>emit('dk-main-panel','clip')]])button(name,icon,'media',action);
+button('Animasyon','play','overlay',()=>emit('dk-overlay-panel','animation'));button('Efektler','fx','overlay',()=>emit('dk-overlay-panel','effect'));
+for(const [kind,groups] of [['effect',[['overlayFilter',[['Yok','none'],['Siyah beyaz','grayscale(1)'],['Sıcak','sepia(.65)'],['Canlı','saturate(1.5)'],['Kontrast','contrast(1.3)']]]]],['animation',[['overlayAnim',[['Yok','none'],['Belirme','fade'],['Yakınlaşma','zoom'],['Kayma','slide']]],['overlayOut',[['Yok','none'],['Solma','fade'],['Küçülme','zoom']]]]]]){const box=document.createElement('div');box.dataset.ovPanel=kind;for(const [key,opts] of groups){const title=document.createElement('small');title.textContent=key==='overlayOut'?'Çıkış':key==='overlayAnim'?'Giriş':'Filtre';box.append(title);const row=document.createElement('div');row.className='ed-ov-options';for(const [name,value] of opts){const b=document.createElement('button');b.type='button';b.textContent=name;b.dataset.ovKey=key;b.dataset.ovValue=value;b.onclick=()=>{emit('dk-overlay-style',{key,value});for(const x of row.children)x.setAttribute('aria-pressed',String(x===b))};row.append(b)}box.append(row)}panel?.append(box)}
+for(const axis of ['x','y']){const line=document.createElement('div');line.className='ed-align-line ed-align-'+axis;cv.parentElement.append(line)}
+const sync=()=>{const c=root.dataset.overlayControl,t=root.dataset.edTab;const text=t==='text';head.hidden=text;label.textContent=c==='volume'?'Ses düzeyi':c==='alpha'?'Şeffaflık':c==='effect'?'Efektler':c==='animation'?'Animasyon':t==='sound'?'Ses':t==='fx'?'Efekt / animasyon':t==='clip'?'Düzenle':'Ayarlar';for(const b of tools.querySelectorAll('button')){const selected=root.classList.contains('ed-controls-open')&&b.dataset.tab===t&&!b.dataset.layerTool;if(b.getAttribute('aria-pressed')!==String(selected))b.setAttribute('aria-pressed',String(selected));b.classList.remove('edactive','eddefault')}};
+new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['class','data-ed-tab','data-overlay-control','data-layer-context']});sync();
+})();
+"""
+_DK411_HTML += r"""<style>
+#ed #edTools{display:flex!important;overflow-x:auto!important;gap:4px!important;justify-content:flex-start!important;scrollbar-width:none;background:#181818!important;border:0!important}
+#ed #edTools button{flex:0 0 56px!important;min-width:56px!important;min-height:48px!important;border:0!important;background:transparent!important;box-shadow:none!important;color:#eee!important}
+#ed #edTools button[aria-pressed=true]{background:#333!important}
+#ed[data-layer-context=media] #edTools button:not([data-layer-tool=media]){display:none!important}
+#ed[data-layer-context=media] #edTools button[data-layer-tool=media]{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+#ed[data-layer-context=overlay] #edTools button[data-layer-tool=overlay]{display:flex!important}
+#ed .ed-panel-head{display:flex;align-items:center;justify-content:space-between;padding:3px 8px;color:#eee;font-size:12px;border-bottom:1px solid #333}
+#ed .ed-panel-head[hidden]{display:none!important}
+#ed .ed-panel-head button{border:0!important;background:transparent!important;color:#fff!important;font-size:19px;min-height:32px!important;width:36px!important}
+#ed:not(.ed-controls-open) .edsettingswrap{display:none!important}
+#ed.ed-controls-open:not([data-ed-tab=text]) #edTools{display:none!important}
+#ed .edsettingswrap{background:#202020!important;border:0!important}
+#ed [data-ov-panel]{display:none}
+#ed[data-overlay-control=effect] [data-ov-panel=effect],#ed[data-overlay-control=animation] [data-ov-panel=animation]{display:block}
+#ed[data-overlay-control=effect] [data-panel=overlay]>label,#ed[data-overlay-control=effect] [data-panel=overlay]>input,#ed[data-overlay-control=animation] [data-panel=overlay]>label,#ed[data-overlay-control=animation] [data-panel=overlay]>input{display:none!important}
+#ed .ed-ov-options{display:flex;gap:6px;overflow-x:auto;margin:5px 0}
+#ed .ed-ov-options button{flex:0 0 auto;min-height:42px!important;background:#292929!important;border:1px solid #555!important}
+#ed .ed-ov-options button[aria-pressed=true]{border-color:white!important}
+#ed .ed-align-line{position:absolute;pointer-events:none;z-index:8;background:#ddd;display:none}
+#ed .ed-align-x{height:100%;width:1px;left:50%;top:0}
+#ed .ed-align-y{width:100%;height:1px;top:50%;left:0}
+#ed.ed-align-x .ed-align-line.ed-align-x,#ed.ed-align-y .ed-align-line.ed-align-y{display:block}
+#ed .ed-layer-frame{border-color:#eee!important}
+</style>"""
