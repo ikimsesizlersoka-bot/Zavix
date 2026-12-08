@@ -3934,6 +3934,10 @@ def _dk40114_guard():
     path=request.path
     if not path.startswith(_BETA+'/') or path[len(_BETA):] in _DK40114_PUBLIC_SUFFIXES:return None
     if _dk40114_owner():return None
+    if path==_BETA+'/story' and request.method in ('GET','HEAD'):
+        if not _beta_current():return _acct_redirect(_BETA,303)
+        r=_beta_page('<main><h1>Metinden video</h1><section class="panel"><p>Bu özel test için proje sahibinin Google hesabıyla giriş yapılması gerekiyor.</p><a class="download" href="/studio-beta/account">Hesabım</a><p><a href="/studio-beta">Giriş ekranı</a></p></section></main>',403)
+        r.headers['Cache-Control']='private, no-store, max-age=0';r.headers['Vary']='Cookie';return r
     if request.method not in ('GET','HEAD') or path in (_BETA+'/quota',_BETA+'/image-status'):
         r=make_response({'error':'Test aşamasında, yakında sizlerle.','code':'private_beta'},403)
     else:
