@@ -5967,3 +5967,16 @@ function soundBegin(e){""",1)
 # A newly inserted text defaults to a movable three-second segment.
 _DK411_JS = _DK411_JS.replace("settings.text=$('edText').value;if(settings.text", "const wasEmpty=!settings.text;settings.text=$('edText').value;if(wasEmpty&&settings.text){settings.textAt=clamp(time,0,Math.max(0,total()-.25));settings.textLength=Math.min(3,total()-settings.textAt)}if(settings.text",1)
 _DK411_HTML += '<style>#ed #edTextLane button{cursor:grab;touch-action:none!important}#ed #edTextLane button:active{cursor:grabbing}</style>'
+
+# Text editor: cancel on the left, confirm on the right, centered new text.
+_DK411_JS = _DK411_JS.replace("if(wasEmpty&&settings.text){settings.textAt=", "if(wasEmpty&&settings.text){settings.pos='center';settings.textX=.5;settings.textY=.5;settings.textAt=",1)
+_DK411_JS = _DK411_JS.replace("const textConfirm=document.createElement('button');",r"""let textSession=null;
+const textCancel=document.createElement('button');textCancel.type='button';textCancel.id='edTextCancel';textCancel.textContent='×';textCancel.setAttribute('aria-label','Metin düzenlemesini iptal et');$('edText').before(textCancel);
+new MutationObserver(()=>{const open=root.dataset.edTab==='text'&&root.classList.contains('ed-controls-open');if(open&&textSession===null)textSession={snapshot:snap(),past:past.slice(),future:future.slice()};else if(!open)textSession=null}).observe(root,{attributes:true,attributeFilter:['class','data-ed-tab']});
+textCancel.onclick=()=>{const s=textSession;textBefore=null;$('edText').blur();root.classList.remove('ed-controls-open');if(s){past=s.past;future=s.future;restore(s.snapshot);scrub(time)}textSession=null};
+const textConfirm=document.createElement('button');""",1)
+_DK411_HTML += r"""<style>
+#ed #edText{width:calc(100% - 80px)!important;vertical-align:top}
+#ed #edTextCancel,#ed #edTextConfirm{width:34px!important;min-width:34px!important;height:36px!important;min-height:36px!important;padding:2px!important;vertical-align:top;font-size:21px!important}
+#ed #edTextCancel{margin-right:3px!important}
+</style>"""
