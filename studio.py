@@ -7067,3 +7067,23 @@ for(const [label,value] of items){const b=document.createElement('button');b.typ
 s.addEventListener('change',sync);root.addEventListener('click',e=>{if(e.target.closest('[data-text-tab],[data-text-context]'))queueMicrotask(sync)});sync();
 })();
 """
+
+# Route every filter shortcut to the actual Stage 7 filter panel.
+_DK411_JS += r"""
+(()=>{
+const root=document.getElementById('ed'),tools=document.getElementById('edTools');if(!root||!tools)return;
+tools.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||b.classList.contains('dk7-tool'))return;
+ const label=(b.getAttribute('aria-label')||b.textContent).trim();
+ if(label!=='Filtre'&&label!=='Filtreler')return;
+ const overlay=root.dataset.layerContext==='overlay';
+ const target=tools.querySelector('.dk7-'+(overlay?'overlay':'main')+'[aria-label="Filtreler"]');
+ if(!target)return;
+ e.preventDefault();e.stopImmediatePropagation();target.click();
+},true);
+})();
+"""
+_DK411_HTML += r"""<style>
+#ed[data-dk-tool=Filtre]:not([data-dk7]) [data-panel=fx] > .dk-scoped-trigger:not([data-dk-hide]){display:block!important;width:100%}
+#ed[data-dk7=filter].ed-controls-open .dk7-panel{display:block!important;max-height:35dvh;overflow-y:auto}
+</style>"""
