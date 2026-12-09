@@ -3857,8 +3857,8 @@ _DK409_MENU_JS += _DK40105_JS
 
 
 # V40.11 first unified editor; keep classic mode for rollback.
-_DK411_HTML = '<style>\n#ed{--edbg:#000;--edcard:#202020;--edtext:#eee;--edmuted:#aaa;--edline:#444;background:var(--edbg);color:var(--edtext);max-width:900px;margin:auto;padding:10px 12px 24px;min-height:100dvh;font:14px system-ui}#ed *{box-sizing:border-box}#ed button,#ed a.edbtn,#ed select,#ed input,#ed textarea{font:inherit;color:var(--edtext)!important;background:var(--edcard)!important;border:1px solid var(--edline)!important;border-radius:8px!important;padding:8px!important;min-height:40px;margin:0!important}#ed button{cursor:pointer}#ed button:disabled{opacity:.45}#ed .primary{background:var(--edtext)!important;color:var(--edbg)!important;font-weight:700}#ed .edhead{display:flex;gap:7px;align-items:center;position:sticky;top:0;z-index:5;background:var(--edbg);padding:7px 0}#ed .edhead strong{flex:1;min-width:0}#ed .edhead a{text-decoration:none;color:inherit}#ed .edpreview{height:clamp(180px,37dvh,390px);display:grid;place-items:center;background:var(--edcard);border-radius:12px;overflow:hidden}#ed canvas{display:block;max-height:100%;max-width:100%;width:auto;height:auto;margin:0!important;border-radius:0!important;background:#000!important}#ed .edrow{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0}#ed .edrow span{flex:1}#ed .edrow button{flex:0 0 auto}#ed .edrow input[type=range]{flex:1;min-width:70px;padding:0!important;accent-color:var(--edtext)}#ed .edtrack{display:flex;align-items:stretch;gap:4px;overflow-x:auto;padding:8px 0;min-height:68px}#ed .edclip{flex:0 0 auto;min-width:64px;max-width:200px;display:grid;place-items:center;gap:3px;overflow:hidden}#ed .edclip[aria-pressed=true],#ed .edtools button[aria-pressed=true]{outline:2px solid var(--edtext);outline-offset:-2px}#ed .edclip img,#ed .edclip video{height:40px;width:100%;object-fit:cover;margin:0!important;border-radius:4px!important}#ed .edclip small{font-size:11px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}#ed .edtools{display:flex;overflow-x:auto;gap:6px;padding:8px 0}#ed .edtools button{min-width:70px;white-space:nowrap}#ed .edpanel{background:var(--edcard);padding:12px;border-radius:10px;margin:8px 0}#ed label{font-size:12px;font-weight:500;margin:7px 0 3px;color:var(--edmuted)}#ed .edgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}#ed input,#ed select,#ed textarea{width:100%}#ed .edrow input[type=checkbox]{width:18px;min-height:18px}#ed .edratios button{min-height:36px!important}#ed p,#ed small{color:var(--edmuted)!important;font-size:12px;margin:5px 0}#ed [hidden]{display:none!important}#ed #edResult{width:100%;max-height:300px}#ed #edStatus{min-height:20px;overflow-wrap:anywhere}#ed .edmedia{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}#ed .edbar{height:4px;background:var(--edline);border-radius:4px;overflow:hidden}#ed .edbar div{height:100%;background:var(--edtext);width:0}#ed .edlink{color:var(--edtext);text-decoration:underline}#ed .edfoot{font-size:11px;color:var(--edmuted);text-align:center} @media(prefers-color-scheme:light){#ed{--edbg:#fff;--edcard:#f0f0f0;--edtext:#171717;--edmuted:#555;--edline:#ccc}} \n\n#ed #edResultPanel{scroll-margin-top:64px;margin:10px 0;padding:12px}#ed #edResultPanel strong{display:block;margin-bottom:8px}#ed #edResult{display:block;width:100%;height:auto;max-height:32dvh;object-fit:contain;background:#000;border-radius:8px}#ed .edresultactions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}#ed .edresultactions a,#ed .edresultactions button{flex:1 1 auto;text-align:center;text-decoration:none;display:flex;justify-content:center;align-items:center}#ed #edDownload{flex-basis:100%}#ed #edResultPanel[hidden],#ed #edResultPanel [hidden]{display:none!important}\n\n/* V40.11.2: the viewport clips only the output canvas, never its CSS layout. */\n#ed .edpreview{position:relative!important;display:block!important;min-width:0!important;min-height:0!important;width:100%!important;overflow:hidden!important}\n#ed #edCanvas{position:absolute!important;top:50%!important;left:50%!important;transform:translate(-50%,-50%)!important;display:block!important;width:var(--ed-canvas-w,1px)!important;height:var(--ed-canvas-h,1px)!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;aspect-ratio:auto!important;object-fit:contain!important;margin:0!important;padding:0!important;border:0!important}\n#ed .edclip img{object-fit:contain!important;background:#000!important}\n#ed .edframe{margin-top:12px;display:grid;gap:4px}#ed .edframe label{display:flex;justify-content:space-between;align-items:center;margin:4px 0 0}#ed .edframe input[type=range]{accent-color:var(--edtext);min-height:30px!important;padding:0!important}#ed .edframe output{font-variant-numeric:tabular-nums;color:var(--edtext)}#ed .edframe button{justify-self:start}\n</style>\n<div id="ed"><div class="edhead"><a class="edbtn" href="/" aria-label="Ana sayfa">‹</a><strong>DKVideo Editör</strong><button id="edUndo" aria-label="Geri al">↶</button><button id="edRedo" aria-label="İleri al">↷</button><button class="primary" id="edExport">Dışa aktar</button></div>\n<div class="edpreview"><canvas id="edCanvas" width="360" height="640"></canvas></div>\n<div class="edrow"><button id="edPlay">▶ Oynat</button><input id="edSeek" type="range" min="0" max="1" step="0.01" value="0" aria-label="Zaman çizelgesi konumu"><small id="edTime">0:00 / 0:00</small></div>\n<div class="edbar"><div id="edBar"></div></div><p id="edStatus" role="status" aria-live="polite">Fotoğraf veya video ekleyerek başla.</p><button id="edCancel" hidden>İptal</button><button id="edReopen" hidden>Son videoyu aç</button><section id="edResultPanel" class="edpanel" hidden aria-labelledby="edResultTitle" tabindex="-1"><strong id="edResultTitle">Video hazır</strong><video id="edResult" controls playsinline preload="metadata" hidden></video><p id="edResultInfo"></p><div class="edresultactions"><a id="edDownload" class="edbtn primary" hidden>↓ Videoyu indir</a><button id="edShare" type="button" hidden>Paylaş</button><button id="edContinue" type="button">Düzenlemeye devam et</button></div><p id="edDownloadNote" role="status">Videoyu cihazına kaydetmek için İndir\'e dokun.</p></section>\n<div class="edrow"><span>Medya</span><button id="edAdd">＋ Ekle</button><input id="edFiles" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" multiple hidden></div><div id="edTrack" class="edtrack" aria-label="Klipler"></div>\n<div class="edrow"><small id="edAudioLabel">Müzik: yok · Seslendirme: yok</small></div>\n<div class="edtools" id="edTools"><button data-tab="clip">✂ Düzenle</button><button data-tab="sound">♫ Ses</button><button data-tab="text">T Metin</button><button data-tab="fx">✧ Efekt</button><button data-tab="ai">✦ AI görsel</button><button data-tab="settings">▣ Format</button></div>\n<section class="edpanel" data-panel="clip"><div class="edrow"><button id="edLeft">←</button><button id="edRight">→</button><button id="edSplit">Böl</button><button id="edDelete">Sil</button></div><div class="edgrid"><div><label for="edStart">Başlangıç (sn)</label><input id="edStart" type="number" min="0" step="0.1"></div><div><label for="edEnd">Bitiş / fotoğraf süresi (sn)</label><input id="edEnd" type="number" min="0.25" step="0.1"></div></div><div class="edgrid"><div><label for="edFit">Kadraj</label><select id="edFit"><option value="contain">Tam sığdır</option><option value="cover">Doldur</option><option value="blur">Bulanık arka plan</option></select></div><div><label for="edRotate">Döndür</label><select id="edRotate"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></div></div><div class="edframe"><label for="edZoom">Yakınlaştırma <output id="edZoomValue">100%</output></label><input id="edZoom" type="range" min="0.5" max="3" step="0.05" value="1"><label for="edPanX">Sağa / sola <output id="edPanXValue">0%</output></label><input id="edPanX" type="range" min="-100" max="100" step="1" value="0"><label for="edPanY">Yukarı / aşağı <output id="edPanYValue">0%</output></label><input id="edPanY" type="range" min="-100" max="100" step="1" value="0"><button id="edFrameReset" type="button">Ortala / sıfırla</button></div></section>\n<section class="edpanel" data-panel="sound" hidden><div class="edrow"><button id="edMusicAdd">＋ Müzik</button><button id="edMusicRemove">Müziği kaldır</button><input type="file" id="edMusic" accept="audio/*" hidden></div><label for="edMusicVolume">Müzik seviyesi</label><input type="range" id="edMusicVolume" min="0" max="1" step="0.05" value="0.5"><label for="edOriginal">Video sesi</label><input type="range" id="edOriginal" min="0" max="1" step="0.05" value="1"><label for="edVoiceText">Yapay seslendirme</label><textarea id="edVoiceText" rows="2" maxlength="250" placeholder="Seslendirilecek metin"></textarea><div class="edgrid"><select id="edVoiceLang" aria-label="Ses dili"><option value="tr">Türkçe</option><option value="en">İngilizce</option></select><select id="edVoiceRate" aria-label="Ses hızı"><option value="0.85">Yavaş</option><option value="1" selected>Normal</option><option value="1.15">Hızlı</option></select></div><div class="edrow"><button id="edVoiceGo">Ses oluştur ve ekle</button><button id="edVoiceRemove">Sesi kaldır</button></div><small>Seslendirme metni sunucuda işlenir. Yapay ses: Antalia / LJSpeech, Piper. <a class="edlink" href="https://huggingface.co/ozgurguler/piper-tr-antalia-medium" target="_blank" rel="noopener">Model ve lisans</a>.</small></section>\n<section class="edpanel" data-panel="text" hidden><label for="edText">Video yazısı</label><textarea id="edText" maxlength="100" rows="2" placeholder="Metin ekle"></textarea><div class="edgrid"><div><label for="edTextPos">Konum</label><select id="edTextPos"><option value="bottom">Alt</option><option value="center">Orta</option><option value="top">Üst</option></select></div><div><label for="edTextSize">Boyut</label><select id="edTextSize"><option value="0.04">Küçük</option><option value="0.055" selected>Normal</option><option value="0.08">Büyük</option></select></div></div><p>Bu yazı tüm kliplerde görünür.</p></section>\n<section class="edpanel" data-panel="fx" hidden><label for="edFilter">Seçili klip filtresi</label><select id="edFilter"><option value="none">Orijinal</option><option value="grayscale(1)">Siyah beyaz</option><option value="sepia(.8)">Sıcak</option><option value="saturate(1.5)">Canlı</option><option value="contrast(1.25)">Kontrast</option></select><label for="edMotion">Fotoğraf hareketi</label><select id="edMotion"><option value="none">Yok</option><option value="zoom">Yakınlaş</option></select><label for="edFade">Geçiş</label><select id="edFade"><option value="none">Kesme</option><option value="fade">Siyaha geçiş</option></select></section>\n<section class="edpanel" data-panel="ai" hidden><label for="edPrompt">Görsel tarifi</label><textarea id="edPrompt" maxlength="500" rows="3" placeholder="Oluşturmak istediğin görsel"></textarea><select id="edStyle" aria-label="Görsel stili"><option value="natural">Doğal</option><option value="realistic">Gerçekçi</option><option value="cinematic">Sinematik</option><option value="anime">Anime</option><option value="3d">3D</option></select><p>Tarif Cloudflare Workers AI hizmetinde işlenir. <a class="edlink" href="/?permissions=1" target="_blank" rel="noopener">İşleme izinleri</a></p><button id="edImageGo">Görsel oluştur ve ekle</button><p>Gerçek AI hareketlendirme ve dudak senkronizasyonu henüz aktif değil. Fotoğrafa yakınlaşma efekti uygulanabilir.</p></section>\n<section class="edpanel" data-panel="settings" hidden><div class="edrow edratios" id="edRatios"><button data-ratio="9:16">9:16</button><button data-ratio="16:9">16:9</button><button data-ratio="1:1">1:1</button></div><label for="edQuality">Dışa aktarma kalitesi</label><select id="edQuality"><option value="480">480p</option><option value="720" selected>720p</option><option value="1080">1080p</option></select><p>En fazla 10 klip, toplam 30 saniye. MP4 desteklenmezse WebM. Medya cihazında işlenir.</p><a class="edlink" href="/studio-beta/captions">Otomatik altyazı</a> · <a class="edlink" href="/studio-beta/dub">Çeviri ve dublaj</a></section>\n<p class="edfoot" id="edQuota">Kullanım hakkı kontrol ediliyor…</p><div id="edMedia" class="edmedia" aria-hidden="true"></div><p class="edfoot"><a class="edlink" href="/studio-beta/create?classic=1">Klasik fotoğraf aracı</a> · <a class="edlink" href="/studio-beta/edit?classic=1">Klasik video aracı</a></p></div>\n'
-_DK411_JS = "(()=>{'use strict';\nconst $=id=>document.getElementById(id), root=$('ed'), cv=$('edCanvas'), ctx=cv.getContext('2d'), status=s=>$('edStatus').textContent=s;\nconst assets=new Map();let serial=0,clips=[],selected=-1,settings={ratio:'9:16',quality:'720',text:'',pos:'bottom',size:.055,music:null,voice:null,musicVolume:.5,original:1},past=[],future=[],time=0,playing=false,busy=false,loading=false,stopRequested=false,raf=0,active=null,ac=null,dest=null,master=null,recorder=null,output=null,outputFile=null,csrf=null;\nconst dur=c=>c.end-c.start,total=()=>clips.reduce((s,c)=>s+dur(c),0),startOf=i=>clips.slice(0,i).reduce((s,c)=>s+dur(c),0), clamp=(n,a,b)=>Math.min(b,Math.max(a,n));\nconst fmt=n=>`${Math.floor(n/60)}:${String(Math.floor(n%60)).padStart(2,'0')}`;const snap=()=>JSON.stringify({clips,settings,selected});function remember(){past.push(snap());if(past.length>25)past.shift();future=[]}function restore(s){const d=JSON.parse(s);clips=d.clips;settings=d.settings;selected=d.selected;time=clamp(time,0,total());dimensions();refresh();draw(time)}function mutate(fn){if(busy||playing||loading)return;remember();fn();time=clamp(time,0,total());refresh();draw(time)}\nfunction waitEvent(el,ev,ms=8000){return new Promise((resolve,reject)=>{let tm;const done=(e)=>{clearTimeout(tm);el.removeEventListener(ev,ok);el.removeEventListener('error',fail);e?reject(e):resolve()};const ok=()=>done(),fail=()=>done(Error('Medya açılamadı.'));el.addEventListener(ev,ok,{once:true});el.addEventListener('error',fail,{once:true});tm=setTimeout(()=>done(Error('Medya zamanında yüklenemedi.')),ms)})}\nasync function asset(file,kind){if(assets.size>=35||[...assets.values()].reduce((n,a)=>n+a.file.size,0)+file.size>100*1024*1024)throw Error('Bu proje için medya sınırına ulaşıldı (100 MB).');if(!file.size||file.size>(kind==='image'?8:kind==='audio'?12:60)*1024*1024)throw Error('Dosya boyutu sınırı aşıldı.');const url=URL.createObjectURL(file),el=document.createElement(kind==='image'?'img':kind);try{if(kind==='image'){const ready=waitEvent(el,'load');el.src=url;await ready;if(el.naturalWidth*el.naturalHeight>24000000)throw Error('Fotoğraf çözünürlüğü çok yüksek.')}else{el.preload='auto';el.playsInline=true;const ready=waitEvent(el,'loadeddata');el.src=url;$('edMedia').append(el);await ready;if(!Number.isFinite(el.duration)||el.duration<=0||el.duration>300)throw Error('Medya süresi desteklenmiyor.')}const id=String(++serial);assets.set(id,{id,kind,el,url,name:file.name||'AI medya',file});return id}catch(e){el.remove();URL.revokeObjectURL(url);throw e}}\nfunction addClip(id){const a=assets.get(id),remaining=30-total();if(clips.length>=10||remaining<.25)throw Error('En fazla 10 klip / 30 saniye.');const d=Math.min(remaining,a.kind==='image'?3:a.el.duration);if(d<.25)throw Error('Klip çok kısa.');remember();clips.push({id,start:0,end:d,fit:'contain',zoom:1,panX:0,panY:0,rotate:0,filter:'none',motion:'none',fade:'none'});selected=clips.length-1;time=startOf(selected);refresh();draw(time)}\nconst viewport=cv.parentElement;\nfunction fitPreview(){const rect=viewport.getBoundingClientRect();if(!rect.width||!rect.height)return;const scale=Math.min(rect.width/cv.width,rect.height/cv.height);cv.style.setProperty('--ed-canvas-w',(cv.width*scale)+'px');cv.style.setProperty('--ed-canvas-h',(cv.height*scale)+'px')}\nif(typeof ResizeObserver!=='undefined')new ResizeObserver(fitPreview).observe(viewport);else window.addEventListener('resize',fitPreview);\nfunction dimensions(output=false){const s=Number(settings.quality);let w=s,h=s;if(settings.ratio==='9:16')h=Math.round(s*16/9/2)*2;else if(settings.ratio==='16:9')w=Math.round(s*16/9/2)*2;const divisor=output?1:(s===1080?3:2);cv.width=Math.round(w/divisor);cv.height=Math.round(h/divisor);fitPreview()}\nfunction locate(t){let offset=0;for(let i=0;i<clips.length;i++){const c=clips[i];if(t<offset+dur(c)||i===clips.length-1)return {c,i,local:clamp(t-offset,0,Math.max(0,dur(c)-.001))};offset+=dur(c)}return null}\nfunction draw(t){const w=cv.width,h=cv.height;ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);const p=locate(t);if(!p){ctx.fillStyle='#aaa';ctx.font=`${Math.round(w*.045)}px system-ui`;ctx.textAlign='center';ctx.fillText('Medya ekle',w/2,h/2);return}const {c,local}=p,a=assets.get(c.id),el=a.el,iw=a.kind==='image'?el.naturalWidth:el.videoWidth,ih=a.kind==='image'?el.naturalHeight:el.videoHeight;if(iw&&ih){const rot=c.rotate%180!==0;const rw=rot?ih:iw,rh=rot?iw:ih;const cover=Math.max(w/rw,h/rh),contain=Math.min(w/rw,h/rh);const zoom=clamp(Number(c.zoom)||1,.5,3),px=clamp(Number(c.panX)||0,-100,100)*w/100,py=clamp(Number(c.panY)||0,-100,100)*h/100;const scale=(c.fit==='cover'?cover:contain)*zoom*(a.kind==='image'&&c.motion==='zoom'?1+.15*local/dur(c):1);\nif(c.fit==='blur'){ctx.save();ctx.translate(w/2,h/2);ctx.rotate(c.rotate*Math.PI/180);ctx.filter=`blur(${Math.max(5,Math.round(Math.min(w,h)*.025))}px) brightness(.72)`;const bg=cover*1.16;try{ctx.drawImage(el,-iw*bg/2,-ih*bg/2,iw*bg,ih*bg)}catch{}ctx.restore()}\nctx.save();ctx.translate(w/2+px,h/2+py);ctx.rotate(c.rotate*Math.PI/180);ctx.filter=c.filter;try{ctx.drawImage(el,-iw*scale/2,-ih*scale/2,iw*scale,ih*scale)}catch{}ctx.restore();if(c.fade==='fade'){let alpha=1-Math.min(1,local/.35,(dur(c)-local)/.35);ctx.fillStyle=`rgba(0,0,0,${clamp(alpha,0,1)})`;ctx.fillRect(0,0,w,h)}}if(settings.text){const y=settings.pos==='top'?h*.12:settings.pos==='center'?h*.5:h*.87,fs=Math.round(w*settings.size);ctx.font=`bold ${fs}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=Math.max(2,fs*.12);ctx.strokeStyle='#000';ctx.fillStyle='#fff';ctx.strokeText(settings.text,w/2,y,w*.9);ctx.fillText(settings.text,w/2,y,w*.9)} }\nasync function seekMedia(el,t){if(Math.abs(el.currentTime-t)<.045)return;const p=waitEvent(el,'seeked');el.currentTime=t;await p}\nlet seekSerial=0;async function scrub(t){const version=++seekSerial;time=clamp(t,0,total());const p=locate(time);if(p){const a=assets.get(p.c.id);if(a.kind==='video'){try{await seekMedia(a.el,p.c.start+p.local)}catch(e){status(e.message)}}}if(version===seekSerial){draw(time);clock()}}\nfunction clock(){ $('edSeek').max=total()||1;$('edSeek').value=time;$('edTime').textContent=`${fmt(time)} / ${fmt(total())}`; $('edBar').style.width=(total()?100*time/total():0)+'%'}\nconst frameFields=[['edZoom','zoom',1],['edPanX','panX',0],['edPanY','panY',0]];\nfunction frameLabel(id){$(id+'Value').textContent=(id==='edZoom'?Math.round(Number($(id).value)*100):Number($(id).value))+'%'}\nfunction frameTime(){if(locate(time)?.i!==selected)time=startOf(selected)}\nfunction refresh(){const c=clips[selected];$('edTrack').replaceChildren();clips.forEach((c,i)=>{const a=assets.get(c.id),b=document.createElement('button');b.type='button';b.className='edclip';b.style.width=clamp(dur(c)*25,64,170)+'px';b.setAttribute('aria-pressed',String(i===selected));b.draggable=true;b.addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain',String(i)));b.addEventListener('dragover',e=>e.preventDefault());b.addEventListener('drop',e=>{e.preventDefault();const j=Number(e.dataTransfer.getData('text/plain'));if(Number.isInteger(j)&&j>=0&&j<clips.length&&j!==i)mutate(()=>{const [x]=clips.splice(j,1);clips.splice(i,0,x);selected=i;time=startOf(i)})});const img=document.createElement(a.kind==='image'?'img':'span');if(a.kind==='image'){img.src=a.url;img.alt=''}else img.textContent='▶ Video';const label=document.createElement('small');label.textContent=`${dur(c).toFixed(1)} sn`;b.append(img,label);b.title=a.name;b.onclick=()=>{if(busy||playing)return;selected=i;refresh();scrub(startOf(i))};$('edTrack').append(b)});\nfor(const id of ['edStart','edEnd','edFit','edRotate','edZoom','edPanX','edPanY','edFrameReset','edFilter','edMotion','edFade','edSplit','edDelete','edLeft','edRight'])$(id).disabled=!c||busy||playing||loading;if(c){$('edStart').value=c.start.toFixed(1);$('edEnd').value=c.end.toFixed(1);$('edStart').disabled=assets.get(c.id).kind==='image'||busy||playing||loading;$('edFit').value=c.fit;for(const [id,key,def] of frameFields){$(id).value=c[key]??def;frameLabel(id)}$('edRotate').value=String(c.rotate);$('edFilter').value=c.filter;$('edMotion').value=c.motion;$('edFade').value=c.fade} $('edText').value=settings.text;$('edTextPos').value=settings.pos;$('edTextSize').value=settings.size;$('edQuality').value=settings.quality;$('edMusicVolume').value=settings.musicVolume;$('edOriginal').value=settings.original;for(const b of $('edRatios').querySelectorAll('button')){b.setAttribute('aria-pressed',String(b.dataset.ratio===settings.ratio));b.classList.toggle('primary',b.dataset.ratio===settings.ratio)}$('edAudioLabel').textContent=`Müzik: ${settings.music?assets.get(settings.music).name:'yok'} · Seslendirme: ${settings.voice?'hazır':'yok'}`;\n$('edUndo').disabled=!past.length||busy||playing||loading;$('edRedo').disabled=!future.length||busy||playing||loading;$('edExport').disabled=!clips.length||busy||playing||loading;$('edPlay').disabled=!clips.length||busy||loading;$('edPlay').textContent=playing?'Ⅱ Duraklat':'▶ Oynat';$('edSeek').disabled=busy||playing||loading;$('edCancel').hidden=!busy;for(const id of ['edAdd','edMusicAdd','edMusicRemove','edVoiceGo','edVoiceRemove','edImageGo','edText','edTextPos','edTextSize','edMusicVolume','edOriginal','edQuality'])$(id).disabled=busy||playing||loading;for(const b of $('edRatios').querySelectorAll('button'))b.disabled=busy||playing||loading;clock()}\nfunction selectTab(tab){for(const p of root.querySelectorAll('[data-panel]'))p.hidden=p.dataset.panel!==tab;for(const b of $('edTools').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.tab===tab))}for(const b of $('edTools').querySelectorAll('button'))b.onclick=()=>selectTab(b.dataset.tab);selectTab('clip');\n$('edAdd').onclick=()=>$('edFiles').click();$('edFiles').onchange=async()=>{const files=[...$('edFiles').files];$('edFiles').value='';if(!files.length)return;loading=true;refresh();try{for(const f of files){if(clips.length>=10||total()>=29.75)throw Error('Proje sınırına ulaşıldı.');const kind=f.type.startsWith('image/')?'image':f.type.startsWith('video/')?'video':null;if(!kind)throw Error('Desteklenmeyen dosya türü.');addClip(await asset(f,kind))}status('Medya eklendi.');await scrub(time)}catch(e){status(e.message)}finally{loading=false;refresh()}};\n$('edUndo').onclick=()=>{if(past.length&&!busy&&!playing&&!loading){future.push(snap());restore(past.pop());scrub(time)}};$('edRedo').onclick=()=>{if(future.length&&!busy&&!playing&&!loading){past.push(snap());restore(future.pop());scrub(time)}};\n$('edDelete').onclick=()=>mutate(()=>{clips.splice(selected,1);selected=Math.min(selected,clips.length-1);time=selected<0?0:startOf(selected);scrub(time)});for(const [id,delta] of [['edLeft',-1],['edRight',1]])$(id).onclick=()=>{const j=selected+delta;if(j<0||j>=clips.length)return;mutate(()=>{[clips[selected],clips[j]]=[clips[j],clips[selected]];selected=j;time=startOf(j);scrub(time)})};\n$('edSplit').onclick=()=>{const p=locate(time);if(!p||clips.length>=10||p.local<.25||dur(p.c)-p.local<.25)return status('Bölmek için zaman çizelgesinde klibin ortasına git.');mutate(()=>{const c=p.c,split=c.start+p.local;clips.splice(p.i,1,{...c,end:split},{...c,start:split});selected=p.i+1})};\nfor(const id of ['edStart','edEnd'])$(id).onchange=()=>{const c=clips[selected];if(!c)return;const a=assets.get(c.id),s=a.kind==='image'?c.start:Number($('edStart').value),e=Number($('edEnd').value),max=a.kind==='image'?30:a.el.duration;if(!Number.isFinite(s)||!Number.isFinite(e)||s<0||e>max||e-s<.25||total()-dur(c)+e-s>30.001){status('Geçerli başlangıç ve bitiş seç; toplam en fazla 30 saniye.');refresh();return}mutate(()=>{c.start=s;c.end=e;time=startOf(selected);scrub(time)})};\nfor(const [id,key] of [['edFit','fit'],['edRotate','rotate'],['edFilter','filter'],['edMotion','motion'],['edFade','fade']])$(id).onchange=()=>{const c=clips[selected];if(c)mutate(()=>{c[key]=id==='edRotate'?Number($(id).value):$(id).value;frameTime();scrub(time)})};\nfor(const [id,key,def] of frameFields){$(id).oninput=()=>{const c=clips[selected];if(!c||busy||playing||loading)return;frameLabel(id);frameTime();const old=c[key];c[key]=Number($(id).value);draw(time);clock();c[key]=old};$(id).onchange=()=>{const c=clips[selected];if(!c)return;const v=Number($(id).value);mutate(()=>{c[key]=v;frameTime();scrub(time)})}}\n$('edFrameReset').onclick=()=>{const c=clips[selected];if(c)mutate(()=>{c.zoom=1;c.panX=0;c.panY=0;frameTime();scrub(time)})};\nfor(const [id,key,num] of [['edText','text',false],['edTextPos','pos',false],['edTextSize','size',true],['edQuality','quality',false],['edMusicVolume','musicVolume',true],['edOriginal','original',true]])$(id).onchange=()=>{const v=$(id).value;mutate(()=>{settings[key]=num?Number(v):v;if(key==='quality')dimensions()})};for(const b of $('edRatios').querySelectorAll('button'))b.onclick=()=>mutate(()=>{settings.ratio=b.dataset.ratio;dimensions()});$('edSeek').oninput=()=>{scrub(Number($('edSeek').value))};\n$('edMusicAdd').onclick=()=>$('edMusic').click();$('edMusic').onchange=async()=>{const f=$('edMusic').files[0];$('edMusic').value='';if(!f)return;loading=true;refresh();try{const id=await asset(f,'audio');remember();settings.music=id;status('Müzik eklendi.')}catch(e){status(e.message)}finally{loading=false;refresh()}};for(const [id,key] of [['edMusicRemove','music'],['edVoiceRemove','voice']])$(id).onclick=()=>mutate(()=>{settings[key]=null});\nasync function req(path,options={}){const r=await fetch(path,{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(path.endsWith('/image')||path.endsWith('/voice')?110000:40000),...options});if(!r.ok){let d;try{d=await r.json()}catch{}throw Error(d?.error||'İşlem başarısız.')}return r}async function quota(){const d=await(await req('/studio-beta/quota')).json();csrf=d.csrf;$('edQuota').textContent=`Kalan haftalık video hakkı: ${d.remaining}/5`;return d}async function terms(){const d=await(await req('/guest-terms')).json();if(!d.accepted)throw Error('Önce kullanım koşullarını kabul edin.');return d}async function post(path,data){if(!csrf)await quota();return req(path,{method:'POST',headers:{'Content-Type':'application/json','X-Zavix-Studio':'1','X-Zavix-CSRF':csrf},body:JSON.stringify(data)})}async function qaction(action,ticket){const d=await(await post('/studio-beta/quota',{action,ticket})).json();$('edQuota').textContent=`Kalan haftalık video hakkı: ${d.remaining}/5`;return d}\n$('edVoiceGo').onclick=async()=>{if(loading||busy||playing)return;const text=$('edVoiceText').value.trim();if(!text)return status('Seslendirilecek metni yaz.');loading=true;refresh();try{await terms();status('Ses oluşturuluyor…');const r=await post('/studio-beta/voice',{text,rate:Number($('edVoiceRate').value),language:$('edVoiceLang').value});const blob=await r.blob();if(!blob.type.startsWith('audio/'))throw Error('Ses yanıtı geçersiz.');const id=await asset(new File([blob],'AI seslendirme.mp3',{type:blob.type}),'audio');remember();settings.voice=id;status('Seslendirme projeye eklendi.')}catch(e){status(e.message)}finally{loading=false;refresh()}};\n$('edImageGo').onclick=async()=>{if(loading||busy||playing)return;const prompt=$('edPrompt').value.trim();if(!prompt)return status('Görsel tarifini yaz.');if(clips.length>=10||total()>=29.75)return status('Proje sınırı doldu.');loading=true;refresh();try{const d=await terms();if(!d.permissions?.image)throw Error('Önce İşleme izinleri bağlantısından AI görsel iznini aç.');status('Görsel oluşturuluyor…');const r=await post('/studio-beta/image',{prompt,style:$('edStyle').value,quality:'standard',consent:true});const blob=await r.blob();if(!blob.type.startsWith('image/'))throw Error('Görsel yanıtı geçersiz.');addClip(await asset(new File([blob],'AI görsel',{type:blob.type}),'image'));status('AI görsel projeye eklendi.')}catch(e){status(e.message)}finally{loading=false;refresh()}};\n// A shared clock for preview and export. Native media is played through a local Web Audio mix.\nasync function audioInit(){if(!ac){const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)throw Error('Tarayıcı ses miksajını desteklemiyor.');ac=new AudioCtx();dest=ac.createMediaStreamDestination();master=ac.createGain();master.connect(ac.destination);master.connect(dest)}await ac.resume();for(const a of assets.values()){if(a.kind==='image'||a.gain)continue;const source=ac.createMediaElementSource(a.el);a.gain=ac.createGain();source.connect(a.gain);a.gain.connect(master)}}\nfunction pauseAll(){for(const a of assets.values())if(a.kind!=='image')a.el.pause();active=null}async function startBackground(t){for(const [id,volume] of [[settings.music,settings.musicVolume],[settings.voice,1]]){if(!id)continue;const a=assets.get(id);a.gain.gain.value=volume;a.el.loop=id===settings.music;if(id===settings.music||t<a.el.duration){await seekMedia(a.el,id===settings.music?t%a.el.duration:t);await a.el.play()}}}\nasync function activate(p){if(active)active.el.pause();active=null;if(!p)return;const a=assets.get(p.c.id);if(a.kind==='video'){await seekMedia(a.el,p.c.start+p.local);a.gain.gain.value=settings.original;await a.el.play();active=a}}\nasync function run(from,exporting){let current=-1,offset=from;stopRequested=false;await audioInit();pauseAll();await startBackground(from);let last=performance.now();return new Promise((resolve,reject)=>{const finish=(err)=>{cancelAnimationFrame(raf);pauseAll();err?reject(err):resolve()};const step=async now=>{try{if(stopRequested||document.hidden&&exporting){if(exporting)throw Error('Dışa aktarma iptal edildi.');return finish()}const delta=Math.max(0,now-last)/1000;last=now;if(current!==-1)offset=Math.min(total(),offset+delta);time=offset;const p=locate(offset);if(p&&p.i!==current){await activate(p);current=p.i;last=performance.now()}draw(time);clock();if(offset>=total()-.001)return finish();raf=requestAnimationFrame(step)}catch(e){finish(e)}};raf=requestAnimationFrame(step)})}\n$('edPlay').onclick=async()=>{if(busy||loading)return;if(playing){stopRequested=true;return}if(!clips.length)return;playing=true;refresh();try{await run(time>=total()-.03?0:time,false)}catch(e){status(e.message)}finally{playing=false;refresh()}};\n$('edCancel').onclick=()=>{stopRequested=true};\n\nfunction canShareOutput(){try{return !!(outputFile&&navigator.share&&navigator.canShare&&navigator.canShare({files:[outputFile]}))}catch{return false}}\n$('edShare').onclick=async()=>{if(!canShareOutput())return;try{await navigator.share({files:[outputFile],title:'DKVideo'})}catch(e){if(e.name!=='AbortError')$('edDownloadNote').textContent='Paylaşım açılamadı. Videoyu indirip paylaşabilirsin.'}};\n$('edDownload').addEventListener('click',()=>{$('edDownloadNote').textContent='İndirme isteği gönderildi. Chrome’un İndirilenler bölümünü kontrol et.'});\n$('edContinue').onclick=()=>{$('edResult').pause();$('edResultPanel').hidden=true;$('edReopen').hidden=false;$('edExport').focus({preventScroll:true})};\n$('edReopen').onclick=()=>{if(!outputFile)return;$('edResultPanel').hidden=false;$('edReopen').hidden=true;$('edResultPanel').scrollIntoView({block:'start'})};\n$('edExport').onclick=async()=>{if(busy||playing||loading||!clips.length)return;if(!cv.captureStream||!window.MediaRecorder)return status('Güncel Chrome kullan.');busy=true;stopRequested=false;refresh();let ticket=null,committed=false,stream=null;try{await audioInit();await terms();await quota();const withAudio=!!(settings.music||settings.voice||(settings.original>0&&clips.some(c=>assets.get(c.id).kind==='video')));const mime=(withAudio?['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm']:['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp8','video/webm']).find(x=>MediaRecorder.isTypeSupported(x));if(!mime)throw Error('Video dışa aktarma desteklenmiyor.');ticket=(await qaction('reserve')).ticket;if(stopRequested)throw Error('İptal edildi.');dimensions(true);time=0;await scrub(0);stream=cv.captureStream(30);if(withAudio)for(const t of dest.stream.getAudioTracks())stream.addTrack(t);const chunks=[];recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:settings.quality==='1080'?5000000:2500000});const done=new Promise((resolve,reject)=>{recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onerror=()=>reject(Error('Video kaydı başarısız.'));recorder.onstop=()=>resolve(new Blob(chunks,{type:recorder.mimeType||mime}))});done.catch(()=>{});status('Video hazırlanıyor. Ekranı açık tut.');recorder.start();await run(0,true);recorder.stop();const blob=await done;if(!blob.size||stopRequested)throw Error('Dışa aktarma tamamlanmadı.');await qaction('commit',ticket);committed=true;if(output)URL.revokeObjectURL(output);const extension=blob.type.includes('mp4')?'mp4':'webm';outputFile=new File([blob],`dkvideo-${Date.now()}.${extension}`,{type:extension==='mp4'?'video/mp4':'video/webm'});output=URL.createObjectURL(outputFile);$('edResult').src=output;$('edResult').hidden=false;$('edDownload').href=output;$('edDownload').download=outputFile.name;$('edDownload').hidden=false;$('edResultInfo').textContent=`${extension.toUpperCase()} · ${settings.quality}p · ${fmt(total())} · ${(blob.size/1048576).toFixed(1)} MB`;$('edShare').hidden=!canShareOutput();$('edDownloadNote').textContent='Videoyu cihazına kaydetmek için İndir’e dokun.';$('edResultPanel').hidden=false;$('edReopen').hidden=true;status('Video hazır. İndirebilirsin.');}catch(e){status(e.message||'Dışa aktarma başarısız.')}finally{if(recorder&&recorder.state!=='inactive')try{recorder.stop()}catch{}recorder=null;if(stream)stream.getVideoTracks().forEach(t=>t.stop());pauseAll();if(ticket&&!committed)try{await qaction('release',ticket)}catch{}busy=false;dimensions();refresh();scrub(time);if(committed&&outputFile&&!$('edResultPanel').hidden){$('edResultPanel').focus({preventScroll:true});$('edResultPanel').scrollIntoView({block:'start',behavior:'auto'})}}};\nwindow.addEventListener('pagehide',()=>{stopRequested=true;pauseAll()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&(busy||playing))stopRequested=true});dimensions();refresh();draw(0);quota().catch(e=>$('edQuota').textContent=e.message);\n})();\n"
+_DK411_HTML = '<style>\n#ed{--edbg:#000;--edcard:#202020;--edtext:#eee;--edmuted:#aaa;--edline:#444;background:var(--edbg);color:var(--edtext);max-width:900px;margin:auto;padding:10px 12px 24px;min-height:100dvh;font:14px system-ui}#ed *{box-sizing:border-box}#ed button,#ed a.edbtn,#ed select,#ed input,#ed textarea{font:inherit;color:var(--edtext)!important;background:var(--edcard)!important;border:1px solid var(--edline)!important;border-radius:8px!important;padding:8px!important;min-height:40px;margin:0!important}#ed button{cursor:pointer}#ed button:disabled{opacity:.45}#ed .primary{background:var(--edtext)!important;color:var(--edbg)!important;font-weight:700}#ed .edhead{display:flex;gap:7px;align-items:center;position:sticky;top:0;z-index:5;background:var(--edbg);padding:7px 0}#ed .edhead strong{flex:1;min-width:0}#ed .edhead a{text-decoration:none;color:inherit}#ed .edpreview{height:clamp(180px,37dvh,390px);display:grid;place-items:center;background:var(--edcard);border-radius:12px;overflow:hidden}#ed canvas{display:block;max-height:100%;max-width:100%;width:auto;height:auto;margin:0!important;border-radius:0!important;background:#000!important}#ed .edrow{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0}#ed .edrow span{flex:1}#ed .edrow button{flex:0 0 auto}#ed .edrow input[type=range]{flex:1;min-width:70px;padding:0!important;accent-color:var(--edtext)}#ed .edtrack{display:flex;align-items:stretch;gap:4px;overflow-x:auto;padding:8px 0;min-height:68px}#ed .edclip{flex:0 0 auto;min-width:64px;max-width:200px;display:grid;place-items:center;gap:3px;overflow:hidden}#ed .edclip[aria-pressed=true],#ed .edtools button[aria-pressed=true]{outline:2px solid var(--edtext);outline-offset:-2px}#ed .edclip img,#ed .edclip video{height:40px;width:100%;object-fit:cover;margin:0!important;border-radius:4px!important}#ed .edclip small{font-size:11px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}#ed .edtools{display:flex;overflow-x:auto;gap:6px;padding:8px 0}#ed .edtools button{min-width:70px;white-space:nowrap}#ed .edpanel{background:var(--edcard);padding:12px;border-radius:10px;margin:8px 0}#ed label{font-size:12px;font-weight:500;margin:7px 0 3px;color:var(--edmuted)}#ed .edgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}#ed input,#ed select,#ed textarea{width:100%}#ed .edrow input[type=checkbox]{width:18px;min-height:18px}#ed .edratios button{min-height:36px!important}#ed p,#ed small{color:var(--edmuted)!important;font-size:12px;margin:5px 0}#ed [hidden]{display:none!important}#ed #edResult{width:100%;max-height:300px}#ed #edStatus{min-height:20px;overflow-wrap:anywhere}#ed .edmedia{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}#ed .edbar{height:4px;background:var(--edline);border-radius:4px;overflow:hidden}#ed .edbar div{height:100%;background:var(--edtext);width:0}#ed .edlink{color:var(--edtext);text-decoration:underline}#ed .edfoot{font-size:11px;color:var(--edmuted);text-align:center} @media(prefers-color-scheme:light){#ed{--edbg:#fff;--edcard:#f0f0f0;--edtext:#171717;--edmuted:#555;--edline:#ccc}} \n\n#ed #edResultPanel{scroll-margin-top:64px;margin:10px 0;padding:12px}#ed #edResultPanel strong{display:block;margin-bottom:8px}#ed #edResult{display:block;width:100%;height:auto;max-height:32dvh;object-fit:contain;background:#000;border-radius:8px}#ed .edresultactions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}#ed .edresultactions a,#ed .edresultactions button{flex:1 1 auto;text-align:center;text-decoration:none;display:flex;justify-content:center;align-items:center}#ed #edDownload{flex-basis:100%}#ed #edResultPanel[hidden],#ed #edResultPanel [hidden]{display:none!important}\n\n/* V40.11.2: the viewport clips only the output canvas, never its CSS layout. */\n#ed .edpreview{position:relative!important;display:block!important;min-width:0!important;min-height:0!important;width:100%!important;overflow:hidden!important}\n#ed #edCanvas{position:absolute!important;top:50%!important;left:50%!important;transform:translate(-50%,-50%)!important;display:block!important;width:var(--ed-canvas-w,1px)!important;height:var(--ed-canvas-h,1px)!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;aspect-ratio:auto!important;object-fit:contain!important;margin:0!important;padding:0!important;border:0!important}\n#ed .edclip img{object-fit:contain!important;background:#000!important}\n#ed .edframe{margin-top:12px;display:grid;gap:4px}#ed .edframe label{display:flex;justify-content:space-between;align-items:center;margin:4px 0 0}#ed .edframe input[type=range]{accent-color:var(--edtext);min-height:30px!important;padding:0!important}#ed .edframe output{font-variant-numeric:tabular-nums;color:var(--edtext)}#ed .edframe button{justify-self:start}\n</style>\n<div id="ed"><div class="edhead"><a class="edbtn" href="/" aria-label="Ana sayfa">‹</a><strong>DKVideo Editör</strong><button id="edUndo" aria-label="Geri al">↶</button><button id="edRedo" aria-label="İleri al">↷</button><button class="primary" id="edExport">Dışa aktar</button></div>\n<div class="edpreview"><canvas id="edCanvas" width="360" height="640"></canvas></div>\n<div class="edrow"><button id="edPlay">▶ Oynat</button><input id="edSeek" type="range" min="0" max="1" step="0.01" value="0" aria-label="Zaman çizelgesi konumu"><small id="edTime">0:00 / 0:00</small></div>\n<div class="edbar"><div id="edBar"></div></div><p id="edStatus" role="status" aria-live="polite">Fotoğraf veya video ekleyerek başla.</p><button id="edCancel" hidden>İptal</button><button id="edReopen" hidden>Son videoyu aç</button><section id="edResultPanel" class="edpanel" hidden aria-labelledby="edResultTitle" tabindex="-1"><div class="edresulthead"><strong id="edResultTitle">Video hazır</strong><button id="edResultClose" type="button" aria-label="Video hazır penceresini kapat">×</button></div><video id="edResult" controls playsinline preload="metadata" hidden></video><p id="edResultInfo"></p><div class="edresultactions"><a id="edDownload" class="edbtn primary" hidden>↓ Videoyu indir</a><button id="edShare" type="button" hidden>Paylaş</button><button id="edContinue" type="button">Düzenlemeye devam et</button></div><p id="edDownloadNote" role="status">Videoyu cihazına kaydetmek için İndir\'e dokun.</p></section>\n<div class="edrow"><span>Medya</span><button id="edAdd">＋ Ekle</button><input id="edFiles" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" multiple hidden></div><div id="edTrack" class="edtrack" aria-label="Klipler"></div>\n<div class="edrow"><small id="edAudioLabel">Müzik: yok · Seslendirme: yok</small></div>\n<div class="edtools" id="edTools"><button data-tab="clip">✂ Düzenle</button><button data-tab="sound">♫ Ses</button><button data-tab="text">T Metin</button><button data-tab="fx">✧ Efekt</button><button data-tab="ai">✦ AI görsel</button><button data-tab="settings">▣ Format</button></div>\n<section class="edpanel" data-panel="clip"><div class="edrow"><button id="edLeft">←</button><button id="edRight">→</button><button id="edSplit">Böl</button><button id="edDelete">Sil</button></div><div class="edgrid"><div><label for="edStart">Başlangıç (sn)</label><input id="edStart" type="number" min="0" step="0.1"></div><div><label for="edEnd">Bitiş / fotoğraf süresi (sn)</label><input id="edEnd" type="number" min="0.25" step="0.1"></div></div><div class="edgrid"><div><label for="edFit">Kadraj</label><select id="edFit"><option value="contain">Tam sığdır</option><option value="cover">Doldur</option><option value="blur">Bulanık arka plan</option></select></div><div><label for="edRotate">Döndür</label><select id="edRotate"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></div></div><div class="edframe"><label for="edZoom">Yakınlaştırma <output id="edZoomValue">100%</output></label><input id="edZoom" type="range" min="0.5" max="3" step="0.05" value="1"><label for="edPanX">Sağa / sola <output id="edPanXValue">0%</output></label><input id="edPanX" type="range" min="-100" max="100" step="1" value="0"><label for="edPanY">Yukarı / aşağı <output id="edPanYValue">0%</output></label><input id="edPanY" type="range" min="-100" max="100" step="1" value="0"><button id="edFrameReset" type="button">Ortala / sıfırla</button></div></section>\n<section class="edpanel" data-panel="sound" hidden><div class="edrow"><button id="edMusicAdd">＋ Müzik</button><button id="edMusicRemove">Müziği kaldır</button><input type="file" id="edMusic" accept="audio/*" hidden></div><label for="edMusicVolume">Müzik seviyesi</label><input type="range" id="edMusicVolume" min="0" max="1" step="0.05" value="0.5"><label for="edOriginal">Video sesi</label><input type="range" id="edOriginal" min="0" max="1" step="0.05" value="1"><label for="edVoiceText">Yapay seslendirme</label><textarea id="edVoiceText" rows="2" maxlength="250" placeholder="Seslendirilecek metin"></textarea><div class="edgrid"><select id="edVoiceLang" aria-label="Ses dili"><option value="tr">Türkçe</option><option value="en">İngilizce</option></select><select id="edVoiceRate" aria-label="Ses hızı"><option value="0.85">Yavaş</option><option value="1" selected>Normal</option><option value="1.15">Hızlı</option></select></div><div class="edrow"><button id="edVoiceGo">Ses oluştur ve ekle</button><button id="edVoiceRemove">Sesi kaldır</button></div><small>Seslendirme metni sunucuda işlenir. Yapay ses: Antalia / LJSpeech, Piper. <a class="edlink" href="https://huggingface.co/ozgurguler/piper-tr-antalia-medium" target="_blank" rel="noopener">Model ve lisans</a>.</small></section>\n<section class="edpanel" data-panel="text" hidden><label for="edText">Video yazısı</label><textarea id="edText" maxlength="100" rows="2" placeholder="Metin ekle"></textarea><div class="edgrid"><div><label for="edTextPos">Konum</label><select id="edTextPos"><option value="bottom">Alt</option><option value="center">Orta</option><option value="top">Üst</option></select></div><div><label for="edTextSize">Boyut</label><select id="edTextSize"><option value="0.04">Küçük</option><option value="0.055" selected>Normal</option><option value="0.08">Büyük</option></select></div></div><p>Bu yazı tüm kliplerde görünür.</p></section>\n<section class="edpanel" data-panel="fx" hidden><label for="edFilter">Seçili klip filtresi</label><select id="edFilter"><option value="none">Orijinal</option><option value="grayscale(1)">Siyah beyaz</option><option value="sepia(.8)">Sıcak</option><option value="saturate(1.5)">Canlı</option><option value="contrast(1.25)">Kontrast</option></select><label for="edMotion">Fotoğraf hareketi</label><select id="edMotion"><option value="none">Yok</option><option value="zoom">Yakınlaş</option></select><label for="edFade">Geçiş</label><select id="edFade"><option value="none">Kesme</option><option value="fade">Siyaha geçiş</option></select></section>\n<section class="edpanel" data-panel="ai" hidden><label for="edPrompt">Görsel tarifi</label><textarea id="edPrompt" maxlength="500" rows="3" placeholder="Oluşturmak istediğin görsel"></textarea><select id="edStyle" aria-label="Görsel stili"><option value="natural">Doğal</option><option value="realistic">Gerçekçi</option><option value="cinematic">Sinematik</option><option value="anime">Anime</option><option value="3d">3D</option></select><p>Tarif Cloudflare Workers AI hizmetinde işlenir. <a class="edlink" href="/?permissions=1" target="_blank" rel="noopener">İşleme izinleri</a></p><button id="edImageGo">Görsel oluştur ve ekle</button><p>Gerçek AI hareketlendirme ve dudak senkronizasyonu henüz aktif değil. Fotoğrafa yakınlaşma efekti uygulanabilir.</p></section>\n<section class="edpanel" data-panel="settings" hidden><div class="edrow edratios" id="edRatios"><button data-ratio="9:16">9:16</button><button data-ratio="16:9">16:9</button><button data-ratio="1:1">1:1</button></div><label for="edQuality">Dışa aktarma kalitesi</label><select id="edQuality"><option value="480">480p</option><option value="720" selected>720p</option><option value="1080">1080p</option></select><p>En fazla 10 klip, toplam 30 saniye. MP4 desteklenmezse WebM. Medya cihazında işlenir.</p><a class="edlink" href="/studio-beta/captions">Otomatik altyazı</a> · <a class="edlink" href="/studio-beta/dub">Çeviri ve dublaj</a></section>\n<p class="edfoot" id="edQuota">Kullanım hakkı kontrol ediliyor…</p><div id="edMedia" class="edmedia" aria-hidden="true"></div><p class="edfoot"><a class="edlink" href="/studio-beta/create?classic=1">Klasik fotoğraf aracı</a> · <a class="edlink" href="/studio-beta/edit?classic=1">Klasik video aracı</a></p></div>\n'
+_DK411_JS = "(()=>{'use strict';\nconst $=id=>document.getElementById(id), root=$('ed'), cv=$('edCanvas'), ctx=cv.getContext('2d'), status=s=>$('edStatus').textContent=s;\nconst assets=new Map();let serial=0,clips=[],selected=-1,settings={ratio:'9:16',quality:'720',text:'',pos:'bottom',size:.055,music:null,voice:null,musicVolume:.5,original:1},past=[],future=[],time=0,playing=false,busy=false,loading=false,stopRequested=false,raf=0,active=null,ac=null,dest=null,master=null,recorder=null,output=null,outputFile=null,csrf=null;\nconst dur=c=>c.end-c.start,total=()=>clips.reduce((s,c)=>s+dur(c),0),startOf=i=>clips.slice(0,i).reduce((s,c)=>s+dur(c),0), clamp=(n,a,b)=>Math.min(b,Math.max(a,n));\nconst fmt=n=>`${Math.floor(n/60)}:${String(Math.floor(n%60)).padStart(2,'0')}`;const snap=()=>JSON.stringify({clips,settings,selected});function remember(){past.push(snap());if(past.length>25)past.shift();future=[]}function restore(s){const d=JSON.parse(s);clips=d.clips;settings=d.settings;selected=d.selected;time=clamp(time,0,total());dimensions();refresh();draw(time)}function mutate(fn){if(busy||playing||loading)return;remember();fn();time=clamp(time,0,total());refresh();draw(time)}\nfunction waitEvent(el,ev,ms=8000){return new Promise((resolve,reject)=>{let tm;const done=(e)=>{clearTimeout(tm);el.removeEventListener(ev,ok);el.removeEventListener('error',fail);e?reject(e):resolve()};const ok=()=>done(),fail=()=>done(Error('Medya açılamadı.'));el.addEventListener(ev,ok,{once:true});el.addEventListener('error',fail,{once:true});tm=setTimeout(()=>done(Error('Medya zamanında yüklenemedi.')),ms)})}\nasync function asset(file,kind){if(assets.size>=35||[...assets.values()].reduce((n,a)=>n+a.file.size,0)+file.size>100*1024*1024)throw Error('Bu proje için medya sınırına ulaşıldı (100 MB).');if(!file.size||file.size>(kind==='image'?8:kind==='audio'?12:60)*1024*1024)throw Error('Dosya boyutu sınırı aşıldı.');const url=URL.createObjectURL(file),el=document.createElement(kind==='image'?'img':kind);try{if(kind==='image'){const ready=waitEvent(el,'load');el.src=url;await ready;if(el.naturalWidth*el.naturalHeight>24000000)throw Error('Fotoğraf çözünürlüğü çok yüksek.')}else{el.preload='auto';el.playsInline=true;const ready=waitEvent(el,'loadeddata');el.src=url;$('edMedia').append(el);await ready;if(!Number.isFinite(el.duration)||el.duration<=0||el.duration>300)throw Error('Medya süresi desteklenmiyor.')}const id=String(++serial);assets.set(id,{id,kind,el,url,name:file.name||'AI medya',file});return id}catch(e){el.remove();URL.revokeObjectURL(url);throw e}}\nfunction addClip(id){const a=assets.get(id),remaining=30-total();if(clips.length>=10||remaining<.25)throw Error('En fazla 10 klip / 30 saniye.');const d=Math.min(remaining,a.kind==='image'?3:a.el.duration);if(d<.25)throw Error('Klip çok kısa.');remember();clips.push({id,start:0,end:d,fit:'contain',zoom:1,panX:0,panY:0,rotate:0,filter:'none',motion:'none',fade:'none'});selected=clips.length-1;time=startOf(selected);refresh();draw(time)}\nconst viewport=cv.parentElement;\nfunction fitPreview(){const rect=viewport.getBoundingClientRect();if(!rect.width||!rect.height)return;const scale=Math.min(rect.width/cv.width,rect.height/cv.height);cv.style.setProperty('--ed-canvas-w',(cv.width*scale)+'px');cv.style.setProperty('--ed-canvas-h',(cv.height*scale)+'px')}\nif(typeof ResizeObserver!=='undefined')new ResizeObserver(fitPreview).observe(viewport);else window.addEventListener('resize',fitPreview);\nfunction dimensions(output=false){const s=Number(settings.quality);let w=s,h=s;if(settings.ratio==='9:16')h=Math.round(s*16/9/2)*2;else if(settings.ratio==='16:9')w=Math.round(s*16/9/2)*2;const divisor=output?1:(s===1080?3:2);cv.width=Math.round(w/divisor);cv.height=Math.round(h/divisor);fitPreview()}\nfunction locate(t){let offset=0;for(let i=0;i<clips.length;i++){const c=clips[i];if(t<offset+dur(c)||i===clips.length-1)return {c,i,local:clamp(t-offset,0,Math.max(0,dur(c)-.001))};offset+=dur(c)}return null}\nfunction draw(t){const w=cv.width,h=cv.height;ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);const p=locate(t);if(!p){ctx.fillStyle='#aaa';ctx.font=`${Math.round(w*.045)}px system-ui`;ctx.textAlign='center';ctx.fillText('Medya ekle',w/2,h/2);return}const {c,local}=p,a=assets.get(c.id),el=a.el,iw=a.kind==='image'?el.naturalWidth:el.videoWidth,ih=a.kind==='image'?el.naturalHeight:el.videoHeight;if(iw&&ih){const rot=c.rotate%180!==0;const rw=rot?ih:iw,rh=rot?iw:ih;const cover=Math.max(w/rw,h/rh),contain=Math.min(w/rw,h/rh);const zoom=clamp(Number(c.zoom)||1,.5,3),px=clamp(Number(c.panX)||0,-100,100)*w/100,py=clamp(Number(c.panY)||0,-100,100)*h/100;const scale=(c.fit==='cover'?cover:contain)*zoom*(a.kind==='image'&&c.motion==='zoom'?1+.15*local/dur(c):1);\nif(c.fit==='blur'){ctx.save();ctx.translate(w/2,h/2);ctx.rotate(c.rotate*Math.PI/180);ctx.filter=`blur(${Math.max(5,Math.round(Math.min(w,h)*.025))}px) brightness(.72)`;const bg=cover*1.16;try{ctx.drawImage(el,-iw*bg/2,-ih*bg/2,iw*bg,ih*bg)}catch{}ctx.restore()}\nctx.save();ctx.translate(w/2+px,h/2+py);ctx.rotate(c.rotate*Math.PI/180);ctx.filter=c.filter;try{ctx.drawImage(el,-iw*scale/2,-ih*scale/2,iw*scale,ih*scale)}catch{}ctx.restore();if(c.fade==='fade'){let alpha=1-Math.min(1,local/.35,(dur(c)-local)/.35);ctx.fillStyle=`rgba(0,0,0,${clamp(alpha,0,1)})`;ctx.fillRect(0,0,w,h)}}if(settings.text&&t>=layerStart('text')){const y=settings.pos==='top'?h*.12:settings.pos==='center'?h*.5:h*.87,fs=Math.round(w*settings.size);ctx.font=`bold ${fs}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=Math.max(2,fs*.12);ctx.strokeStyle='#000';ctx.fillStyle='#fff';ctx.strokeText(settings.text,w/2,y,w*.9);ctx.fillText(settings.text,w/2,y,w*.9)} }\nasync function seekMedia(el,t){if(Math.abs(el.currentTime-t)<.045)return;const p=waitEvent(el,'seeked');el.currentTime=t;await p}\nlet seekSerial=0;async function scrub(t){const version=++seekSerial;time=clamp(t,0,total());const p=locate(time);if(p){const a=assets.get(p.c.id);if(a.kind==='video'){try{await seekMedia(a.el,p.c.start+p.local)}catch(e){status(e.message)}}}if(version===seekSerial){draw(time);clock()}}\nfunction clock(){ $('edSeek').max=total()||1;$('edSeek').value=time;$('edTime').textContent=`${fmt(time)} / ${fmt(total())}`; $('edBar').style.width=(total()?100*time/total():0)+'%'}\nconst frameFields=[['edZoom','zoom',1],['edPanX','panX',0],['edPanY','panY',0]];\nfunction frameLabel(id){$(id+'Value').textContent=(id==='edZoom'?Math.round(Number($(id).value)*100):Number($(id).value))+'%'}\nfunction frameTime(){if(locate(time)?.i!==selected)time=startOf(selected)}\nfunction refresh(){const c=clips[selected];$('edTrack').replaceChildren();clips.forEach((c,i)=>{const a=assets.get(c.id),b=document.createElement('button');b.type='button';b.className='edclip';b.style.width=clamp(dur(c)*25,64,170)+'px';b.setAttribute('aria-pressed',String(i===selected));b.draggable=true;b.addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain',String(i)));b.addEventListener('dragover',e=>e.preventDefault());b.addEventListener('drop',e=>{e.preventDefault();const j=Number(e.dataTransfer.getData('text/plain'));if(Number.isInteger(j)&&j>=0&&j<clips.length&&j!==i)mutate(()=>{const [x]=clips.splice(j,1);clips.splice(i,0,x);selected=i;time=startOf(i)})});const img=document.createElement(a.kind==='image'?'img':'span');if(a.kind==='image'){img.src=a.url;img.alt=''}else img.textContent='▶ Video';const label=document.createElement('small');label.textContent=`${dur(c).toFixed(1)} sn`;b.append(img,label);b.title=a.name;b.onclick=()=>{if(busy||playing)return;selected=i;refresh();scrub(startOf(i))};$('edTrack').append(b)});\nfor(const id of ['edStart','edEnd','edFit','edRotate','edZoom','edPanX','edPanY','edFrameReset','edFilter','edMotion','edFade','edSplit','edDelete','edLeft','edRight'])$(id).disabled=!c||busy||playing||loading;if(c){$('edStart').value=c.start.toFixed(1);$('edEnd').value=c.end.toFixed(1);$('edStart').disabled=assets.get(c.id).kind==='image'||busy||playing||loading;$('edFit').value=c.fit;for(const [id,key,def] of frameFields){$(id).value=c[key]??def;frameLabel(id)}$('edRotate').value=String(c.rotate);$('edFilter').value=c.filter;$('edMotion').value=c.motion;$('edFade').value=c.fade} $('edText').value=settings.text;$('edTextPos').value=settings.pos;$('edTextSize').value=settings.size;$('edQuality').value=settings.quality;$('edMusicVolume').value=settings.musicVolume;$('edOriginal').value=settings.original;for(const b of $('edRatios').querySelectorAll('button')){b.setAttribute('aria-pressed',String(b.dataset.ratio===settings.ratio));b.classList.toggle('primary',b.dataset.ratio===settings.ratio)}$('edAudioLabel').textContent=`Müzik: ${settings.music?assets.get(settings.music).name:'yok'} · Seslendirme: ${settings.voice?'hazır':'yok'}`;\n$('edUndo').disabled=!past.length||busy||playing||loading;$('edRedo').disabled=!future.length||busy||playing||loading;$('edExport').disabled=!clips.length||busy||playing||loading;$('edPlay').disabled=!clips.length||busy||loading;$('edPlay').textContent=playing?'Ⅱ Duraklat':'▶ Oynat';$('edSeek').disabled=busy||playing||loading;$('edCancel').hidden=!busy;for(const id of ['edAdd','edMusicAdd','edMusicRemove','edVoiceGo','edVoiceRemove','edImageGo','edText','edTextPos','edTextSize','edMusicVolume','edOriginal','edQuality'])$(id).disabled=busy||playing||loading;for(const b of $('edRatios').querySelectorAll('button'))b.disabled=busy||playing||loading;clock()}\nfunction selectTab(tab){for(const p of root.querySelectorAll('[data-panel]'))p.hidden=p.dataset.panel!==tab;for(const b of $('edTools').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.tab===tab))}for(const b of $('edTools').querySelectorAll('button'))b.onclick=()=>selectTab(b.dataset.tab);selectTab('clip');\n$('edAdd').onclick=()=>$('edFiles').click();$('edFiles').onchange=async()=>{const files=[...$('edFiles').files];$('edFiles').value='';if(!files.length)return;loading=true;refresh();try{for(const f of files){if(clips.length>=10||total()>=29.75)throw Error('Proje sınırına ulaşıldı.');const kind=f.type.startsWith('image/')?'image':f.type.startsWith('video/')?'video':null;if(!kind)throw Error('Desteklenmeyen dosya türü.');addClip(await asset(f,kind))}status('Medya eklendi.');await scrub(time)}catch(e){status(e.message)}finally{loading=false;refresh()}};\n$('edUndo').onclick=()=>{if(past.length&&!busy&&!playing&&!loading){future.push(snap());restore(past.pop());scrub(time)}};$('edRedo').onclick=()=>{if(future.length&&!busy&&!playing&&!loading){past.push(snap());restore(future.pop());scrub(time)}};\n$('edDelete').onclick=()=>mutate(()=>{clips.splice(selected,1);selected=Math.min(selected,clips.length-1);time=selected<0?0:startOf(selected);scrub(time)});for(const [id,delta] of [['edLeft',-1],['edRight',1]])$(id).onclick=()=>{const j=selected+delta;if(j<0||j>=clips.length)return;mutate(()=>{[clips[selected],clips[j]]=[clips[j],clips[selected]];selected=j;time=startOf(j);scrub(time)})};\n$('edSplit').onclick=()=>{const p=locate(time);if(!p||clips.length>=10||p.local<.25||dur(p.c)-p.local<.25)return status('Bölmek için zaman çizelgesinde klibin ortasına git.');mutate(()=>{const c=p.c,split=c.start+p.local;clips.splice(p.i,1,{...c,end:split},{...c,start:split});selected=p.i+1})};\nfor(const id of ['edStart','edEnd'])$(id).onchange=()=>{const c=clips[selected];if(!c)return;const a=assets.get(c.id),s=a.kind==='image'?c.start:Number($('edStart').value),e=Number($('edEnd').value),max=a.kind==='image'?30:a.el.duration;if(!Number.isFinite(s)||!Number.isFinite(e)||s<0||e>max||e-s<.25||total()-dur(c)+e-s>30.001){status('Geçerli başlangıç ve bitiş seç; toplam en fazla 30 saniye.');refresh();return}mutate(()=>{c.start=s;c.end=e;time=startOf(selected);scrub(time)})};\nfor(const [id,key] of [['edFit','fit'],['edRotate','rotate'],['edFilter','filter'],['edMotion','motion'],['edFade','fade']])$(id).onchange=()=>{const c=clips[selected];if(c)mutate(()=>{c[key]=id==='edRotate'?Number($(id).value):$(id).value;frameTime();scrub(time)})};\nfor(const [id,key,def] of frameFields){$(id).oninput=()=>{const c=clips[selected];if(!c||busy||playing||loading)return;frameLabel(id);frameTime();const old=c[key];c[key]=Number($(id).value);draw(time);clock();c[key]=old};$(id).onchange=()=>{const c=clips[selected];if(!c)return;const v=Number($(id).value);mutate(()=>{c[key]=v;frameTime();scrub(time)})}}\n$('edFrameReset').onclick=()=>{const c=clips[selected];if(c)mutate(()=>{c.zoom=1;c.panX=0;c.panY=0;frameTime();scrub(time)})};\nfor(const [id,key,num] of [['edText','text',false],['edTextPos','pos',false],['edTextSize','size',true],['edQuality','quality',false],['edMusicVolume','musicVolume',true],['edOriginal','original',true]])$(id).onchange=()=>{const v=$(id).value;mutate(()=>{settings[key]=num?Number(v):v;if(key==='quality')dimensions()})};for(const b of $('edRatios').querySelectorAll('button'))b.onclick=()=>mutate(()=>{settings.ratio=b.dataset.ratio;dimensions()});$('edSeek').oninput=()=>{scrub(Number($('edSeek').value))};\n$('edMusicAdd').onclick=()=>$('edMusic').click();$('edMusic').onchange=async()=>{const f=$('edMusic').files[0];$('edMusic').value='';if(!f)return;loading=true;refresh();try{const id=await asset(f,'audio');remember();settings.music=id;settings.musicAt=0;status('Müzik eklendi.')}catch(e){status(e.message)}finally{loading=false;refresh()}};for(const [id,key] of [['edMusicRemove','music'],['edVoiceRemove','voice']])$(id).onclick=()=>mutate(()=>{settings[key]=null});\nasync function req(path,options={}){const r=await fetch(path,{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(path.endsWith('/image')||path.endsWith('/voice')?110000:40000),...options});if(!r.ok){let d;try{d=await r.json()}catch{}throw Error(d?.error||'İşlem başarısız.')}return r}async function quota(){const d=await(await req('/studio-beta/quota')).json();csrf=d.csrf;$('edQuota').textContent=`Kalan haftalık video hakkı: ${d.remaining}/5`;return d}async function terms(){const d=await(await req('/guest-terms')).json();if(!d.accepted)throw Error('Önce kullanım koşullarını kabul edin.');return d}async function post(path,data){if(!csrf)await quota();return req(path,{method:'POST',headers:{'Content-Type':'application/json','X-Zavix-Studio':'1','X-Zavix-CSRF':csrf},body:JSON.stringify(data)})}async function qaction(action,ticket){const d=await(await post('/studio-beta/quota',{action,ticket})).json();$('edQuota').textContent=`Kalan haftalık video hakkı: ${d.remaining}/5`;return d}\n$('edVoiceGo').onclick=async()=>{if(loading||busy||playing)return;const text=$('edVoiceText').value.trim();if(!text)return status('Seslendirilecek metni yaz.');loading=true;refresh();try{await terms();status('Ses oluşturuluyor…');const r=await post('/studio-beta/voice',{text,rate:Number($('edVoiceRate').value),language:$('edVoiceLang').value});const blob=await r.blob();if(!blob.type.startsWith('audio/'))throw Error('Ses yanıtı geçersiz.');const id=await asset(new File([blob],'AI seslendirme.mp3',{type:blob.type}),'audio');remember();settings.voice=id;settings.voiceAt=0;status('Seslendirme projeye eklendi.')}catch(e){status(e.message)}finally{loading=false;refresh()}};\n$('edImageGo').onclick=async()=>{if(loading||busy||playing)return;const prompt=$('edPrompt').value.trim();if(!prompt)return status('Görsel tarifini yaz.');if(clips.length>=10||total()>=29.75)return status('Proje sınırı doldu.');loading=true;refresh();try{const d=await terms();if(!d.permissions?.image)throw Error('Önce İşleme izinleri bağlantısından AI görsel iznini aç.');status('Görsel oluşturuluyor…');const r=await post('/studio-beta/image',{prompt,style:$('edStyle').value,quality:'standard',consent:true});const blob=await r.blob();if(!blob.type.startsWith('image/'))throw Error('Görsel yanıtı geçersiz.');addClip(await asset(new File([blob],'AI görsel',{type:blob.type}),'image'));status('AI görsel projeye eklendi.')}catch(e){status(e.message)}finally{loading=false;refresh()}};\n// A shared clock for preview and export. Native media is played through a local Web Audio mix.\nasync function audioInit(){if(!ac){const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)throw Error('Tarayıcı ses miksajını desteklemiyor.');ac=new AudioCtx();dest=ac.createMediaStreamDestination();master=ac.createGain();master.connect(ac.destination);master.connect(dest)}await ac.resume();for(const a of assets.values()){if(a.kind==='image'||a.gain)continue;const source=ac.createMediaElementSource(a.el);a.gain=ac.createGain();source.connect(a.gain);a.gain.connect(master)}}\nfunction pauseAll(){for(const a of assets.values())if(a.kind!=='image')a.el.pause();active=null}async function startBackground(t){for(const key of ['music','voice']){const id=settings[key];if(!id)continue;const a=assets.get(id),local=t-layerStart(key),length=layerDuration(key);a.gain.gain.value=key==='music'?settings.musicVolume:1;a.el.loop=key==='music';if(local<0||local>=length){a.el.pause();continue}if(a.el.paused){await seekMedia(a.el,key==='music'?local%a.el.duration:local);await a.el.play()}}}\nasync function activate(p){if(active)active.el.pause();active=null;if(!p)return;const a=assets.get(p.c.id);if(a.kind==='video'){await seekMedia(a.el,p.c.start+p.local);a.gain.gain.value=settings.original;await a.el.play();active=a}}\nasync function run(from,exporting){let current=-1,offset=from;stopRequested=false;await audioInit();pauseAll();await startBackground(from);let last=performance.now();return new Promise((resolve,reject)=>{const finish=(err)=>{cancelAnimationFrame(raf);pauseAll();err?reject(err):resolve()};const step=async now=>{try{if(stopRequested||document.hidden&&exporting){if(exporting)throw Error('Dışa aktarma iptal edildi.');return finish()}const delta=Math.max(0,now-last)/1000;last=now;if(current!==-1)offset=Math.min(total(),offset+delta);time=offset;await startBackground(offset);const p=locate(offset);if(p&&p.i!==current){await activate(p);current=p.i;last=performance.now()}draw(time);clock();if(offset>=total()-.001)return finish();raf=requestAnimationFrame(step)}catch(e){finish(e)}};raf=requestAnimationFrame(step)})}\n$('edPlay').onclick=async()=>{if(busy||loading)return;if(playing){stopRequested=true;return}if(!clips.length)return;playing=true;refresh();try{await run(time>=total()-.03?0:time,false)}catch(e){status(e.message)}finally{playing=false;refresh()}};\n$('edCancel').onclick=()=>{stopRequested=true};\n\nfunction canShareOutput(){try{return !!(outputFile&&navigator.share&&navigator.canShare&&navigator.canShare({files:[outputFile]}))}catch{return false}}\n$('edShare').onclick=async()=>{if(!canShareOutput())return;try{await navigator.share({files:[outputFile],title:'DKVideo'})}catch(e){if(e.name!=='AbortError')$('edDownloadNote').textContent='Paylaşım açılamadı. Videoyu indirip paylaşabilirsin.'}};\n$('edDownload').addEventListener('click',()=>{$('edDownloadNote').textContent='İndirme isteği gönderildi. Chrome’un İndirilenler bölümünü kontrol et.'});\n$('edContinue').onclick=()=>{$('edResult').pause();$('edResultPanel').hidden=true;$('edReopen').hidden=false;$('edExport').focus({preventScroll:true})};$('edResultClose').onclick=$('edContinue').onclick;\n$('edReopen').onclick=()=>{if(!outputFile)return;$('edResultPanel').hidden=false;$('edReopen').hidden=true;$('edResultPanel').scrollIntoView({block:'start'})};\n$('edExport').onclick=async()=>{if(busy||playing||loading||!clips.length)return;if(!cv.captureStream||!window.MediaRecorder)return status('Güncel Chrome kullan.');busy=true;stopRequested=false;refresh();let ticket=null,committed=false,stream=null;try{await audioInit();await terms();await quota();const withAudio=!!(settings.music||settings.voice||(settings.original>0&&clips.some(c=>assets.get(c.id).kind==='video')));const mime=(withAudio?['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm']:['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp8','video/webm']).find(x=>MediaRecorder.isTypeSupported(x));if(!mime)throw Error('Video dışa aktarma desteklenmiyor.');ticket=(await qaction('reserve')).ticket;if(stopRequested)throw Error('İptal edildi.');dimensions(true);time=0;await scrub(0);stream=cv.captureStream(30);if(withAudio)for(const t of dest.stream.getAudioTracks())stream.addTrack(t);const chunks=[];recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:settings.quality==='1080'?5000000:2500000});const done=new Promise((resolve,reject)=>{recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onerror=()=>reject(Error('Video kaydı başarısız.'));recorder.onstop=()=>resolve(new Blob(chunks,{type:recorder.mimeType||mime}))});done.catch(()=>{});status('Video hazırlanıyor. Ekranı açık tut.');recorder.start();await run(0,true);recorder.stop();const blob=await done;if(!blob.size||stopRequested)throw Error('Dışa aktarma tamamlanmadı.');await qaction('commit',ticket);committed=true;if(output)URL.revokeObjectURL(output);const extension=blob.type.includes('mp4')?'mp4':'webm';outputFile=new File([blob],`dkvideo-${Date.now()}.${extension}`,{type:extension==='mp4'?'video/mp4':'video/webm'});output=URL.createObjectURL(outputFile);$('edResult').src=output;$('edResult').hidden=false;$('edDownload').href=output;$('edDownload').download=outputFile.name;$('edDownload').hidden=false;$('edResultInfo').textContent=`${extension.toUpperCase()} · ${settings.quality}p · ${fmt(total())} · ${(blob.size/1048576).toFixed(1)} MB`;$('edShare').hidden=!canShareOutput();$('edDownloadNote').textContent='Videoyu cihazına kaydetmek için İndir’e dokun.';$('edResultPanel').hidden=false;$('edReopen').hidden=true;status('Video hazır. İndirebilirsin.');}catch(e){status(e.message||'Dışa aktarma başarısız.')}finally{if(recorder&&recorder.state!=='inactive')try{recorder.stop()}catch{}recorder=null;if(stream)stream.getVideoTracks().forEach(t=>t.stop());pauseAll();if(ticket&&!committed)try{await qaction('release',ticket)}catch{}busy=false;dimensions();refresh();scrub(time);if(committed&&outputFile&&!$('edResultPanel').hidden){$('edResultPanel').focus({preventScroll:true});$('edResultPanel').scrollIntoView({block:'start',behavior:'auto'})}}};\nwindow.addEventListener('pagehide',()=>{stopRequested=true;pauseAll()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&(busy||playing))stopRequested=true});dimensions();refresh();draw(0);quota().catch(e=>$('edQuota').textContent=e.message);\n})();\n"
 
 _dk411_workspace_old=_b28_workspace
 def _b28_workspace(tool):
@@ -3934,6 +3934,9 @@ def _dk40114_guard():
     path=request.path
     if not path.startswith(_BETA+'/') or path[len(_BETA):] in _DK40114_PUBLIC_SUFFIXES:return None
     if _dk40114_owner():return None
+    # Public editor only: preserve the owner-only classic workspaces and AI endpoints.
+    if path in (_BETA+'/create',_BETA+'/edit') and request.method in ('GET','HEAD') and request.args.get('classic')!='1':return None
+    if path==_BETA+'/quota' and request.method in ('GET','HEAD','POST'):return None
     if path==_BETA+'/story' and request.method in ('GET','HEAD'):
         if not _beta_current():return _acct_redirect(_BETA,303)
         r=_beta_page('<main><h1>Metinden video</h1><section class="panel"><p>Bu özel test için proje sahibinin Google hesabıyla giriş yapılması gerekiyor.</p><a class="download" href="/studio-beta/account">Hesabım</a><p><a href="/studio-beta">Giriş ekranı</a></p></section></main>',403)
@@ -3955,7 +3958,7 @@ _DK40114_MENU_JS=r"""
  const norm=s=>s.trim().toLocaleLowerCase('tr-TR').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i');
  const en=()=>{try{return (localStorage.getItem('zavix-language')||document.documentElement.lang||'tr').startsWith('en')}catch{return false}};
  const note=()=>en()?'In testing · Coming soon':'Test aşamasında · Yakında sizlerle';
- const toolPaths=new Set(['create','edit','story','voice','captions','dub','image','transcribe','quota','image-status'].map(s=>'/studio-beta/'+s));
+ const toolPaths=new Set(['story','voice','captions','dub','image','transcribe','quota','image-status'].map(s=>'/studio-beta/'+s));
  const privateRows=new Set();
  const route=a=>{try{return new URL(a.getAttribute('href'),location.href).pathname}catch{return ''}};
  for(const a of d.querySelectorAll('a[href]'))if(toolPaths.has(route(a)))privateRows.add(a);
@@ -3972,7 +3975,7 @@ _DK40114_MENU_JS=r"""
  const setAllowed=allowed=>{
    for(const e of privateRows){e.classList.add('dk40114-private');e.dataset.dkLocked=allowed?'0':'1';if(!allowed&&e.tagName==='DETAILS')e.open=false;}
    for(const h of headings){h.querySelector('.dk40114-lock')?.toggleAttribute('hidden',allowed);h.classList.toggle('dk40114-restricted',!allowed);}
-   for(const n of notes)n.textContent=note();
+   for(const n of notes){const studio=/^dkvideo (studio|studyo)/.test(norm(n.previousElementSibling?.textContent||''));n.textContent=studio?(en()?'Video editor · BETA; other tools coming soon':'Video düzenleyici · BETA; diğer araçlar yakında'):note();}
  };
  setAllowed(false);
  // The beta session cookie is scoped to /studio-beta; this endpoint receives it.
@@ -4853,3 +4856,2436 @@ def _b28_workspace(tool):
     csp=r.headers.get('Content-Security-Policy','')
     r.headers['Content-Security-Policy']=csp.replace('media-src blob:','media-src blob: https:')
     return r
+
+# Release the tested mobile editor from feature/studio-editor-mobile; no test-server routes.
+# Studio mobile editor refinement: scoped to the editor, no downloader changes.
+_DK411_HTML += r"""
+<style>
+#ed .edhead{padding:8px 0;gap:6px}
+#ed .edhead strong{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ed .edhead button,#ed .edhead .edbtn{min-width:40px}
+#ed .edtools{scrollbar-width:none;scroll-snap-type:x proximity}
+#ed .edtools button{scroll-snap-align:start;min-height:44px}
+#ed .edtrack{min-height:74px}
+#ed .edclip{border-radius:8px!important}
+#ed .edpanel{padding:10px}
+#ed .edrow{gap:6px}
+#ed #edStatus:empty{display:none}
+#ed .edhead .edbtn{display:grid;place-items:center;text-decoration:none}
+@media(max-width:480px){
+#ed{padding:8px 10px 20px}
+#ed .edpreview{height:clamp(170px,34dvh,300px)}
+#ed .edhead strong{font-size:14px}
+#ed .edhead button,#ed .edhead .edbtn{padding:6px!important}
+#ed .edgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#ed .edtools button{min-width:66px;font-size:12px}
+#ed .edpanel select,#ed .edpanel input[type=number]{min-width:0}
+}
+</style>
+"""
+
+# V40.13 Studio-only workspace layout. Preserve the original editor engine.
+_DK411_HTML = _DK411_HTML.replace(
+    '<div class="edpreview"><canvas',
+    '<div class="edpreview" id="edViewport"><canvas',1
+).replace(
+    '<div class="edrow"><button id="edPlay">',
+    '<div class="edrow edtransport"><button type="button" id="edExpand" aria-label="Önizlemeyi büyüt" aria-pressed="false">⛶</button><button id="edPlay">',1
+).replace(
+    '<div class="edrow"><span>Medya</span>',
+    '<div class="edrow edtrackhead"><span>Zaman çizelgesi</span>',1
+).replace(
+    '<div id="edTrack" class="edtrack" aria-label="Klipler"></div>',
+    '<div class="edruler" aria-hidden="true"><span>Klipler</span><span>Medya sırası</span></div><div id="edTrack" class="edtrack" aria-label="Klipler"></div>',1
+).replace(
+    '<p class="edfoot"><a class="edlink" href="/studio-beta/create?classic=1">',
+    '<details class="edfoot"><summary>Diğer araçlar</summary><p><a class="edlink" href="/studio-beta/create?classic=1">',1
+).replace('Klasik video aracı</a></p></div>','Klasik video aracı</a></p></details></div>',1)
+_DK411_HTML += r"""
+<style>
+#ed{padding-bottom:24px!important}
+#ed .edpreview{background:#161616;height:clamp(160px,36dvh,380px)}
+#ed .edtransport{margin:5px 0;flex-wrap:nowrap}
+#ed .edtransport #edPlay{font-size:12px;white-space:nowrap}
+#ed .edtransport #edTime{white-space:nowrap;font-variant-numeric:tabular-nums}
+#ed .edtransport #edExpand{min-width:38px;font-size:20px}
+#ed .edtrackhead{margin:8px 0 2px;font-size:12px}
+#ed .edruler{display:flex;justify-content:space-between;padding:4px 5px;color:var(--edmuted);font-size:10px;background:var(--edcard);border-radius:6px 6px 0 0}
+#ed .edtrack{background:var(--edcard);border-radius:0 0 8px 8px;padding:6px;min-height:66px}
+#ed .edtrack:empty::before{content:"＋ Medya ekle";align-self:center;margin:auto;color:var(--edmuted);font-size:12px}
+#ed .edtools{position:sticky;bottom:0;background:var(--edbg);z-index:4;padding:6px 0;gap:5px;border-top:1px solid var(--edline)}
+#ed .edtools button{border-color:transparent!important;background:transparent!important;font-size:12px}
+#ed .edtools button[aria-pressed=true]{outline:none;background:var(--edcard)!important;border-color:var(--edline)!important}
+#ed .edtools button span{display:block;font-size:20px;line-height:1.15}
+#ed .edtools button small{display:block;font-size:11px}
+#ed .edpanel{margin:5px 0}
+#ed.ed-expanded .edpreview{height:66dvh!important}
+#ed .edfoot summary{cursor:pointer}
+</style>
+"""
+_DK411_JS += r"""
+(()=>{
+ const root=document.getElementById('ed'), expand=document.getElementById('edExpand');
+ if(!root||!expand)return;
+ expand.addEventListener('click',()=>{
+   const on=root.classList.toggle('ed-expanded');
+   expand.setAttribute('aria-pressed',String(on));
+   expand.setAttribute('aria-label',on?'Önizlemeyi küçült':'Önizlemeyi büyüt');
+   window.dispatchEvent(new Event('resize'));
+   if(on)root.querySelector('.edpreview').scrollIntoView({block:'start'});
+ });
+ const track=document.getElementById('edTrack'), add=document.getElementById('edAdd');
+ track.addEventListener('click',e=>{if(e.target===track&&!track.children.length&&!add.disabled)add.click()});
+ for(const b of root.querySelectorAll('#edTools button')){
+   const label=b.textContent.trim(), split=label.indexOf(' ');
+   if(split<0)continue;
+   const icon=document.createElement('span'), name=document.createElement('small');
+   icon.textContent=label.slice(0,split);icon.setAttribute('aria-hidden','true');
+   name.textContent=label.slice(split+1);b.setAttribute('aria-label',name.textContent);
+   b.replaceChildren(icon,name);
+ }
+})();
+"""
+
+# Studio timeline: synchronized lanes reflecting the existing playback/export model.
+_DK411_HTML = _DK411_HTML.replace(
+ '<div class="edruler" aria-hidden="true"><span>Klipler</span><span>Medya sırası</span></div><div id="edTrack" class="edtrack" aria-label="Klipler"></div>',
+ '<div id="edTimeline" class="edtimeline"><div id="edTimelineInner" class="edtimelineinner"><div id="edRuler" class="edruler" aria-label="Zaman cetveli"></div><div id="edTrack" class="edtrack" aria-label="Video ve fotoğraf"></div><div id="edMusicLane" class="edlane" aria-label="Müzik"></div><div id="edVoiceLane" class="edlane" aria-label="Seslendirme"></div><div id="edTextLane" class="edlane" aria-label="Metin"></div><div id="edPlayhead" aria-hidden="true"></div></div></div><div class="edrow edtimelinezoom"><button type="button" id="edZoomOut" aria-label="Zaman çizelgesini uzaklaştır">−</button><small>Zaman çizelgesi</small><button type="button" id="edZoomIn" aria-label="Zaman çizelgesini yakınlaştır">＋</button></div>',1)
+_DK411_HTML += r"""
+<style>
+#ed .edtimeline{overflow-x:auto;overscroll-behavior-x:contain;background:var(--edcard);border-radius:8px}
+#ed .edtimelineinner{position:relative;min-width:100%;padding:0!important}
+#ed #edRuler{position:relative;height:26px;display:block;padding:0;cursor:pointer;overflow:hidden}
+#ed #edRuler span{position:absolute;top:3px;white-space:nowrap;border-left:1px solid var(--edline);padding-left:2px;font-size:10px}
+#ed #edTrack{overflow:hidden;gap:0;padding:0;min-height:56px;height:56px;border-radius:0}
+#ed #edTrack .edclip{min-width:0!important;max-width:none!important;border-radius:3px!important;padding:2px!important;overflow:hidden}
+#ed .edlane{height:30px;position:relative;border-top:1px solid var(--edline);overflow:hidden}
+#ed .edlane button{position:absolute;top:3px;left:0;min-height:23px!important;height:23px;padding:2px 5px!important;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+#ed .edlane:empty::before{content:attr(aria-label);font-size:10px;color:var(--edmuted);padding:6px;display:block}
+#ed #edPlayhead{position:absolute;top:0;bottom:0;width:2px;background:var(--edtext);pointer-events:none;z-index:2}
+#ed .edtimelinezoom{margin:3px 0}
+#ed .edtimelinezoom small{flex:1;text-align:center}
+#ed .edtimelinezoom button{min-height:30px!important;padding:3px 10px!important}
+</style>
+"""
+# Inject within the original closure to share real project time and audio/text state.
+_DK411_JS = _DK411_JS.replace(
+ 'const frameFields=',
+ r"""let pixelsPerSecond=44;
+function layerStart(key){return clamp(Number(settings[key+'At'])||0,0,Math.max(0,total()-.25))}
+function layerDuration(key){const remaining=Math.max(0,total()-layerStart(key));return key==='voice'&&settings.voice?Math.min(remaining,assets.get(settings.voice).el.duration):remaining}
+function setLayerStart(key,value){mutate(()=>{settings[key+'At']=Math.round(clamp(value,0,Math.max(0,total()-.25))*100)/100});scrub(time)}
+async function renderWaveform(button,key,duration,label){
+ const a=assets.get(settings[key]);if(!a)return;
+ const wave=document.createElement('canvas');wave.setAttribute('aria-hidden','true');wave.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.55';
+ const name=document.createElement('span');name.textContent=label;name.style.cssText='position:relative;z-index:1;pointer-events:none;text-shadow:0 1px 3px #000;color:#fff';
+ button.replaceChildren(wave,name);button.setAttribute('aria-label',label);button.style.background='#414141';
+ try{
+  if(!a.wavePromise)a.wavePromise=(async()=>{const C=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!C)throw Error('Ses dalgası desteklenmiyor');const decoder=new C(1,1,22050);const data=await decoder.decodeAudioData(await a.file.arrayBuffer());const count=Math.max(1,Math.ceil(data.duration*100)),peaks=new Float32Array(count);for(let channel=0;channel<data.numberOfChannels;channel++){const pcm=data.getChannelData(channel);for(let i=0;i<count;i++){const start=Math.floor(i*pcm.length/count),end=Math.min(pcm.length,Math.floor((i+1)*pcm.length/count));let peak=peaks[i];for(let j=start;j<end;j++)peak=Math.max(peak,Math.abs(pcm[j]));peaks[i]=peak}}return {peaks,duration:data.duration}})().catch(()=>null);
+  const data=await a.wavePromise;if(!button.isConnected)return;if(!data){button.title+=' · Ses dalgası okunamadı';return}
+  const w=Math.max(1,Math.min(4096,Math.round(button.clientWidth))),h=Math.max(1,button.clientHeight);wave.width=w;wave.height=h;const c=wave.getContext('2d');c.fillStyle='#eee';for(let x=0;x<w;x+=3){let peak=0;const t=x/w*duration,end=Math.min(duration,(x+3)/w*duration);for(let u=t;u<end;u+=.01){const local=key==='music'?u%data.duration:u;if(local>=data.duration)continue;peak=Math.max(peak,data.peaks[Math.min(data.peaks.length-1,Math.floor(local*100))]||0)}const half=peak*(h/2-1);c.fillRect(x,h/2-half,1.5,Math.max(1,2*half))}
+ }catch{if(button.isConnected)button.title+=' · Ses dalgası okunamadı'}
+}
+function bindLayerDrag(b,key){
+ b.style.touchAction='none';b.title='Katmanı sürükle veya ok tuşlarını kullan';let drag=null;
+ b.addEventListener('pointerdown',e=>{if(b.disabled||e.button!==0||drag)return;drag={id:e.pointerId,x:e.clientX,start:layerStart(key),moved:false};b.setPointerCapture(e.pointerId)});
+ b.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>4)drag.moved=true;if(!drag.moved)return;const v=clamp(drag.start+dx/pixelsPerSecond,0,Math.max(0,total()-.25));b.style.left=(v*pixelsPerSecond)+'px';const remaining=total()-v;const duration=key==='voice'&&settings.voice?Math.min(remaining,assets.get(settings.voice).el.duration):remaining;b.style.width=Math.max(1,duration*pixelsPerSecond)+'px'});
+ b.addEventListener('pointerup',e=>{if(!drag||drag.id!==e.pointerId)return;const d=drag;drag=null;if(d.moved){e.preventDefault();setLayerStart(key,d.start+(e.clientX-d.x)/pixelsPerSecond)}});
+ b.addEventListener('pointercancel',()=>{drag=null;refresh()});b.addEventListener('lostpointercapture',()=>{if(drag){drag=null;refresh()}});
+ b.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();setLayerStart(key,layerStart(key)+(e.key==='ArrowRight'?.25:-.25))}});
+}
+function timelineClock(){const h=$('edPlayhead');if(h)h.style.left=(time*pixelsPerSecond)+'px'}
+function timelineRefresh(){
+ const ruler=$('edRuler');if(!ruler)return;
+ const length=total(),width=Math.max($('edTimeline').clientWidth,Math.ceil(length*pixelsPerSecond)+2);
+ $('edTimelineInner').style.width=width+'px';
+ ruler.replaceChildren();
+ const step=pixelsPerSecond>=70?1:pixelsPerSecond>=35?2:5;
+ for(let t=0;t<=width/pixelsPerSecond;t+=step){const tick=document.createElement('span');tick.style.left=(t*pixelsPerSecond)+'px';tick.textContent=fmt(t);ruler.append(tick)}
+ const lanes=[['edMusicLane',settings.music?'♫ '+assets.get(settings.music).name:'',layerDuration('music'),'sound','music'],['edVoiceLane',settings.voice?'Seslendirme':'',layerDuration('voice'),'sound','voice'],['edTextLane',settings.text||'',layerDuration('text'),'text','text']];
+ for(const [id,label,duration,tab,key] of lanes){const lane=$(id);lane.replaceChildren();if(!label||!duration)continue;const b=document.createElement('button');b.type='button';b.textContent=label;b.style.width=Math.max(1,duration*pixelsPerSecond)+'px';b.disabled=busy||playing||loading;b.style.left=(layerStart(key)*pixelsPerSecond)+'px';b.onclick=()=>selectTab(tab);bindLayerDrag(b,key);lane.append(b);if(key!=='text')renderWaveform(b,key,duration,label)}
+ $('edZoomIn').disabled=pixelsPerSecond>=100||busy||playing||loading;
+ $('edZoomOut').disabled=pixelsPerSecond<=20||busy||playing||loading;
+ timelineClock();
+}
+$('edRuler').addEventListener('click',e=>{if(busy||playing||loading)return;scrub((e.clientX-$('edRuler').getBoundingClientRect().left)/pixelsPerSecond)});
+$('edZoomIn').onclick=()=>{if(busy||playing||loading)return;pixelsPerSecond=Math.min(100,pixelsPerSecond*1.4);refresh()};
+$('edZoomOut').onclick=()=>{if(busy||playing||loading)return;pixelsPerSecond=Math.max(20,pixelsPerSecond/1.4);refresh()};
+const frameFields=""",1
+).replace(
+ "clamp(dur(c)*25,64,170)+'px'",
+ "(dur(c)*pixelsPerSecond)+'px'",1
+).replace(
+ "$('edBar').style.width=(total()?100*time/total():0)+'%'}",
+ "$('edBar').style.width=(total()?100*time/total():0)+'%';timelineClock()}",1
+).replace(
+ "b.disabled=busy||playing||loading;clock()}",
+ "b.disabled=busy||playing||loading;timelineRefresh();clock()}",1
+)
+
+
+# Studio phase 2: independent picture-in-picture video track.
+_DK411_HTML = _DK411_HTML.replace('<div id="edMusicLane"', '<div id="edOverlayLane" class="edlane" aria-label="Video bindirme"></div><div id="edMusicLane"',1).replace('<button data-tab="sound">','<button data-tab="overlay">▣ Bindirme</button><button data-tab="sound">',1).replace('<section class="edpanel" data-panel="sound" hidden>', '<section class="edpanel" data-panel="overlay" hidden><div class="edrow"><button id="edOverlayAdd" type="button">＋ Video</button><button id="edOverlayRemove" type="button">Kaldır</button><input id="edOverlayFile" type="file" accept="video/mp4,video/webm,video/quicktime" hidden></div><label for="edOverlaySize">Boyut</label><input id="edOverlaySize" type="range" min=".2" max="1" step=".05"><label for="edOverlayX">Yatay konum</label><input id="edOverlayX" type="range" min="0" max="1" step=".05"><label for="edOverlayY">Dikey konum</label><input id="edOverlayY" type="range" min="0" max="1" step=".05"><label for="edOverlayAlpha">Şeffaflık</label><input id="edOverlayAlpha" type="range" min=".1" max="1" step=".05"><label for="edOverlayVolume">Ses seviyesi</label><input id="edOverlayVolume" type="range" min="0" max="1" step=".05"></section><section class="edpanel" data-panel="sound" hidden>',1).replace('Bu yazı tüm kliplerde görünür.','Metnin başlangıcını zaman çizelgesinde taşıyabilirsin.',1)
+_DK411_JS = _DK411_JS.replace(
+ "function layerDuration(key){",
+ r"""function overlayAt(t){const a=assets.get(settings.overlay),local=t-layerStart('overlay');return a&&local>=0&&local<layerDuration('overlay')?{a,local}:null}
+function drawOverlay(t){const p=overlayAt(t);if(!p)return;const el=p.a.el,w=cv.width,h=cv.height;if(!el.videoWidth||!el.videoHeight)return;const scale=Math.min(w/el.videoWidth,h/el.videoHeight)*(settings.overlaySize??.45),dw=el.videoWidth*scale,dh=el.videoHeight*scale;ctx.save();ctx.globalAlpha=settings.overlayAlpha??1;try{ctx.drawImage(el,(w-dw)*(settings.overlayX??1),(h-dh)*(settings.overlayY??1),dw,dh)}finally{ctx.restore()}}
+async function syncOverlay(t,play){const a=assets.get(settings.overlay);if(!a)return;const p=overlayAt(t);if(!p){a.el.pause();return}if(!play||a.el.paused||Math.abs(a.el.currentTime-p.local)>.25)await seekMedia(a.el,p.local);if(play){a.gain.gain.value=settings.overlayVolume??0;if(a.el.paused)await a.el.play()}}
+const overlayFields=[['edOverlaySize','overlaySize',.45],['edOverlayX','overlayX',1],['edOverlayY','overlayY',1],['edOverlayAlpha','overlayAlpha',1],['edOverlayVolume','overlayVolume',0]];
+$('edOverlayAdd').onclick=()=>$('edOverlayFile').click();
+$('edOverlayFile').onchange=async()=>{const f=$('edOverlayFile').files[0];$('edOverlayFile').value='';if(!f||busy||playing||loading||!clips.length)return;loading=true;refresh();try{const id=await asset(f,'video');remember();settings.overlay=id;settings.overlayAt=0;await syncOverlay(time,false);status('Bindirme eklendi.')}catch(e){status(e.message)}finally{loading=false;refresh();draw(time)}};
+$('edOverlayRemove').onclick=()=>mutate(()=>{assets.get(settings.overlay)?.el.pause();settings.overlay=null});
+for(const [id,key,def] of overlayFields)$(id).onchange=()=>{const v=Number($(id).value);mutate(()=>{settings[key]=v})};
+function overlayControls(){const locked=busy||playing||loading;$('edOverlayAdd').disabled=locked||!clips.length;$('edOverlayRemove').disabled=locked||!settings.overlay;for(const [id,key,def] of overlayFields){$(id).disabled=locked||!settings.overlay;$(id).value=settings[key]??def}}
+function layerDuration(key){""",1
+).replace("key==='voice'&&settings.voice?Math.min(remaining,assets.get(settings.voice).el.duration):remaining","(key==='voice'||key==='overlay')&&settings[key]?Math.min(remaining,assets.get(settings[key]).el.duration):remaining").replace(
+ "const lanes=[['edMusicLane'", "const lanes=[['edOverlayLane',settings.overlay?assets.get(settings.overlay).name:'',layerDuration('overlay'),'overlay','overlay'],['edMusicLane'",1
+).replace("if(key!=='text')renderWaveform","if(key==='music'||key==='voice')renderWaveform",1).replace(
+ "if(settings.text&&t>=layerStart('text'))", "drawOverlay(t);if(settings.text&&t>=layerStart('text'))",1
+).replace("if(version===seekSerial){draw(time);clock()}","if(version===seekSerial){try{await syncOverlay(time,false)}catch(e){status(e.message)}if(version===seekSerial){draw(time);clock()}}",1).replace(
+ "await startBackground(offset);const p=locate(offset);","await startBackground(offset);await syncOverlay(offset,true);const p=locate(offset);",1
+).replace("timelineRefresh();clock()}","overlayControls();timelineRefresh();clock()}",1).replace(
+ "const withAudio=!!(settings.music||settings.voice||", "const withAudio=!!(settings.music||settings.voice||(settings.overlay&&(settings.overlayVolume??0)>0)||",1
+)
+
+
+# Phase 2 integration: ensure updated frames after layer timing and editor resize.
+_DK411_JS = _DK411_JS.replace("draw(time);clock()}}", "draw(time);clock()}}",1)
+_DK411_JS = _DK411_JS.replace("if(!p){ctx.fillStyle='#aaa';", "if(!p){ctx.fillStyle='#aaa';",1)
+_DK411_JS = _DK411_JS.replace("function overlayControls(){", "function overlayControls(){",1)
+_DK411_HTML += r"""
+<style>
+#ed .edlane button canvas{max-width:none!important;max-height:none!important;width:100%!important;height:100%!important;background:transparent!important}
+#ed .edlane button{min-width:0!important;max-width:none!important;box-sizing:border-box}
+#ed #edTrack .edclip{flex:0 0 auto}
+</style>
+"""
+
+
+# Studio mobile usability: softer neutral surfaces and clearer visual hierarchy.
+_DK411_HTML += r"""
+<style>
+#ed{--edbg:#252628;--edcard:#353638;--edtext:#f0f0f0;--edmuted:#c2c3c5;--edline:#515256}
+#ed .edpreview{background:#303134!important;border:1px solid #494a4d;border-radius:10px}
+#ed .edhead{background:var(--edbg)!important}
+#ed .edhead button,#ed .edhead .edbtn{min-height:36px;padding:6px 9px!important}
+#ed .edtimeline{background:#303134;border:1px solid #515256}
+#ed #edTrack{background:#393a3d}
+#ed .edlane{background:#303134;border-top:1px solid #515256}
+#ed .edlane:empty::before{color:#c2c3c5}
+#ed .edpanel{background:#303134;border:1px solid #515256}
+#ed .edtools button[aria-pressed=true]{background:#47484b!important;border-color:#747579!important}
+#ed button:disabled{opacity:.55}
+#ed .edbar{background:#505154}
+#ed .edtimelinezoom button{min-height:30px!important}
+@media(prefers-color-scheme:light){
+#ed{--edbg:#f1f1f2;--edcard:#fff;--edtext:#252628;--edmuted:#56575b;--edline:#c4c5c7}
+#ed .edpreview{background:#dedfe1!important;border-color:#c4c5c7}
+#ed .edtimeline,#ed .edlane,#ed .edpanel{background:#e5e6e8;border-color:#c4c5c7}
+#ed #edTrack{background:#d9dade}
+#ed .edlane:empty::before{color:#56575b}
+#ed .edtools button[aria-pressed=true]{background:#d7d8da!important;border-color:#9c9da0!important}
+#ed .edbar{background:#c4c5c7}
+}
+</style>
+"""
+
+
+# Approved DKVideo mobile editor workspace: visual refinement only, shared engine retained.
+_DK411_HTML = _DK411_HTML.replace('<strong>DKVideo Editör</strong>','<strong class="edbrand"><span class="edbrandmark" aria-hidden="true">▷</span><span>DKVideo Stüdyo<small>Video Düzenleyici</small></span></strong>',1).replace('<div class="edpreview" id="edViewport"><canvas id="edCanvas" width="360" height="640"></canvas></div>','<div class="edpreview" id="edViewport"><canvas id="edCanvas" width="360" height="640"></canvas><span id="edRatioBadge" class="edratioBadge">9:16</span><button type="button" id="edCenterPlay" aria-label="Oynat">▶</button></div>',1).replace('<div class="edrow edtransport"><button type="button" id="edExpand"','<div class="edrow edtransport"><button type="button" id="edExpand"',1).replace('<div class="edrow edtrackhead"><span>Zaman çizelgesi</span>','<div class="edrow edtrackhead"><span>Zaman çizelgesi</span><button type="button" id="edZoomOutHead" aria-label="Uzaklaştır">−</button><button type="button" id="edZoomInHead" aria-label="Yakınlaştır">＋</button>',1).replace('<div class="edrow"><small id="edAudioLabel">','<div class="edrow edaudiolabel"><small id="edAudioLabel">',1)
+_DK411_HTML += r"""
+<style>
+#ed{--edbg:#27292d;--edcard:#34373c;--edtext:#f5f5f6;--edmuted:#c5c7cc;--edline:#565a61;--edpanel:#303237;--edtrack:#383b40;--edaccent:#ae9bdc;--edsound:#48405b;background:var(--edbg)!important;padding:8px 10px 18px!important}
+#ed .edhead{gap:5px;min-height:50px;padding:5px 0 9px!important;border-bottom:1px solid var(--edline)}
+#ed .edhead strong.edbrand{display:flex;align-items:center;gap:5px;line-height:1.15;font-size:13px;overflow:visible;white-space:normal}
+#ed .edbrandmark{font-size:25px;line-height:1;flex:none}
+#ed .edbrand small{display:block;font-weight:400;font-size:10px;white-space:nowrap;margin:3px 0 0}
+#ed .edhead button,#ed .edhead .edbtn{min-width:30px!important;min-height:35px!important;padding:5px 7px!important;border-radius:9px!important;font-size:14px}
+#ed #edExport{background:#f4f4f5!important;color:#222428!important;font-size:12px;white-space:nowrap}
+#ed .edpreview{height:clamp(160px,31dvh,340px);background:radial-gradient(ellipse at center,#42454c,#303237)!important;border-color:var(--edline);margin-top:8px}
+#ed #edCanvas{border-radius:9px!important;outline:1px solid #858890;outline-offset:-1px}
+#ed .edratioBadge{position:absolute;left:9px;top:9px;padding:4px 7px;background:#25272bd9;border:1px solid #62656c;border-radius:6px;color:#fff;font-size:11px;pointer-events:none}
+#ed #edCenterPlay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#25272bd9!important;color:#fff!important;border:1px solid #777b82!important;font-size:22px;min-height:42px;width:44px;z-index:1}
+#ed #edCenterPlay:disabled{display:none}
+#ed .edtransport{padding:5px 7px;background:var(--edpanel);border-radius:9px;margin:5px 0!important;gap:5px}
+#ed .edtransport button{min-height:33px!important;padding:5px!important}
+#ed .edtransport #edTime{font-size:10px}
+#ed #edSeek{min-width:35px;min-height:27px!important}
+#ed #edStatus{font-size:11px;min-height:0;margin:4px 0}
+#ed .edtrackhead{gap:4px;margin:8px 0 4px!important;font-size:13px;font-weight:650}
+#ed .edtrackhead button{min-height:30px!important;padding:3px 8px!important;border-radius:7px!important}
+#ed .edtimeline{background:var(--edpanel);border-color:var(--edline);border-radius:9px}
+#ed #edTrack{background:var(--edtrack);min-height:52px;height:52px}
+#ed #edRuler{height:24px}
+#ed .edlane{height:29px;background:var(--edpanel);border-color:var(--edline)}
+#ed .edlane button{background:var(--edtrack)!important;border-radius:5px!important}
+#ed #edMusicLane button,#ed #edVoiceLane button{background:var(--edsound)!important;border-color:var(--edaccent)!important}
+#ed #edMusicLane canvas,#ed #edVoiceLane canvas{filter:drop-shadow(0 0 1px var(--edaccent))}
+#ed #edTrack .edclip{background:var(--edcard)!important;border:1px solid var(--edline)!important;border-radius:6px!important;position:relative}
+#ed #edTrack .edclip[aria-pressed=true]{outline:2px solid var(--edtext);outline-offset:-2px}
+#ed #edTrack .edclip img{height:100%;position:absolute;inset:0;object-fit:cover!important;opacity:.9}
+#ed #edTrack .edclip small{position:relative;background:#25272bc9!important;color:white!important;padding:2px 4px;border-radius:3px;align-self:end;z-index:1}
+#ed .edtimelinezoom{display:none!important}
+#ed .edaudiolabel{margin:3px 0!important}
+#ed .edaudiolabel small{font-size:10px}
+#ed .edtools{position:sticky;bottom:0;z-index:6;background:var(--edbg);border:1px solid var(--edline);border-radius:12px;padding:5px!important;gap:3px;display:flex;overflow-x:auto}
+#ed .edtools button{flex:1 0 53px;min-width:53px!important;min-height:49px!important;padding:4px!important;border-radius:9px!important}
+#ed .edtools button span{font-size:21px}
+#ed .edtools button small{font-size:10px;margin:2px 0}
+#ed .edtools button[aria-pressed=true]{background:var(--edcard)!important;border-color:var(--edline)!important}
+#ed .edpanel{background:var(--edpanel);border-color:var(--edline);border-radius:10px;padding:8px}
+#ed .edpanel .edrow button{min-height:34px!important}
+#ed button:focus-visible,#ed a:focus-visible{outline:2px solid var(--edtext);outline-offset:2px}
+@media(prefers-color-scheme:light){
+#ed{--edbg:#edeef0;--edcard:#fff;--edtext:#23252a;--edmuted:#575b63;--edline:#b7bac1;--edpanel:#e2e4e8;--edtrack:#d5d8de;--edaccent:#8272aa;--edsound:#ded7ee}
+#ed .edpreview{background:radial-gradient(ellipse at center,#e6e8ec,#cdd0d6)!important}
+#ed #edExport{background:#303237!important;color:white!important}
+}
+@media(max-width:350px){#ed .edbrandmark{display:none}#ed .edhead strong.edbrand{font-size:12px}#ed .edhead{gap:3px}#ed .edhead button,#ed .edhead .edbtn{padding:4px!important}}
+</style>
+"""
+_DK411_JS += r"""
+(()=>{
+ const play=document.getElementById('edPlay'),center=document.getElementById('edCenterPlay'),ratio=document.getElementById('edRatioBadge');
+ if(!play||!center)return;
+ center.addEventListener('click',()=>play.click());
+ const sync=()=>{center.disabled=play.disabled;center.textContent=play.textContent.includes('Duraklat')?'Ⅱ':'▶';center.setAttribute('aria-label',center.textContent==='Ⅱ'?'Duraklat':'Oynat');if(ratio)ratio.textContent=document.querySelector('#edRatios [aria-pressed=true]')?.dataset.ratio||'9:16'};
+ new MutationObserver(sync).observe(play,{attributes:true,childList:true,subtree:true});
+ const ratios=document.getElementById('edRatios');if(ratios)new MutationObserver(sync).observe(ratios,{attributes:true,subtree:true});
+ for(const [head,original] of [['edZoomOutHead','edZoomOut'],['edZoomInHead','edZoomIn']]){
+  const h=document.getElementById(head),o=document.getElementById(original);if(!h||!o)continue;
+  h.onclick=()=>o.click();const update=()=>{h.disabled=o.disabled};new MutationObserver(update).observe(o,{attributes:true,attributeFilter:['disabled']});update();
+ }
+ sync();
+})();
+"""
+
+
+# Studio approved reference: compact workspace, two tool rows and contextual controls.
+_DK411_HTML += r"""
+<style>
+#ed{--edbg:#202226;--edcard:#303238;--edpanel:#27292e;--edline:#50535a;padding:6px 8px 10px!important;min-height:0!important}
+#ed .edhead{position:static;border:0;background:var(--edbg)!important;border-radius:10px;padding:4px 3px 8px!important}
+#ed .edhead strong.edbrand{font-size:13px;line-height:1.15}
+#ed #edExport:disabled{opacity:.7}
+#ed .edpreviewgroup{border-radius:13px;background:var(--edpanel);padding:5px;margin:3px 0 8px}
+#ed .edpreviewgroup .edpreview{margin:0!important;height:clamp(180px,35dvh,430px);border:0;background:var(--edpanel)!important}
+#ed #edCanvas{border-radius:9px!important}
+#ed .edpreviewgroup .edtransport{background:transparent;margin:0!important;padding:5px 3px 0}
+#ed #edExpand{position:absolute;z-index:2;min-height:29px!important;width:29px;padding:3px!important;font-size:17px!important;background:#292c32df!important;color:white!important}
+#ed #edCenterPlay{background:transparent!important;border:0!important;box-shadow:none!important;font-size:32px;color:white!important;text-shadow:0 2px 8px #0009}
+#ed .edratioBadge{z-index:2;font-size:10px}
+#ed .edworkspace{background:var(--edpanel);border-radius:12px;padding:7px 5px 5px}
+#ed .edtrackhead{margin:0 0 4px!important;padding:0 2px}
+#ed .edtrackhead>span{font-size:13px}
+#ed .edtrackhead button{min-width:30px;min-height:29px!important;padding:2px 6px!important}
+#ed .edtimelineshell{display:flex;align-items:flex-start;gap:6px}
+#ed #edAdd{flex:0 0 49px;width:49px;min-height:58px!important;padding:4px!important;margin-top:25px!important;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:10px;line-height:1.2}
+#ed #edAdd span{font-size:23px;line-height:1}
+#ed .edtimeline{flex:1;min-width:0;background:transparent;border:0;border-radius:0}
+#ed #edTrack{background:transparent;height:48px;min-height:48px!important}
+#ed #edRuler{background:transparent;height:24px}
+#ed #edRuler span{font-size:9px}
+#ed .edlane{border:0;background:transparent;height:25px}
+#ed .edlane:empty{display:none}
+#ed .edlane button{top:1px;height:22px;min-height:22px!important}
+#ed #edMusicLane button,#ed #edVoiceLane button{background:#423653!important;border-color:#766397!important}
+#ed #edMusicLane canvas,#ed #edVoiceLane canvas{filter:brightness(.85) sepia(.5) hue-rotate(215deg) saturate(2)}
+#ed #edPlayhead{background:#f1f1f2;border-radius:2px;z-index:3}
+#ed #edPlayhead:before{content:'';position:absolute;top:1px;left:-2px;width:6px;height:6px;background:#f1f1f2;border-radius:50%}
+#ed .edquick{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:8px 0}
+#ed .edquick button,#ed .edtools button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0!important;min-height:43px!important;padding:4px 1px!important;font-size:10px;border-radius:8px!important;white-space:nowrap}
+#ed .edquick svg,#ed .edtools svg,#ed .edhead svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#ed .edquick button small,#ed .edtools button small{font-size:9px;line-height:1.1;margin:0!important;color:inherit!important}
+#ed .edtools{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));overflow:visible;position:static;padding:4px!important;margin:0;background:var(--edbg);border-radius:12px;gap:3px}
+#ed .edtools button[aria-pressed=true]{background:#51545c!important;color:#fff!important}
+#ed .edtools button{min-height:48px!important}
+#ed .edsettingswrap{max-height:35dvh;overflow:auto;overscroll-behavior:contain}
+#ed:not(.ed-controls-open) .edsettingswrap{display:none}
+#ed .edsettingswrap .edpanel{margin:3px 0;padding:8px}
+#ed .edsettingswrap .edpanel label{font-size:11px}
+#ed .edsettingswrap .edpanel input,#ed .edsettingswrap .edpanel select{min-height:32px!important;padding:5px!important}
+#ed .edclosepanel{width:100%;min-height:30px!important;margin:4px 0!important}
+#ed .edaudiolabel,#ed .edbar,#ed #edQuota,#ed .edfoot{display:none}
+#ed #edStatus{font-size:10px;margin:2px 0;min-height:0}
+#ed .edstatusidle{display:none!important}
+#ed .edpreviewgroup:has(#edCenterPlay:disabled) #edCanvas{outline-color:#666}
+#ed .edpreviewgroup:has(#edCenterPlay:disabled) .edpreview{cursor:pointer}
+#ed .edclip .edfilm{display:flex;position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#ed .edclip .edfilm img{position:static!important;flex:1 0 33%;width:33%!important;height:100%!important;object-fit:cover!important}
+#ed .edclip small{pointer-events:none}
+#ed .edhead .edbtn{display:grid;place-items:center}
+@media(prefers-color-scheme:light){#ed{--edbg:#eef0f2;--edcard:#fff;--edpanel:#e1e3e7;--edline:#b8bcc3}#ed .edtools button[aria-pressed=true]{background:#555962!important}}
+@media(max-height:650px){#ed .edpreviewgroup .edpreview{height:clamp(150px,30dvh,300px)}#ed .edquick button{min-height:39px!important}#ed .edtools button{min-height:42px!important}}
+</style>
+"""
+_DK411_JS += r"""
+(()=>{
+ const root=document.getElementById('ed');if(!root)return;
+ const $=id=>document.getElementById(id);
+ const paths={
+ cut:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8 8 13 13M8 16 13 11m2-2 6-6"/>',
+ split:'<rect x="3" y="5" width="7" height="14" rx="2"/><rect x="14" y="5" width="7" height="14" rx="2"/><path d="M12 2v20"/>',
+ sound:'<path d="M9 18V5l12-2v13M9 8l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/>',
+ text:'<path d="M4 5h16M12 5v15m-4 0h8"/>',
+ fx:'<path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3ZM20 2v4m-2-2h4"/>',
+ filter:'<circle cx="9" cy="9" r="5"/><circle cx="15" cy="9" r="5"/><circle cx="12" cy="15" r="5"/>',
+ settings:'<path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2" fill="var(--edcard)"/><circle cx="16" cy="12" r="2" fill="var(--edcard)"/><circle cx="10" cy="18" r="2" fill="var(--edcard)"/>',
+ media:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m4 17 5-5 4 4 3-3 5 5"/>',
+ overlay:'<path d="m12 3 10 5-10 5L2 8 12 3Zm-10 9 10 5 10-5M2 16l10 5 10-5"/>',
+ format:'<path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/>'
+ };
+ function face(b,icon,label){b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+paths[icon]+'</svg><small>'+label+'</small>';b.setAttribute('aria-label',label)}
+ const preview=$('edViewport'),transport=root.querySelector('.edtransport'),expand=$('edExpand'),canvas=$('edCanvas');
+ const pg=document.createElement('div');pg.className='edpreviewgroup';preview.before(pg);pg.append(preview,transport);preview.append(expand);
+ function positionBadges(){const w=canvas.offsetWidth,h=canvas.offsetHeight,x=(preview.clientWidth-w)/2,y=(preview.clientHeight-h)/2;$('edRatioBadge').style.left=Math.max(7,x+7)+'px';$('edRatioBadge').style.top=Math.max(7,y+7)+'px';expand.style.right=Math.max(7,x+7)+'px';expand.style.top=Math.max(7,y+7)+'px'}
+ if(window.ResizeObserver)new ResizeObserver(positionBadges).observe(canvas);window.addEventListener('resize',positionBadges);positionBadges();
+ preview.addEventListener('click',e=>{if((e.target===preview||e.target===canvas)&&$('edPlay').disabled&&!$('edAdd').disabled)$('edAdd').click()});
+ const head=root.querySelector('.edtrackhead'),timeline=$('edTimeline'),add=$('edAdd');
+ const workspace=document.createElement('div');workspace.className='edworkspace';head.before(workspace);workspace.append(head);
+ const shell=document.createElement('div');shell.className='edtimelineshell';workspace.append(shell);shell.append(add,timeline);
+ add.innerHTML='<span>＋</span>Medya<br>ekle';add.setAttribute('aria-label','Medya ekle');
+ const zoomFull=document.createElement('button');zoomFull.type='button';zoomFull.textContent='⛶';zoomFull.setAttribute('aria-label','Tüm zaman çizelgesini göster');head.append(zoomFull);zoomFull.onclick=()=>{for(let i=0;i<6;i++)$('edZoomOut').click()};
+ const tools=$('edTools'),wrap=document.createElement('div');wrap.className='edsettingswrap';tools.before(wrap);
+ const close=document.createElement('button');close.type='button';close.className='edclosepanel';close.textContent='Ayarları kapat  ×';close.onclick=()=>root.classList.remove('ed-controls-open');wrap.append(close);
+ for(const p of root.querySelectorAll('[data-panel]'))wrap.append(p);
+ const quick=document.createElement('div');quick.className='edquick';tools.before(quick);
+ function open(tab){const b=root.querySelector('[data-tab="'+tab+'"]');if(b)b.click()}
+ const quickItems=[['cut','Kes',()=>{open('clip');$('edStart').focus()}],['split','Böl',()=>$('edSplit').click()],['sound','Ses',()=>open('sound')],['text','Metin',()=>open('text')],['fx','Efekt',()=>{open('fx');$('edFade').focus()}],['filter','Filtre',()=>{open('fx');$('edFilter').focus()}],['settings','Ayarlar',()=>open('settings')]];
+ for(const [icon,label,action] of quickItems){const b=document.createElement('button');b.type='button';face(b,icon,label);b.onclick=action;quick.append(b)}
+ for(const b of tools.querySelectorAll('[data-tab]'))b.addEventListener('click',()=>root.classList.add('ed-controls-open'));
+ const tabs=[['clip','cut','Düzenle'],['overlay','overlay','Bindirme'],['text','text','Metin'],['sound','sound','Ses'],['settings','format','Format']];
+ const media=document.createElement('button');media.type='button';face(media,'media','Medya');media.onclick=()=>add.click();
+ for(const [tab,icon,label] of tabs){const b=tools.querySelector('[data-tab="'+tab+'"]');face(b,icon,label);tools.append(b);if(tab==='clip')tools.append(media)}
+ const fx=tools.querySelector('[data-tab=fx]'),ai=tools.querySelector('[data-tab=ai]');
+ // Preserve effect and AI panels without adding extra permanent buttons.
+ fx.hidden=true;ai.hidden=true;
+ const aiShortcut=document.createElement('button');aiShortcut.type='button';aiShortcut.textContent='AI görsel';aiShortcut.onclick=()=>open('ai');// AI insertion is accessible directly from the lower toolbar.
+ const status=$('edStatus');const idle=()=>status.classList.toggle('edstatusidle',status.textContent==='Fotoğraf veya video ekleyerek başla.');new MutationObserver(idle).observe(status,{childList:true,subtree:true});idle();
+ const syncTools=()=>{quick.children[0].disabled=$('edStart').disabled;quick.children[1].disabled=$('edSplit').disabled;media.disabled=add.disabled};
+ for(const id of ['edStart','edSplit','edAdd'])new MutationObserver(syncTools).observe($(id),{attributes:true,attributeFilter:['disabled']});syncTools();
+ // Expand a contextual panel when an existing audio/text/overlay lane selects it.
+ for(const id of ['edMusicLane','edVoiceLane','edOverlayLane','edTextLane'])$(id).addEventListener('click',e=>{if(e.target.closest('button'))root.classList.add('ed-controls-open')});
+ const track=$('edTrack');new MutationObserver(()=>{if(!track.children.length)return;for(const b of track.querySelectorAll('.edclip')){const im=b.querySelector('img');if(im&&!b.querySelector('.edfilm')){const f=document.createElement('div');f.className='edfilm';for(let i=0;i<3;i++)f.append(im.cloneNode());im.replaceWith(f)}}}).observe(track,{childList:true});
+})();
+"""
+
+_DK411_JS = _DK411_JS.replace("else img.textContent='▶ Video';",r"""else{img.textContent='▶ Video';const cacheKey=c.start.toFixed(2)+':'+c.end.toFixed(2);a.filmCache??=new Map();if(!a.filmCache.has(cacheKey)){a.filmCache.set(cacheKey,(async()=>{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=a.url;try{if(v.readyState<2)await waitEvent(v,'loadeddata');const out=[],thumb=document.createElement('canvas');thumb.width=120;thumb.height=80;const tc=thumb.getContext('2d');for(let j=0;j<3;j++){const target=Math.min(v.duration-.04,c.start+dur(c)*(j+.5)/3);await seekMedia(v,Math.max(0,target));const scale=Math.max(120/v.videoWidth,80/v.videoHeight),dw=v.videoWidth*scale,dh=v.videoHeight*scale;tc.drawImage(v,(120-dw)/2,(80-dh)/2,dw,dh);out.push(thumb.toDataURL('image/jpeg',.7))}return out}catch{return []}finally{v.removeAttribute('src');v.load()}})())}a.filmCache.get(cacheKey).then(frames=>{if(!b.isConnected||!frames.length)return;const film=document.createElement('div');film.className='edfilm';for(const src of frames){const frame=document.createElement('img');frame.src=src;frame.alt='';film.append(frame)}img.replaceWith(film)})}""",1)
+
+
+
+# Two distinct editor toolbars: editing actions above, media and composition below.
+_DK411_HTML += r"""
+<style>
+#ed .edquick{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:8px 0}
+#ed .edtools{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));position:sticky;bottom:0;z-index:6;padding:4px!important;gap:4px}
+#ed .edtools button[hidden],#ed .edquick button[hidden]{display:none!important}
+#ed .edquick button,#ed .edtools button{min-width:0!important;flex:initial!important}
+#ed .edtools button{min-height:48px!important}
+</style>
+"""
+_DK411_JS += r"""
+(()=>{
+ const root=document.getElementById('ed'),tools=document.getElementById('edTools'),quick=root?.querySelector('.edquick');
+ if(!tools||!quick)return;
+ const q=[...quick.children],tab=t=>tools.querySelector('[data-tab="'+t+'"]');
+ const media=[...tools.children].find(b=>b.getAttribute('aria-label')==='Medya');
+ const sound=tab('sound'),text=tab('text'),overlay=tab('overlay'),ai=tab('ai'),clip=tab('clip'),settings=tab('settings'),fx=tab('fx');
+ // Keep original tab controls accessible to both the editor engine and tests.
+ q[2].replaceWith(sound);q[3].replaceWith(text);
+ const kadraj=document.createElement('button');kadraj.type='button';kadraj.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v15a1 1 0 0 0 1 1h14M3 6h15a1 1 0 0 1 1 1v14"/></svg><small>Kadraj</small>';kadraj.setAttribute('aria-label','Kadraj');kadraj.onclick=()=>{clip.click();document.getElementById('edFit').focus()};
+ ai.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3ZM20 2v4m-2-2h4"/></svg><small>AI görsel ekle</small>';ai.setAttribute('aria-label','AI görsel ekle');
+ for(const b of [media,overlay,kadraj,ai]){b.hidden=false;tools.append(b)}
+ for(const b of [clip,settings,fx])b.hidden=true;
+ // Keep the original quick controls connected: their callbacks resolve the original tab.
+ // Sound and text are now represented only by their original tabs in the upper row.
+})();
+"""
+
+# Differentiate standalone AI creation from project-local insertion.
+_DK411_HTML = _DK411_HTML.replace('<section class="edpanel" data-panel="ai" hidden><label','<section class="edpanel" data-panel="ai" hidden><strong>Projeye AI görsel ekle</strong><p>Oluşturulan görsel açık projenin zaman çizelgesine eklenir.</p><label',1).replace('id="edImageGo">Görsel oluştur ve ekle','id="edImageGo">Oluştur ve projeye ekle',1)
+_DK411_HTML += r"""
+<style>
+#ed #edTools [data-tab=ai] small{white-space:normal;max-width:100%;line-height:1.15}
+#ed [data-panel=ai]>strong{display:block;font-size:14px;margin-bottom:6px}
+#ed [data-panel=ai]>p{font-size:11px;margin:5px 0}
+</style>
+"""
+
+
+# Approved purple visual identity; keep the existing dual toolbar layout and media engine.
+_DK411_HTML += r"""
+<style>
+#ed{--edbg:#15141c;--edcard:#22212b;--edpanel:#1b1a22;--edline:#45414f;--edtext:#f7f5fc;--edmuted:#bcb8ca;--edaccent:#b396ff;--edsound:#47315f;background:radial-gradient(ellipse at 0 0,#302045 0,transparent 24%),var(--edbg)!important;color:var(--edtext)}
+#ed .edhead{background:transparent!important}
+#ed .edbrandmark{color:#b58cff;text-shadow:0 0 10px #a878ff66;font-weight:800}
+#ed #edExport{background:linear-gradient(165deg,#ede4ff,#b797fb 70%,#a781f1)!important;color:#171022!important;border-color:#c6aaff!important}
+#ed #edExport:disabled{opacity:.8}
+#ed .edpreviewgroup,#ed .edpreviewgroup .edpreview{background:transparent!important}
+#ed #edCanvas{outline:1px solid #b69af7!important;outline-offset:-1px;box-shadow:0 0 12px #9970e51f}
+#ed .edpreviewgroup:has(#edCenterPlay:disabled) #edCanvas{outline-color:#b69af7!important}
+#ed .edpreview{position:relative}
+#ed .edemptybrand{position:absolute;display:none;overflow:hidden;isolation:isolate;border-radius:9px;background:#08070c;color:white;align-items:center;justify-content:center;flex-direction:column;gap:3px;cursor:pointer}
+#ed .edemptybrand:before{content:'';position:absolute;z-index:-1;width:150%;height:45%;left:-18%;bottom:-19%;border-radius:50%;transform:rotate(-30deg);background:linear-gradient(170deg,transparent 15%,#3a216a 49%,#8c56dd 51%,#1a102d 58%,#08070c 70%);box-shadow:0 -8px 24px #6035ab55}
+#ed .edemptybrand svg{width:42px;height:42px;fill:none;stroke:#b48aff;stroke-width:4;stroke-linejoin:round}
+#ed .edemptybrand strong{font-size:19px;line-height:1.1}
+#ed .edemptybrand small{font-size:13px;color:#c8c2d2;font-weight:600}
+#ed .edemptybrand[aria-hidden=false]{display:flex}
+#ed .edratioBadge,#ed #edExpand{background:#24222cda!important;border-color:#524b61!important}
+#ed #edSeek{accent-color:#bc9bff!important}
+#ed .edworkspace{background:linear-gradient(155deg,#201f28,#191820)!important;border:1px solid #35313f}
+#ed .edquick,#ed .edtools{background:linear-gradient(150deg,#22212b,#191820)!important;border:1px solid #46414f;border-radius:12px;padding:4px!important}
+#ed .edquick button,#ed .edtools button{background:transparent!important;border-color:transparent!important;color:#f4f2f9!important}
+#ed .edquick button:disabled,#ed .edtools button:disabled{opacity:.42}
+#ed .edquick button[aria-pressed=true],#ed .edtools button[aria-pressed=true],#ed .edquick button.edactive,#ed .edtools button.edactive{background:linear-gradient(145deg,#503878,#241936 65%,#52377f)!important;border:1px solid #b28aff!important;box-shadow:inset 0 0 8px #ad7aff44,0 0 8px #9761ee33}
+#ed .edtools{box-shadow:0 5px 12px -7px #b487ffb3}
+#ed .edpanel{background:#22202b!important;border-color:#524860!important}
+#ed button:focus-visible,#ed a:focus-visible{outline-color:#c6acff}
+@media(prefers-color-scheme:light){
+#ed{--edbg:#f2eef8;--edcard:#fff;--edpanel:#e9e3f1;--edline:#cec3dc;--edtext:#252030;--edmuted:#62576e;background:radial-gradient(ellipse at 0 0,#e1d4fa,transparent 30%),var(--edbg)!important}
+#ed .edworkspace,#ed .edquick,#ed .edtools{background:#ebe5f4!important;border-color:#cec3dc}
+#ed .edquick button,#ed .edtools button{color:#30263e!important}
+#ed .edquick button.edactive,#ed .edtools button.edactive,#ed .edquick button[aria-pressed=true],#ed .edtools button[aria-pressed=true]{color:white!important}
+#ed .edpanel{background:#f7f3fb!important;border-color:#cec3dc!important}
+}
+</style>
+"""
+_DK411_JS += r"""
+(()=>{
+ const root=document.getElementById('ed'),canvas=document.getElementById('edCanvas'),preview=document.getElementById('edViewport'),track=document.getElementById('edTrack'),add=document.getElementById('edAdd');
+ if(!root||!canvas||!preview||!track||!add)return;
+ const mark=root.querySelector('.edbrandmark');if(mark){mark.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" style="width:25px;height:25px;stroke:#b58cff;stroke-width:3;fill:none;stroke-linejoin:round"><path d="M5 4Q5 2 7 3L21 11Q23 12 21 13L7 21Q5 22 5 20Z"/><path d="m10 9 5 3-5 3Z"/></svg>'}
+ const brand=document.createElement('div');brand.className='edemptybrand';brand.setAttribute('aria-hidden','true');brand.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 5Q6 2 9 4L28 14Q31 16 28 18L9 28Q6 30 6 27Z"/><path d="m13 11 8 5-8 5Z"/></svg><strong>DKVideo</strong><small>Stüdyo</small>';preview.insertBefore(brand,canvas.nextSibling);
+ brand.onclick=()=>{if(!add.disabled)add.click()};
+ function sync(){const empty=!track.querySelector('.edclip');brand.setAttribute('aria-hidden',String(!empty));brand.style.width=canvas.offsetWidth+'px';brand.style.height=canvas.offsetHeight+'px';const cr=canvas.getBoundingClientRect(),pr=preview.getBoundingClientRect();brand.style.left=(cr.left-pr.left-preview.clientLeft)+'px';brand.style.top=(cr.top-pr.top-preview.clientTop)+'px'}
+ // UI-only overlay: never paint branding onto the exported video canvas.
+ new MutationObserver(sync).observe(track,{childList:true});if(window.ResizeObserver)new ResizeObserver(sync).observe(canvas);window.addEventListener('resize',sync);sync();
+ const bars=[...root.querySelectorAll('.edquick button,#edTools button')];
+ for(const b of bars)b.addEventListener('click',()=>{if(b.hidden)return;for(const other of bars)other.classList.remove('edactive');b.classList.add('edactive')});
+ root.querySelector('.edclosepanel')?.addEventListener('click',()=>{for(const b of bars)b.classList.remove('edactive')});
+})();
+"""
+
+
+# Exact reference navigation: six media controls and six editing categories.
+_DK411_HTML += r"""
+<style>
+#ed{--edbg:#141319;--edcard:#222127;--edpanel:#1b1a20;--edline:#39363f}
+#ed .edpreviewgroup .edpreview{height:clamp(180px,38dvh,440px)}
+#ed .edquick,#ed .edtools{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;padding:6px!important}
+#ed .edquick button,#ed .edtools button{min-height:49px!important;font-size:10px}
+#ed .edtools{position:relative;bottom:auto;margin-top:12px;padding:8px 5px!important;box-shadow:0 8px 15px -10px #b48aff}
+#ed .edtools:after{content:'';position:absolute;bottom:-1px;left:18%;right:18%;height:2px;background:linear-gradient(90deg,transparent,#9b69ec,#e1caff,#9b69ec,transparent);box-shadow:0 0 12px #a775ff;pointer-events:none}
+#ed .edtools button.edactive:after,#ed .edtools button.eddefault:after{content:'';width:23px;height:2px;border-radius:4px;background:#eee5ff;box-shadow:0 0 7px #bd8dff;margin-top:3px}
+#ed .edtools button.eddefault{background:linear-gradient(145deg,#503878,#241936 65%,#52377f)!important;border:1px solid #b28aff!important;color:#fff!important}
+#ed .edtools button small{white-space:nowrap;font-size:9px}
+#ed .edtools button:disabled{opacity:.45}
+#ed .edemptybrand strong{font-size:clamp(17px,4.6vw,25px)}
+#ed .edemptybrand svg{width:clamp(34px,10vw,54px);height:auto}
+#ed .edemptybrand:before{height:40%;bottom:-12%;transform:rotate(-33deg)}
+@media(max-height:650px){#ed .edpreviewgroup .edpreview{height:clamp(150px,32dvh,300px)}}
+</style>
+"""
+_DK411_JS += r"""
+(()=>{
+ const root=document.getElementById('ed'),tools=document.getElementById('edTools'),quick=root?.querySelector('.edquick');if(!tools||!quick)return;
+ const q=[...quick.children],tab=t=>root.querySelector('[data-tab="'+t+'"]'),media=[...tools.children].find(b=>b.getAttribute('aria-label')==='Medya'),kadraj=[...tools.children].find(b=>b.getAttribute('aria-label')==='Kadraj');
+ const clip=tab('clip'),fx=tab('fx'),ai=tab('ai'),format=tab('settings'),overlay=tab('overlay'),sound=tab('sound'),text=tab('text');
+ const face=(b,path,label)=>{b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg><small>'+label+'</small>';b.setAttribute('aria-label',label)};
+ const make=(path,label,action)=>{const b=document.createElement('button');b.type='button';face(b,path,label);b.onclick=action;return b};
+ const open=(b,id)=>{b.click();if(id)document.getElementById(id)?.focus()};
+ const animation=make('<path d="M5 4l15 8-15 8z"/>','Animasyon',()=>open(fx,'edMotion'));
+ const caption=make('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M6 11h12M6 15h5m2 0h5"/>','Altyazı',()=>{const status=document.getElementById('edStatus');status.textContent='Otomatik altyazı henüz aktif değil. Metin aracından manuel yazı ekleyebilirsin.';open(text,'edText')});
+ face(clip,'<path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2" fill="var(--edcard)"/><circle cx="16" cy="12" r="2" fill="var(--edcard)"/><circle cx="10" cy="18" r="2" fill="var(--edcard)"/>','Düzenle');
+ face(fx,'<path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3ZM20 2v4m-2-2h4"/>','Efekt');
+ face(ai,'<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/><path d="m8 15 2.5-6 2.5 6m-4-2h3m3-4v6"/>','AI Araç');
+ for(const b of [media,q[0],q[1],overlay,text,sound]){b.hidden=false;quick.append(b)}
+ for(const b of [q[4],q[5],q[6],kadraj])if(b)b.hidden=true;
+ for(const b of [clip,animation,fx,ai,caption,format]){b.hidden=false;tools.append(b)}
+ clip.classList.add('eddefault');
+ const all=[...root.querySelectorAll('.edquick button,#edTools button')];
+ for(const b of all)b.addEventListener('click',()=>{if(b.hidden)return;for(const other of all){other.classList.remove('edactive','eddefault')}b.classList.add('edactive')});
+ root.querySelector('.edclosepanel')?.addEventListener('click',()=>{for(const b of all)b.classList.remove('edactive');clip.classList.add('eddefault')});
+ // Existing filter and framing remain available in their contextual panels.
+})();
+"""
+
+
+# Reference metallic finish: layered highlights and reflective edges across the studio.
+_DK411_HTML += r"""
+<style>
+#ed{background:radial-gradient(ellipse at 5% -6%,#55317b80,transparent 23%),linear-gradient(145deg,#1b1823 0%,#121116 40%,#111015 100%)!important}
+#ed .edbrandmark svg{filter:drop-shadow(0 1px 1px #a679fa80) drop-shadow(0 0 4px #9262df60)}
+#ed .edhead button,#ed .edhead a.edbtn,#ed #edPlay,#ed #edAdd,#ed .edtrackhead button,#ed #edExpand,#ed .edratioBadge{background:linear-gradient(155deg,#34333b 0%,#24232a 26%,#19181e 55%,#24232a 100%)!important;border:1px solid #55525c!important;box-shadow:inset 0 1px 1px #ffffff22,inset 0 -1px 1px #ffffff12,0 3px 6px #0006;border-radius:9px!important}
+#ed #edExport{background:linear-gradient(177deg,#faf2ff 0%,#ddc8ff 24%,#ba95f3 67%,#9e70e4 100%)!important;border:1px solid #d6b8ff!important;box-shadow:inset 0 1px 3px #fff9,inset 0 -2px 4px #8055c944,0 3px 10px #8b5ad42e;color:#171022!important}
+#ed .edworkspace,#ed .edquick,#ed .edtools,#ed .edpanel{background:linear-gradient(145deg,#2c2a32 0%,#1e1d24 15%,#17161c 62%,#222027 100%)!important;border:1px solid #45424c!important;box-shadow:inset 0 1px 1px #ffffff13,0 5px 12px #0005}
+#ed .edquick button,#ed .edtools button{color:#f5f2fa!important;text-shadow:0 1px 2px #0009;box-shadow:none}
+#ed .edquick button svg,#ed .edtools button svg{filter:drop-shadow(0 1px 1px #0009)}
+#ed .edtools button:not([hidden])+button:not([hidden]){border-left-color:#ffffff08!important}
+#ed .edtools button.eddefault,#ed .edtools button.edactive,#ed .edquick button.edactive,#ed .edquick button[aria-pressed=true],#ed .edtools button[aria-pressed=true]{
+background:radial-gradient(ellipse at 50% 110%,#c194ff 0%,#7a42d4 18%,transparent 46%),linear-gradient(150deg,#6945a0 0%,#3d255c 24%,#21172f 62%,#57388a 100%)!important;border:1px solid #b17aff!important;box-shadow:inset 0 1px 2px #dcc0ff88,inset 0 -3px 9px #b37aff88,inset 3px 0 7px #b37aff30,0 0 9px #9656eb35!important;color:#fff!important}
+#ed .edtools button.edactive:after,#ed .edtools button.eddefault:after{height:2px;background:#faf2ff;box-shadow:0 0 4px 1px #e7c5ff,0 0 12px 3px #aa62ff}
+#ed .edtools:after{left:5%;right:5%;height:2px;background:linear-gradient(90deg,#6c5285,transparent 15%,#8d62c7 36%,#ecd4ff 50%,#9667d6 64%,transparent 85%,#6c5285);box-shadow:0 2px 8px #ac72ff88}
+#ed #edCanvas{outline:0!important;box-shadow:0 0 0 1px #bc97f6,0 0 0 2px #71549b55,0 0 12px #bc97f622!important}
+#ed .edemptybrand:before{width:160%;height:46%;left:-21%;bottom:-20%;transform:rotate(-32deg);background:linear-gradient(170deg,transparent 12%,#160d2b 29%,#382060 44%,#7945c4 49%,#d2a8ff 50%,#4c267e 52%,#120a20 65%,#08070c 78%);box-shadow:0 -5px 22px #6035ab44}
+#ed #edSeek::-webkit-slider-thumb{border:2px solid #ba97fb;box-shadow:0 0 5px #ab79f577}
+#ed #edSeek::-moz-range-thumb{border:2px solid #ba97fb;box-shadow:0 0 5px #ab79f577}
+@media(prefers-color-scheme:light){
+#ed{background:radial-gradient(ellipse at top left,#ded0f5,transparent 30%),linear-gradient(140deg,#f7f4fa,#e9e5ef)!important}
+#ed .edworkspace,#ed .edquick,#ed .edtools,#ed .edpanel{background:linear-gradient(150deg,#fff,#ece7f2 50%,#e2dce9)!important;border-color:#c9bed6!important}
+#ed .edquick button,#ed .edtools button{color:#34283e!important;text-shadow:none}
+#ed .edquick button.edactive,#ed .edtools button.edactive,#ed .edtools button.eddefault,#ed .edquick button[aria-pressed=true],#ed .edtools button[aria-pressed=true]{color:#fff!important}
+}
+</style>
+"""
+
+
+# Physical Android viewport correction: decorative layer must share canvas bounds.
+_DK411_HTML += r"""
+<style>
+#ed .edpreview .edemptybrand{margin:0!important;transform:none!important;max-width:100%;max-height:100%;box-sizing:border-box;z-index:1}
+#ed .edpreview{overflow:hidden!important;position:relative!important}
+#ed .edratioBadge,#ed #edExpand{z-index:3!important}
+#ed #edCenterPlay{z-index:4!important}
+@media(max-width:600px){
+#ed .edpreviewgroup .edpreview{height:clamp(145px,33dvh,330px)!important}
+#ed .edhead{min-height:42px;padding-bottom:5px!important}
+#ed .edpreviewgroup{margin-bottom:5px!important;padding:3px!important}
+#ed .edworkspace{padding:5px!important}
+#ed .edquick{margin:5px 0!important;padding:3px!important}
+#ed .edtools{margin-top:6px!important;padding:4px!important}
+#ed .edquick button,#ed .edtools button{min-height:42px!important}
+}
+@media(max-width:600px) and (max-height:690px){
+#ed .edpreviewgroup .edpreview{height:clamp(130px,29dvh,250px)!important}
+}
+</style>
+"""
+
+
+# Android import reliability: wait for decoded frames, preserve first clip preview,
+# handle each selected file independently and keep the existing 30-second quota.
+_DK411_JS = _DK411_JS.replace("function waitEvent(el,ev,ms=8000)", "function waitEvent(el,ev,ms=15000)",1).replace(
+"el.preload='auto';el.playsInline=true;const ready=waitEvent(el,'loadeddata');el.src=url;$('edMedia').append(el);await ready;",
+"el.preload='auto';el.playsInline=true;el.setAttribute('playsinline','');el.setAttribute('webkit-playsinline','');$('edMedia').append(el);const ready=waitEvent(el,'loadedmetadata');el.src=url;el.load();await ready;if(el.readyState<2)await waitEvent(el,'loadeddata');",1
+).replace(
+"async function seekMedia(el,t){if(Math.abs(el.currentTime-t)<.045)return;const p=waitEvent(el,'seeked');el.currentTime=t;await p}",
+"async function seekMedia(el,t){if(el.readyState<1)await waitEvent(el,'loadedmetadata');const target=Math.max(0,Math.min(t,Math.max(0,el.duration-.04)));if(Math.abs(el.currentTime-target)>=.045||el.seeking){const p=waitEvent(el,'seeked');el.currentTime=target;await p}if(el.readyState<2)await waitEvent(el,'loadeddata')}",1
+).replace(
+"$('edFiles').onchange=async()=>{const files=[...$('edFiles').files];$('edFiles').value='';if(!files.length)return;loading=true;refresh();try{for(const f of files){if(clips.length>=10||total()>=29.75)throw Error('Proje sınırına ulaşıldı.');const kind=f.type.startsWith('image/')?'image':f.type.startsWith('video/')?'video':null;if(!kind)throw Error('Desteklenmeyen dosya türü.');addClip(await asset(f,kind))}status('Medya eklendi.');await scrub(time)}catch(e){status(e.message)}finally{loading=false;refresh()}};",
+r"""$('edFiles').onchange=async()=>{const files=Array.from($('edFiles').files||[]);$('edFiles').value='';if(!files.length||loading||busy||playing)return;const first=clips.length;let count=0;const failures=[];loading=true;refresh();try{for(const f of files){if(clips.length>=10||total()>=29.75){failures.push(f.name+': 30 saniyelik proje sınırı doldu.');continue}const kind=f.type.startsWith('image/')||(!f.type&&/\.(jpg|jpeg|png|webp)$/i.test(f.name))?'image':f.type.startsWith('video/')||(!f.type&&/\.(mp4|webm|mov|m4v|3gp)$/i.test(f.name))?'video':null;if(!kind){failures.push(f.name+': desteklenmeyen dosya türü.');continue}try{const id=await asset(f,kind);addClip(id);count++}catch(e){failures.push(f.name+': '+e.message)}}if(count){selected=first;time=startOf(first);await scrub(time);$('edTimeline').scrollLeft=Math.max(0,time*pixelsPerSecond-10)}}finally{loading=false;refresh();root.classList.remove('ed-controls-open');status((count?count+' medya eklendi. ':'')+(failures.length?failures.join(' · '):''));if(count)requestAnimationFrame(()=>{draw(time);clock()})}};""",1
+)
+# Capture a reliable first frame from the already decoded source; optional filmstrip
+# decoding remains separate and is not allowed to prevent import or preview.
+_DK411_JS = _DK411_JS.replace("const id=String(++serial);assets.set(id,{id,kind,el,url,name:file.name||'AI medya',file});return id",
+r"""const id=String(++serial);let poster='';if(kind==='video'){try{const c=document.createElement('canvas');c.width=160;c.height=90;const x=c.getContext('2d');const scale=Math.max(160/el.videoWidth,90/el.videoHeight),w=el.videoWidth*scale,h=el.videoHeight*scale;x.drawImage(el,(160-w)/2,(90-h)/2,w,h);poster=c.toDataURL('image/jpeg',.75)}catch{}}assets.set(id,{id,kind,el,url,name:file.name||'AI medya',file,poster});return id""",1)
+_DK411_JS = _DK411_JS.replace("img.textContent='▶ Video';const cacheKey=", "if(a.poster){img.style.backgroundImage='url('+a.poster+')';img.classList.add('edposter')}else img.textContent='▶ Video';const cacheKey=",1).replace("v.src=a.url;try{if(v.readyState<2)await waitEvent(v,'loadeddata');","try{const ready=waitEvent(v,'loadeddata');v.src=a.url;v.load();await ready;",1)
+# Do not start several hardware video decoders just to render thumbnails on a phone.
+_DK411_JS = _DK411_JS.replace("if(!a.filmCache.has(cacheKey)){a.filmCache.set(cacheKey,(async()=>{","if(!a.filmCache.has(cacheKey)){a.filmCache.set(cacheKey,(async()=>{if(a.poster&&/Android/i.test(navigator.userAgent))return [a.poster,a.poster,a.poster];",1)
+_DK411_HTML += r"""
+<style>
+#ed .edclip .edposter{position:absolute;inset:0;background-position:center;background-size:cover;background-repeat:no-repeat}
+#ed .edclip .edfilm img{min-width:0}
+</style>
+"""
+
+
+# Mobile decoder lifecycle: only keep the active video source loaded.
+_DK411_JS = _DK411_JS.replace(
+"function waitEvent(el,ev,ms=15000)",
+"function waitEvent(el,ev,ms=15000)",1
+).replace(
+"async function asset(file,kind){",
+r"""let decodedVideo=null;
+function releaseVideo(a){if(!a||a.kind!=='video')return;a.el.pause();a.el.removeAttribute('src');a.el.load();if(decodedVideo===a)decodedVideo=null}
+async function ensureVideo(a){if(a.kind!=='video')return;if(decodedVideo===a&&a.el.readyState>=2&&!a.el.error)return;if(decodedVideo&&decodedVideo!==a&&decodedVideo.id!==settings.overlay)releaseVideo(decodedVideo);if(!a.el.getAttribute('src')||a.el.error){const ready=waitEvent(a.el,'loadedmetadata');a.el.src=a.url;a.el.load();await ready}if(a.el.readyState<2)await waitEvent(a.el,'loadeddata');decodedVideo=a}
+async function sampleFrame(el){if(el.readyState<2)await waitEvent(el,'loadeddata');const t=Math.min(.35,Math.max(0,el.duration/2));if(t>0.045)await seekMedia(el,t);await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));const c=document.createElement('canvas');c.width=160;c.height=90;const x=c.getContext('2d');const scale=Math.max(160/el.videoWidth,90/el.videoHeight),w=el.videoWidth*scale,h=el.videoHeight*scale;x.drawImage(el,(160-w)/2,(90-h)/2,w,h);return c.toDataURL('image/jpeg',.8)}
+async function asset(file,kind){if(kind==='video'&&decodedVideo&&decodedVideo.id!==settings.overlay)releaseVideo(decodedVideo);""",1
+).replace(
+"const id=String(++serial);let poster='';if(kind==='video'){try{const c=document.createElement('canvas');c.width=160;c.height=90;const x=c.getContext('2d');const scale=Math.max(160/el.videoWidth,90/el.videoHeight),w=el.videoWidth*scale,h=el.videoHeight*scale;x.drawImage(el,(160-w)/2,(90-h)/2,w,h);poster=c.toDataURL('image/jpeg',.75)}catch{}}assets.set(id,{id,kind,el,url,name:file.name||'AI medya',file,poster});return id",
+r"""const id=String(++serial),duration=kind==='image'?3:el.duration;let poster='';if(kind==='video'){try{poster=await sampleFrame(el)}catch{}}
+const a={id,kind,el,url,name:file.name||'AI medya',file,poster,duration};assets.set(id,a);if(kind==='video')decodedVideo=a;return id""",1
+).replace(
+"a.kind==='image'?3:a.el.duration","a.kind==='image'?3:a.duration",1
+).replace(
+"max=a.kind==='image'?30:a.el.duration","max=a.kind==='image'?30:a.duration",1
+).replace(
+"try{await seekMedia(a.el,p.c.start+p.local)}catch(e){status(e.message)}",
+"try{await ensureVideo(a);await seekMedia(a.el,p.c.start+p.local)}catch(e){status(e.message)}",1
+).replace(
+"if(a.kind==='video'){await seekMedia(a.el,p.c.start+p.local);a.gain.gain.value",
+"if(a.kind==='video'){await ensureVideo(a);await seekMedia(a.el,p.c.start+p.local);a.gain.gain.value",1
+).replace(
+"if(a.poster&&/Android/i.test(navigator.userAgent))return [a.poster,a.poster,a.poster];",
+"if(/Android/i.test(navigator.userAgent))return a.poster?[a.poster,a.poster,a.poster]:[];",1
+)
+# Video source is visible to the compositor but stays behind the editor, not display:none.
+_DK411_HTML += r"""
+<style>
+#ed .edmedia{position:fixed!important;left:0;top:0;width:160px!important;height:90px!important;opacity:.001!important;overflow:hidden!important;pointer-events:none!important;z-index:-1!important}
+#ed .edmedia video{display:block!important;width:160px!important;height:90px!important;max-width:none!important;max-height:none!important}
+</style>
+"""
+
+
+# Preserve source aspect ratio in timeline thumbnails and tile at native display scale.
+_DK411_JS = _DK411_JS.replace(
+"c.width=160;c.height=90;const x=c.getContext('2d');const scale=Math.max(160/el.videoWidth,90/el.videoHeight),w=el.videoWidth*scale,h=el.videoHeight*scale;x.drawImage(el,(160-w)/2,(90-h)/2,w,h);return c.toDataURL('image/jpeg',.8)",
+"const scale=Math.min(1,320/Math.max(el.videoWidth,el.videoHeight));c.width=Math.max(1,Math.round(el.videoWidth*scale));c.height=Math.max(1,Math.round(el.videoHeight*scale));const x=c.getContext('2d');x.drawImage(el,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.92)",1
+).replace(
+"img.style.backgroundImage='url('+a.poster+')';img.classList.add('edposter')",
+"img.style.backgroundImage='url('+a.poster+')';img.classList.add('edposter')",1
+).replace(
+"for(const src of frames){const frame=document.createElement('img');frame.src=src;frame.alt='';film.append(frame)}img.replaceWith(film)",
+"const count=Math.max(1,Math.ceil(parseFloat(b.style.width)/48));for(let j=0;j<count;j++){const frame=document.createElement('img');frame.src=frames[Math.min(frames.length-1,Math.floor(j*frames.length/count))];frame.alt='';film.append(frame)}img.replaceWith(film)",1
+)
+_DK411_HTML += r"""
+<style>
+#ed .edclip .edfilm{display:flex!important;align-items:stretch;gap:1px;background:#141319!important}
+#ed .edclip .edfilm img{flex:0 0 48px!important;width:48px!important;height:100%!important;min-width:0!important;max-width:48px!important;object-fit:contain!important;opacity:1!important;background:#141319!important}
+#ed .edclip .edposter{background-size:auto 100%!important;background-repeat:repeat-x!important;background-position:left center!important}
+</style>
+"""
+
+
+# Real timeline samples from the existing decoder, before releasing the imported asset.
+_DK411_JS = _DK411_JS.replace(
+"async function sampleFrame(el){if(el.readyState<2)await waitEvent(el,'loadeddata');const t=Math.min(.35,Math.max(0,el.duration/2));",
+"async function sampleFrame(el,at=.35){if(el.readyState<2)await waitEvent(el,'loadeddata');const t=Math.min(at,Math.max(0,el.duration-.08));",1
+).replace(
+"if(t>0.045)await seekMedia(el,t);await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));",
+"await seekMedia(el,t);await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));",1
+).replace(
+"const id=String(++serial),duration=kind==='image'?3:el.duration;let poster='';if(kind==='video'){try{poster=await sampleFrame(el)}catch{}}\nconst a={id,kind,el,url,name:file.name||'AI medya',file,poster,duration};",
+r"""const id=String(++serial),duration=kind==='image'?3:el.duration;let poster='',samples=[];
+if(kind==='video'){try{poster=await sampleFrame(el);if(poster)samples.push({t:Math.min(.35,Math.max(0,duration-.08)),src:poster})}catch{}
+const limit=Math.min(duration,30),count=Math.min(12,Math.max(2,Math.ceil(limit/2.5)));
+for(let j=0;j<count;j++){const t=Math.min(Math.max(0,duration-.08),limit*(j+.5)/count);if(samples.some(f=>Math.abs(f.t-t)<.08))continue;try{const src=await sampleFrame(el,t);if(src)samples.push({t,src})}catch{break}}
+samples.sort((a,b)=>a.t-b.t);if(!poster&&samples.length)poster=samples[0].src;try{await seekMedia(el,0)}catch{}}
+const a={id,kind,el,url,name:file.name||'AI medya',file,poster,duration,samples};""",1
+).replace(
+"if(/Android/i.test(navigator.userAgent))return a.poster?[a.poster,a.poster,a.poster]:[];",
+"if(a.samples?.length){const count=Math.min(60,Math.max(1,Math.ceil(dur(c)/.6)));return Array.from({length:count},(_,j)=>{const t=c.start+dur(c)*(j+.5)/count;return a.samples.reduce((best,f)=>Math.abs(f.t-t)<Math.abs(best.t-t)?f:best).src})}if(/Android/i.test(navigator.userAgent))return a.poster?[a.poster]:[];",1
+)
+_DK411_HTML += r"""
+<style>
+#ed .edclip .edfilm{gap:0!important}
+#ed .edclip .edfilm img{object-fit:contain!important;object-position:center!important;border-right:1px solid #ffffff14;box-sizing:border-box}
+</style>
+"""
+
+# Timeline controls: share the actual project clock and scale; keep imported media intact.
+_DK411_JS = _DK411_JS.replace(
+ "function timelineClock(){const h=$('edPlayhead');if(h)h.style.left=(time*pixelsPerSecond)+'px'}",
+ r"""function timelineClock(){const h=$('edPlayhead'),view=$('edTimeline');if(!h||!view)return;const x=time*pixelsPerSecond;h.style.setProperty('left',x+'px','important');if(playing&&(x<view.scrollLeft||x>view.scrollLeft+view.clientWidth-16))view.scrollLeft=Math.max(0,x-view.clientWidth*.35)}
+function timelineMinScale(){return Math.min(20,Math.max(1,($('edTimeline').clientWidth-2)/Math.max(1,total())))}
+function timelineZoom(next){if(busy||loading||!clips.length)return;const view=$('edTimeline'),anchor=time*pixelsPerSecond-view.scrollLeft;pixelsPerSecond=clamp(next,timelineMinScale(),160);refresh();view.scrollLeft=Math.max(0,time*pixelsPerSecond-anchor)}
+function timelineFit(){if(busy||loading||!clips.length)return;pixelsPerSecond=timelineMinScale();refresh();$('edTimeline').scrollLeft=0}
+""",1
+).replace(
+ "$('edZoomIn').disabled=pixelsPerSecond>=100||busy||playing||loading;",
+ "$('edZoomIn').disabled=pixelsPerSecond>=160||busy||loading||!clips.length;",1
+).replace(
+ "$('edZoomOut').disabled=pixelsPerSecond<=20||busy||playing||loading;",
+ "$('edZoomOut').disabled=pixelsPerSecond<=timelineMinScale()+.001||busy||loading||!clips.length;",1
+).replace(
+ "$('edZoomIn').onclick=()=>{if(busy||playing||loading)return;pixelsPerSecond=Math.min(100,pixelsPerSecond*1.4);refresh()};",
+ "$('edZoomIn').onclick=()=>timelineZoom(pixelsPerSecond*1.4);",1
+).replace(
+ "$('edZoomOut').onclick=()=>{if(busy||playing||loading)return;pixelsPerSecond=Math.max(20,pixelsPerSecond/1.4);refresh()};",
+ "$('edZoomOut').onclick=()=>timelineZoom(pixelsPerSecond/1.4);",1
+).replace(
+ "$('edRuler').addEventListener('click',e=>{if(busy||playing||loading)return;scrub((e.clientX-$('edRuler').getBoundingClientRect().left)/pixelsPerSecond)});",
+ r"""const rulerDrag=$('edRuler');let seekPointer=null;
+function timelineSeek(e){if(busy||loading||playing||!clips.length)return;const t=clamp((e.clientX-rulerDrag.getBoundingClientRect().left)/pixelsPerSecond,0,total());time=t;clock();return t}
+rulerDrag.addEventListener('pointerdown',e=>{if(busy||loading||playing||!clips.length||e.button!==0)return;seekPointer=e.pointerId;rulerDrag.setPointerCapture(e.pointerId);timelineSeek(e)});
+rulerDrag.addEventListener('pointermove',e=>{if(e.pointerId===seekPointer)timelineSeek(e)});
+rulerDrag.addEventListener('pointerup',e=>{if(e.pointerId!==seekPointer)return;seekPointer=null;const t=timelineSeek(e);if(t!==undefined)scrub(t)});
+rulerDrag.addEventListener('pointercancel',()=>{seekPointer=null;if(!playing&&!busy)scrub(time)});
+""",1
+).replace(
+ "zoomFull.onclick=()=>{for(let i=0;i<6;i++)$('edZoomOut').click()};",
+ "zoomFull.onclick=()=>$('edTimeline').dispatchEvent(new Event('dk-timeline-fit'));",1
+).replace(
+ "const frameFields=",
+ "$('edTimeline').addEventListener('dk-timeline-fit',timelineFit);const frameFields=",1
+)
+_DK411_HTML += r"""
+<style>
+#ed #edTimelineInner{position:relative!important;flex:none!important}
+#ed #edTrack{display:flex!important;flex-wrap:nowrap!important;justify-content:flex-start!important}
+#ed #edTrack .edclip{flex:0 0 auto!important;max-width:none!important;min-width:0!important}
+#ed #edPlayhead{position:absolute!important;right:auto!important;transform:none!important;pointer-events:none!important}
+#ed #edRuler{touch-action:none!important}
+</style>
+"""
+
+# Mobile timeline: continuous pinch zoom, one unbroken preview per clip, live playhead.
+_DK411_JS = _DK411_JS.replace(
+ "function clock(){",
+ "function clock(){timelineClock();",1
+).replace(
+ "const x=time*pixelsPerSecond;h.style.setProperty('left',x+'px','important');",
+ "const x=time*pixelsPerSecond;h.style.setProperty('left','0px','important');h.style.setProperty('transform','translate3d('+x+'px,0,0)','important');",1
+).replace(
+ "function timelineMinScale(){return Math.min(20,Math.max(1,($('edTimeline').clientWidth-2)/Math.max(1,total())))}",
+ "function timelineMinScale(){return Math.min(160,Math.max(1,($('edTimeline').clientWidth-2)/Math.max(.25,total())))}",1
+).replace(
+ "const count=Math.max(1,Math.ceil(parseFloat(b.style.width)/48));for(let j=0;j<count;j++){const frame=document.createElement('img');frame.src=frames[Math.min(frames.length-1,Math.floor(j*frames.length/count))];frame.alt='';film.append(frame)}img.replaceWith(film)",
+ "const frame=document.createElement('img');frame.src=frames[0];frame.alt='';film.append(frame);img.replaceWith(film)",1
+).replace(
+ "for(let i=0;i<3;i++)f.append(im.cloneNode());",
+ "f.append(im.cloneNode());",1
+).replace(
+ "$('edTimeline').addEventListener('dk-timeline-fit',timelineFit);",
+ r"""const pinchView=$('edTimeline');let pinch=null,pinchFrame=0,pinchTarget=null,pinchSuppress=0;
+function pinchDistance(t){return Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY)}
+function pinchCenter(t){return (t[0].clientX+t[1].clientX)/2-pinchView.getBoundingClientRect().left}
+function applyPinch(){pinchFrame=0;if(!pinchTarget)return;const p=pinchTarget;pinchTarget=null;pixelsPerSecond=p.scale;refresh();pinchView.scrollLeft=Math.max(0,p.anchor*p.scale-p.center)}
+pinchView.addEventListener('touchstart',e=>{if(e.touches.length!==2||busy||loading||!clips.length)return;e.preventDefault();seekPointer=null;const center=pinchCenter(e.touches);pinch={distance:Math.max(1,pinchDistance(e.touches)),scale:pixelsPerSecond,anchor:(pinchView.scrollLeft+center)/pixelsPerSecond};pinchSuppress=performance.now()+400},{passive:false});
+pinchView.addEventListener('touchmove',e=>{if(!pinch||e.touches.length!==2)return;e.preventDefault();pinchTarget={scale:clamp(pinch.scale*pinchDistance(e.touches)/pinch.distance,timelineMinScale(),160),anchor:pinch.anchor,center:pinchCenter(e.touches)};if(!pinchFrame)pinchFrame=requestAnimationFrame(applyPinch)},{passive:false});
+function endPinch(e){if(!pinch)return;if(e.touches.length<2){pinch=null;pinchSuppress=performance.now()+400;if(pinchFrame){cancelAnimationFrame(pinchFrame);applyPinch()}}}
+pinchView.addEventListener('touchend',endPinch);pinchView.addEventListener('touchcancel',endPinch);
+pinchView.addEventListener('click',e=>{if(performance.now()<pinchSuppress){e.preventDefault();e.stopImmediatePropagation()}},true);
+$('edTimeline').addEventListener('dk-timeline-fit',timelineFit);""",1
+)
+_DK411_HTML += r"""
+<style>
+#ed #edZoomInHead,#ed #edZoomOutHead{display:none!important}
+#ed #edTimeline{touch-action:pan-x!important}
+#ed #edPlayhead{will-change:transform;z-index:12!important;background:#fff!important;transition:none!important}
+#ed #edTrack .edclip .edfilm{display:block!important;background:#141319!important}
+#ed #edTrack .edclip .edfilm img{display:block!important;width:100%!important;max-width:none!important;height:100%!important;object-fit:contain!important;border:0!important;opacity:1!important}
+#ed #edTrack .edclip .edposter{background-repeat:no-repeat!important;background-size:contain!important;background-position:center!important}
+</style>
+"""
+
+# Timeline interaction v3: stable pointer capture, seeking during playback, seamless filmstrip.
+_DK411_JS = _DK411_JS.replace(
+ "let seekSerial=0;",
+ "let playbackSeek=null;let seekSerial=0;",1
+).replace(
+ "const delta=Math.max(0,now-last)/1000;last=now;",
+ "if(!exporting&&playbackSeek!==null){offset=clamp(playbackSeek,0,total());playbackSeek=null;pauseAll();current=-1;time=offset;last=now}const delta=Math.max(0,now-last)/1000;last=now;",1
+).replace(
+ "stopRequested=false;await audioInit();",
+ "stopRequested=false;playbackSeek=null;await audioInit();",1
+).replace(
+ "$('edSeek').disabled=busy||playing||loading;",
+ "$('edSeek').disabled=busy||loading||!clips.length;",1
+).replace(
+ "$('edSeek').oninput=()=>{scrub(Number($('edSeek').value))};",
+ "$('edSeek').oninput=()=>{const t=Number($('edSeek').value);if(playing){playbackSeek=t;time=t;clock()}else scrub(t)};",1
+).replace(
+ "if(busy||loading||playing||!clips.length)return;const t=clamp((e.clientX-rulerDrag.getBoundingClientRect().left)/pixelsPerSecond,0,total());time=t;clock();return t",
+ "if(busy||loading||!clips.length)return;const t=clamp((e.clientX-rulerDrag.getBoundingClientRect().left)/pixelsPerSecond,0,total());time=t;if(playing)playbackSeek=t;clock();return t",1
+).replace(
+ "if(busy||loading||playing||!clips.length||e.button!==0)return;seekPointer=e.pointerId;",
+ "if(e.pointerType==='touch'||busy||loading||!clips.length||e.button!==0)return;seekPointer=e.pointerId;",1
+).replace(
+ "if(t!==undefined)scrub(t)",
+ "if(t!==undefined&&!playing)scrub(t)",1
+).replace(
+ "const frame=document.createElement('img');frame.src=frames[0];frame.alt='';film.append(frame);img.replaceWith(film)",
+ r"""const aspect=a.el.videoWidth&&a.el.videoHeight?a.el.videoWidth/a.el.videoHeight:((a.samples?.length&&a.poster)?9/16:16/9);const count=Math.max(1,Math.round(parseFloat(b.style.width)/(48*aspect)));for(let j=0;j<count;j++){const frame=document.createElement('img');frame.src=frames[Math.min(frames.length-1,Math.floor(j*frames.length/count))];frame.alt='';film.append(frame)}img.replaceWith(film)""",1
+).replace(
+ "const pinchView=$('edTimeline');let pinch=null,pinchFrame=0,pinchTarget=null,pinchSuppress=0;",
+ r"""const pinchView=$('edTimeline');let pinch=null,pinchFrame=0,pinchTarget=null,pinchSuppress=0;
+const fingers=new Map();let gesture=null;
+function touchSeek(x){const t=clamp((x-rulerDrag.getBoundingClientRect().left)/pixelsPerSecond,0,total());time=t;if(playing)playbackSeek=t;clock();return t}
+pinchView.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||busy||loading||!clips.length)return;e.preventDefault();e.stopPropagation();pinchView.setPointerCapture(e.pointerId);fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(fingers.size===1){gesture={x:e.clientX,scroll:pinchView.scrollLeft,seek:!!e.target.closest('#edRuler'),clip:e.target.closest('.edclip'),moved:false};if(gesture.seek)touchSeek(e.clientX)}else if(fingers.size===2){const [a,b]=fingers.values(),center=(a.x+b.x)/2-pinchView.getBoundingClientRect().left;gesture={pinch:true,distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),scale:pixelsPerSecond,anchor:(pinchView.scrollLeft+center)/pixelsPerSecond}}},true);
+pinchView.addEventListener('pointermove',e=>{if(!fingers.has(e.pointerId)||!gesture)return;e.preventDefault();fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(gesture.pinch&&fingers.size===2){const [a,b]=fingers.values(),center=(a.x+b.x)/2-pinchView.getBoundingClientRect().left;pixelsPerSecond=clamp(gesture.scale*Math.hypot(a.x-b.x,a.y-b.y)/gesture.distance,timelineMinScale(),160);refresh();pinchView.scrollLeft=Math.max(0,gesture.anchor*pixelsPerSecond-center)}else if(!gesture.pinch&&fingers.size===1){if(Math.abs(e.clientX-gesture.x)>4)gesture.moved=true;if(gesture.seek)touchSeek(e.clientX);else pinchView.scrollLeft=gesture.scroll+gesture.x-e.clientX}},true);
+function finishFinger(e){if(!fingers.has(e.pointerId))return;fingers.delete(e.pointerId);if(fingers.size)return;const g=gesture;gesture=null;if(!g)return;pinchSuppress=performance.now()+400;if(!g.pinch&&g.seek&&!playing&&e.type==='pointerup')scrub(touchSeek(e.clientX));else if(!g.pinch&&!g.moved&&g.clip&&e.type==='pointerup'){pinchSuppress=0;g.clip.click();pinchSuppress=performance.now()+400}}
+pinchView.addEventListener('pointerup',finishFinger,true);pinchView.addEventListener('pointercancel',finishFinger,true);
+""",1
+).replace(
+ "if(e.touches.length!==2||busy||loading||!clips.length)return;",
+ "if(window.PointerEvent||e.touches.length!==2||busy||loading||!clips.length)return;",1
+)
+_DK411_HTML += r"""
+<style>
+#ed #edTimeline,#ed #edTimeline *{touch-action:none!important}
+#ed #edTrack .edclip .edfilm{display:flex!important;gap:0!important;background:#141319!important}
+#ed #edTrack .edclip .edfilm img{flex:1 1 0!important;width:0!important;min-width:0!important;max-width:none!important;height:100%!important;object-fit:contain!important;border:0!important}
+#ed #edTrack .edclip .edposter{background-repeat:repeat-x!important;background-size:auto 100%!important;background-position:left center!important}
+</style>
+"""
+
+
+# Stage 3: contextual editing controls; stop playback before mutating clips.
+_DK411_JS = _DK411_JS.replace(
+"let playbackSeek=null;let seekSerial=0;",
+"let pendingEdit=null;let playbackSeek=null;let seekSerial=0;",1
+).replace(
+"finally{playing=false;refresh()}",
+"finally{playing=false;refresh();const action=pendingEdit;pendingEdit=null;if(action)action()}",1
+).replace(
+"$('edSplit').onclick=()=>{",
+r"""function requestClipEdit(action){if(busy||loading||!clips.length)return;const target=time;const perform=()=>{time=clamp(target,0,total());const p=locate(time);if(!p)return;selected=p.i;refresh();if(action==='split')$('edSplit').click();else{root.classList.remove('ed-controls-open');const c=p.c,local=p.local,d=dur(c);if(local<.25||d-local<.25){status('Kesmek için imleci klibin içine getir.');return}const cutAt=c.start+local;mutate(()=>{if(local<=d/2){c.start=cutAt;time=startOf(p.i)}else{c.end=cutAt;time=Math.min(total(),startOf(p.i)+dur(c))}});scrub(time);status('Video imleçten kesildi.')}};if(playing){pendingEdit=perform;stopRequested=true}else perform()}
+root.addEventListener('dk-cut',()=>requestClipEdit('cut'));
+root.addEventListener('dk-split',()=>requestClipEdit('split'));
+$('edSplit').onclick=()=>{""",1
+).replace(
+"selected=p.i+1})};",
+"selected=p.i+1;time=startOf(selected);scrub(time)})};",1
+).replace(
+"['cut','Kes',()=>{open('clip');$('edStart').focus()}],['split','Böl',()=>$('edSplit').click()]",
+"['cut','Kes',()=>root.dispatchEvent(new Event('dk-cut'))],['split','Böl',()=>root.dispatchEvent(new Event('dk-split'))]",1
+).replace(
+"quick.children[0].disabled=$('edStart').disabled;quick.children[1].disabled=$('edSplit').disabled;",
+"quick.children[0].disabled=$('edPlay').disabled;quick.children[1].disabled=$('edPlay').disabled;",1
+).replace(
+"['edStart','edSplit','edAdd'])new MutationObserver(syncTools)",
+"['edStart','edSplit','edAdd','edPlay'])new MutationObserver(syncTools)",1
+)
+
+
+# Stage 3 correction: toolbar children are reordered after initialization.
+_DK411_JS = _DK411_JS.replace(
+"const syncTools=()=>{quick.children[0].disabled=$('edPlay').disabled;quick.children[1].disabled=$('edPlay').disabled;media.disabled=add.disabled};",
+"const cutButton=quick.children[0],splitButton=quick.children[1];const syncTools=()=>{cutButton.disabled=$('edPlay').disabled;splitButton.disabled=$('edPlay').disabled;media.disabled=add.disabled};",1
+)
+_DK411_JS += r"""
+(()=>{
+ const root=document.getElementById('ed'),quick=root.querySelector('.edquick'),play=document.getElementById('edPlay');
+ const cut=quick.querySelector('[aria-label="Kes"]'),split=quick.querySelector('[aria-label="Böl"]');
+ const sync=()=>{if(cut)cut.disabled=play.disabled;if(split)split.disabled=play.disabled};
+ new MutationObserver(sync).observe(play,{attributes:true,attributeFilter:['disabled']});
+ new MutationObserver(sync).observe(document.getElementById('edTrack'),{childList:true});sync();
+})();
+"""
+_DK411_HTML += r"""
+<style>
+#ed .edsettingswrap{max-height:none!important;overflow:visible!important;overscroll-behavior:auto!important}
+#ed.ed-controls-open{height:auto!important;max-height:none!important;overflow:visible!important;padding-bottom:calc(24px + env(safe-area-inset-bottom))!important}
+#ed .edsettingswrap .edpanel{box-sizing:border-box;max-width:100%;min-width:0}
+#ed .edsettingswrap input,#ed .edsettingswrap select{max-width:100%;box-sizing:border-box}
+</style>
+"""
+
+
+# Stage 3 final: replace redundant trim shortcut with direct selected-clip deletion.
+_DK411_JS = _DK411_JS.replace(
+"['cut','Kes',()=>root.dispatchEvent(new Event('dk-cut'))]",
+"['trash','Sil',()=>root.dispatchEvent(new Event('dk-delete'))]",1
+).replace(
+"const paths={\n cut:",
+"""const paths={
+ trash:'<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/>',
+ cut:""",1
+).replace(
+"root.addEventListener('dk-cut',()=>requestClipEdit('cut'));",
+r"""root.addEventListener('dk-delete',()=>{if(busy||loading||!clips.length||selected<0)return;const index=selected;const perform=()=>{if(!clips[index])return;selected=index;root.classList.remove('ed-controls-open');refresh();$('edDelete').click();status('Seçilen parça silindi.')};if(playing){pendingEdit=perform;stopRequested=true}else perform()});""",1
+).replace(
+"quick.querySelector('[aria-label=\x22Kes\x22]')",
+"quick.querySelector('[aria-label=\x22Sil\x22]')",1
+)
+
+
+
+# Stage 4: live gain controls and independently selected music segments.
+_DK411_JS = _DK411_JS.replace("function refresh(){const c=clips[selected];", "let editLane='media',musicSelected=0,musicPlayingPart=null;function refresh(){const c=clips[selected];", 1)
+_DK411_JS = _DK411_JS.replace("String(i===selected)", "String(i===selected&&editLane==='media')", 1)
+_DK411_JS = _DK411_JS.replace("selected=i;refresh();scrub(startOf(i))", "editLane='media';selected=i;refresh();scrub(startOf(i))", 1)
+_DK411_JS = _DK411_JS.replace("selected=clips.length-1;time=startOf(selected)", "editLane='media';selected=clips.length-1;time=startOf(selected)", 1)
+_DK411_JS = _DK411_JS.replace("$(id).disabled=busy||playing||loading;for(const b of $('edRatios')", "$(id).disabled=busy||loading||(playing&&!['edMusicVolume','edOriginal'].includes(id));for(const b of $('edRatios')", 1)
+_DK411_JS = _DK411_JS.replace("settings.music=id;settings.musicAt=0;", "settings.music=id;settings.musicAt=0;settings.musicParts=null;musicSelected=0;editLane='music';", 1)
+_DK411_JS = _DK411_JS.replace("function layerStart(key){", "function musicParts(){if(!settings.music)return [];return settings.musicParts??[{at:layerStart('music'),length:Math.max(0,total()-layerStart('music')),source:0}]}function layerStart(key){", 1)
+_DK411_JS = _DK411_JS.replace("const local=key==='music'?u%data.duration:u;", "const local=key==='music'?((Number(button.dataset.source)||0)+u)%data.duration:u;", 1)
+_DK411_JS = _DK411_JS.replace("lane.replaceChildren();if(!label||!duration)continue;", "lane.replaceChildren();if(!label||!duration)continue;if(key==='music'){musicParts().forEach((p,i)=>{const n=Math.min(p.length,total()-p.at);if(n<=0)return;const b=document.createElement('button');b.type='button';b.className='edmusicpart';b.dataset.source=p.source;b.style.width=Math.max(1,n*pixelsPerSecond)+'px';b.style.left=p.at*pixelsPerSecond+'px';b.disabled=busy||loading;b.setAttribute('aria-pressed',String(editLane==='music'&&musicSelected===i));b.onclick=()=>{editLane='music';musicSelected=i;selectTab('sound');refresh()};if(settings.musicParts==null)bindLayerDrag(b,key);lane.append(b);renderWaveform(b,key,n,label)});continue}", 1)
+_DK411_JS = _DK411_JS.replace("clip:e.target.closest('.edclip')", "clip:e.target.closest('.edclip,.edmusicpart')", 1)
+_DK411_JS = _DK411_JS.replace("function pauseAll(){", "function pauseAll(){musicPlayingPart=null;", 1)
+_DK411_JS = _DK411_JS.replace("const id=settings[key];if(!id)continue;const a=assets.get(id),local=t-layerStart(key),length=layerDuration(key);", "const id=settings[key];if(!id)continue;const a=assets.get(id);if(key==='music'){const p=musicParts().find(p=>t>=p.at&&t<p.at+p.length);a.gain.gain.value=settings.musicVolume;a.el.loop=true;if(!p){a.el.pause();musicPlayingPart=null;continue}const token=p.at+':'+p.source;if(a.el.paused||musicPlayingPart!==token){await seekMedia(a.el,(p.source+t-p.at)%a.el.duration);await a.el.play();musicPlayingPart=token}continue}const local=t-layerStart(key),length=layerDuration(key);", 1)
+_DK411_JS = _DK411_JS.replace("function requestClipEdit(action){", "function requestMusicEdit(action){if(busy||loading||!settings.music)return;const target=time,index=musicSelected;const perform=()=>{const parts=musicParts().map(p=>({...p})),p=parts[index];if(!p)return;if(action==='split'&&(target-p.at<.25||p.at+p.length-target<.25))return status('Bölmek için imleci seçili müzik parçasının içine getir.');mutate(()=>{if(action==='split'){const d=target-p.at;parts.splice(index,1,{...p,length:d},{at:target,length:p.length-d,source:p.source+d});musicSelected=index+1}else{parts.splice(index,1);musicSelected=Math.max(0,index-1)}settings.musicParts=parts;if(!parts.length){settings.music=null;editLane='media'}});status(action==='split'?'Müzik bölündü.':'Müzik parçası silindi.')};if(playing){pendingEdit=perform;stopRequested=true}else perform()}function requestClipEdit(action){if(editLane==='music')return requestMusicEdit(action);", 1)
+_DK411_JS = _DK411_JS.replace("root.addEventListener('dk-delete',()=>{if(busy", "root.addEventListener('dk-delete',()=>{if(editLane==='music')return requestMusicEdit('delete');if(busy", 1)
+_DK411_JS = _DK411_JS.replace("const p=locate(time);if(!p)return;selected=p.i;refresh();if(action==='split')", "const p=locate(time);if(!p||p.i!==selected)return status('İmleci seçili video parçasının içine getir.');refresh();if(action==='split')", 1)
+_DK411_JS = _DK411_JS.replace("$('edCancel').onclick=()=>{stopRequested=true};", "for(const [id,key] of [['edOriginal','original'],['edMusicVolume','musicVolume']]){let before=null;$(id).oninput=()=>{if(busy||loading)return;if(before===null)before=snap();settings[key]=Number($(id).value);if(key==='original'&&active?.gain)active.gain.gain.value=settings.original;if(key==='music'&&settings.music){const a=assets.get(settings.music);if(a?.gain)a.gain.gain.value=settings.musicVolume}};$(id).onchange=()=>{if(before!==null){past.push(before);if(past.length>25)past.shift();future=[];before=null}if(!playing)refresh()}} $('edCancel').onclick=()=>{stopRequested=true};", 1)
+_DK411_HTML += '<style>#ed .edmusicpart[aria-pressed=true]{outline:2px solid #fff!important;outline-offset:-2px}</style>'
+
+# Stage 4 final: native sound duration and direct timeline trim handles.
+_DK411_JS = _DK411_JS.replace("length:Math.max(0,total()-layerStart('music')),source:0", "length:assets.get(settings.music).el.duration,source:0", 1)
+_DK411_JS = _DK411_JS.replace("a.el.loop=true;if(!p)", "a.el.loop=false;if(!p)", 1)
+_DK411_JS = _DK411_JS.replace("(p.source+t-p.at)%a.el.duration", "Math.min(a.el.duration-.001,p.source+t-p.at)", 1)
+_DK411_JS = _DK411_JS.replace("function layerDuration(key){const remaining", "function layerDuration(key){if(key==='music'&&settings.music)return assets.get(settings.music).el.duration;const remaining", 1)
+_DK411_JS = _DK411_JS.replace("const n=Math.min(p.length,total()-p.at);", "const n=p.length;", 1)
+_DK411_JS = _DK411_JS.replace("Math.ceil(length*pixelsPerSecond)+2", "Math.ceil(Math.max(length,...musicParts().map(p=>p.at+p.length),settings.voice?layerStart('voice')+assets.get(settings.voice).el.duration:0)*pixelsPerSecond)+2", 1)
+_DK411_JS = _DK411_JS.replace("return key==='voice'&&settings.voice?Math.min(remaining,assets.get(settings.voice).el.duration):remaining", "return key==='voice'&&settings.voice?Math.max(0,settings.voiceLength??assets.get(settings.voice).el.duration):remaining", 1)
+_DK411_JS = _DK411_JS.replace("settings.voice=id;", "settings.voice=id;settings.voiceLength=null;settings.voiceSource=0;", 1)
+_DK411_JS = _DK411_JS.replace("await seekMedia(a.el,key==='music'?local%a.el.duration:local)", "await seekMedia(a.el,local+(key==='voice'?(settings.voiceSource||0):0))", 1)
+_DK411_JS = _DK411_JS.replace("const local=key==='music'?((Number(button.dataset.source)||0)+u)%data.duration:u;", "const local=(Number(button.dataset.source)||0)+u;", 1)
+_DK411_JS = _DK411_JS.replace("clip:e.target.closest('.edclip,.edmusicpart')", "clip:e.target.closest('.edclip,.edmusicpart,#edVoiceLane button')", 1)
+_DK411_JS = _DK411_JS.replace("b.onclick=()=>selectTab(tab);bindLayerDrag(b,key);", "b.onclick=()=>{if(key==='voice'){editLane='voice';selectTab(tab);refresh()}else selectTab(tab)};if(key==='voice'){b.dataset.source=settings.voiceSource||0;b.setAttribute('aria-pressed',String(editLane==='voice'))}bindLayerDrag(b,key);", 1)
+_DK411_JS = _DK411_JS.replace("if(editLane==='music')return requestMusicEdit(action);", "if(editLane==='voice')return status('Seslendirmeyi uçlarından kısaltabilirsin.');if(editLane==='music')return requestMusicEdit(action);", 1)
+_DK411_JS = _DK411_JS.replace("if(editLane==='music')return requestMusicEdit('delete');", "if(editLane==='voice'){if(playing||busy||loading)return;mutate(()=>{settings.voice=null;editLane='media'});return}if(editLane==='music')return requestMusicEdit('delete');", 1)
+_DK411_JS = _DK411_JS.replace("const fingers=new Map();let gesture=null;", "const fingers=new Map();let gesture=null;let trimDrag=null;\nfunction beginTrim(e){const handle=e.target.closest('.edtrim');if(!handle||busy||loading||playing)return;const b=handle.parentElement,key=b.dataset.trimKey,index=Number(b.dataset.trimIndex),side=handle.dataset.side;const p=key==='media'?clips[index]:key==='music'?musicParts()[index]:{at:layerStart('voice'),length:layerDuration('voice'),source:settings.voiceSource||0};if(!p)return;e.preventDefault();e.stopImmediatePropagation();pinchView.setPointerCapture(e.pointerId);trimDrag={id:e.pointerId,x:e.clientX,key,index,side,p:{...p},b,width:b.getBoundingClientRect().width,left:parseFloat(b.style.left)||0,delta:0};}\nfunction moveTrim(e){const g=trimDrag;if(!g||g.id!==e.pointerId)return;e.preventDefault();e.stopImmediatePropagation();const len=g.key==='media'?dur(g.p):g.p.length;g.delta=clamp((e.clientX-g.x)/pixelsPerSecond*(g.side==='left'?1:-1),0,Math.max(0,len-.25));g.b.style.width=Math.max(1,g.width-g.delta*pixelsPerSecond)+'px';if(g.side==='left'&&g.key!=='media')g.b.style.left=(g.left+g.delta*pixelsPerSecond)+'px';}\nfunction endTrim(e){const g=trimDrag;if(!g||g.id!==e.pointerId)return;e.preventDefault();e.stopImmediatePropagation();trimDrag=null;pinchSuppress=performance.now()+400;if(e.type==='pointercancel'||g.delta<.01){refresh();return}mutate(()=>{const d=g.delta;if(g.key==='media'){const c=clips[g.index];if(g.side==='left')c.start+=d;else c.end-=d;time=clamp(time,startOf(g.index),startOf(g.index)+dur(c))}else if(g.key==='music'){const parts=musicParts().map(p=>({...p})),p=parts[g.index];if(g.side==='left'){p.at+=d;p.source+=d}p.length-=d;settings.musicParts=parts}else{if(g.side==='left'){settings.voiceAt=g.p.at+d;settings.voiceSource=g.p.source+d}settings.voiceLength=g.p.length-d}});scrub(time);}\npinchView.addEventListener('pointerdown',beginTrim,true);pinchView.addEventListener('pointermove',moveTrim,true);pinchView.addEventListener('pointerup',endTrim,true);pinchView.addEventListener('pointercancel',endTrim,true);", 1)
+_DK411_JS = _DK411_JS.replace("timelineClock();\n}\nconst rulerDrag", "addTrimHandles();timelineClock();\n}\nconst rulerDrag", 1)
+_DK411_JS = _DK411_JS.replace("function timelineRefresh(){", "function addTrimHandles(){for(const [key,selector] of [['media','#edTrack .edclip'],['music','#edMusicLane .edmusicpart'],['voice','#edVoiceLane button']]){[...root.querySelectorAll(selector)].forEach((b,i)=>{b.querySelectorAll('.edtrim').forEach(h=>h.remove());if(editLane!==key||key==='media'&&i!==selected||key==='music'&&i!==musicSelected)return;b.dataset.trimKey=key;b.dataset.trimIndex=i;for(const side of ['left','right']){const h=document.createElement('span');h.className='edtrim edtrim-'+side;h.dataset.side=side;h.setAttribute('aria-label',side==='left'?'Başlangıçtan kısalt':'Bitişten kısalt');b.append(h)}})}}function timelineRefresh(){", 1)
+_DK411_HTML += r'''<style>#ed .edtrim{position:absolute!important;top:0;bottom:0;width:12px!important;background:#fff!important;z-index:20;cursor:ew-resize;touch-action:none!important;pointer-events:auto!important;border-radius:3px}#ed .edtrim-left{left:0}#ed .edtrim-right{right:0}#ed #edTrack .edclip{position:relative}#ed #edStart,#ed #edEnd,#ed label[for=edStart],#ed label[for=edEnd]{display:none!important}#ed .edgrid:has(#edStart){display:none!important}#ed #edVoiceLane button[aria-pressed=true]{outline:2px solid #fff!important}</style>'''
+
+# Stage 4: bidirectional trim within source bounds and project duration.
+_DK411_JS = _DK411_JS.replace("g.delta=clamp((e.clientX-g.x)/pixelsPerSecond*(g.side==='left'?1:-1),0,Math.max(0,len-.25));", "let extend=0;if(g.key==='media'){const a=assets.get(g.p.id),cap=Math.max(0,30-total());extend=Math.min(cap,g.side==='left'?g.p.start:Math.max(0,(a.kind==='image'?30:a.el.duration)-g.p.end))}else{const a=assets.get(settings[g.key]);if(g.side==='left'){extend=Math.min(g.p.source,g.p.at);if(g.key==='music'){const prev=musicParts().filter((p,i)=>i!==g.index&&p.at+p.length<=g.p.at+.001);extend=Math.min(extend,Math.max(0,g.p.at-Math.max(0,...prev.map(p=>p.at+p.length))))}}else{extend=Math.max(0,a.el.duration-g.p.source-g.p.length);if(g.key==='music'){const next=musicParts().filter((p,i)=>i!==g.index&&p.at>=g.p.at+g.p.length-.001);if(next.length)extend=Math.min(extend,Math.max(0,Math.min(...next.map(p=>p.at))-g.p.at-g.p.length))}}}g.delta=clamp((e.clientX-g.x)/pixelsPerSecond*(g.side==='left'?1:-1),-extend,Math.max(0,len-.25));", 1)
+_DK411_JS = _DK411_JS.replace("e.type==='pointercancel'||g.delta<.01", "e.type==='pointercancel'||Math.abs(g.delta)<.01", 1)
+_DK411_JS = _DK411_JS.replace("side==='left'?'Başlangıçtan kısalt':'Bitişten kısalt'", "side==='left'?'Başlangıcı kısalt veya uzat':'Bitişi kısalt veya uzat'", 1)
+
+# Stage 4: stable source-scale filmstrip and waveform; monochrome full-range volume controls.
+_DK411_JS = _DK411_JS.replace("const aspect=a.el.videoWidth&&a.el.videoHeight?a.el.videoWidth/a.el.videoHeight:((a.samples?.length&&a.poster)?9/16:16/9);const count=Math.max(1,Math.round(parseFloat(b.style.width)/(48*aspect)));for(let j=0;j<count;j++){const frame=document.createElement('img');frame.src=frames[Math.min(frames.length-1,Math.floor(j*frames.length/count))];frame.alt='';film.append(frame)}img.replaceWith(film)", "film.dataset.fixedStrip='1';img.replaceWith(film);paintFilm(b,c.start,dur(c),a,frames)", 1)
+_DK411_JS = _DK411_JS.replace("function addTrimHandles(){", "function paintFilm(b,source,length,a,frames=[]){const film=b.querySelector('.edfilm');if(!film)return;const aspect=a.el.videoWidth&&a.el.videoHeight?a.el.videoWidth/a.el.videoHeight:9/16;const tile=Math.max(22,Math.round((b.clientHeight||48)*aspect));const scale=pixelsPerSecond,start=source*scale;const first=Math.floor(start/tile),offset=start-first*tile,count=Math.max(1,Math.ceil((length*scale+offset)/tile));const fallback=frames[0]||a.poster||a.url;if(!fallback&&!a.samples?.length)return;film.style.setProperty('--ed-tile',tile+'px');film.style.setProperty('transform','translateX('+(-offset)+'px)','important');film.replaceChildren();for(let j=0;j<count;j++){const t=(first+j+.5)*tile/scale;const frame=document.createElement('img');frame.src=a.samples?.length?a.samples.reduce((best,f)=>Math.abs(f.t-t)<Math.abs(best.t-t)?f:best).src:fallback;frame.alt='';film.append(frame)}}\nfunction paintWave(button,data,source,length){const wave=button.querySelector('canvas');if(!wave||!data)return;const w=Math.max(1,Math.min(48000,Math.round(length*pixelsPerSecond))),h=Math.max(1,button.clientHeight);wave.width=w;wave.height=h;wave.style.setProperty('width',w+'px','important');wave.style.setProperty('height',h+'px','important');const c=wave.getContext('2d');c.fillStyle='#eee';const start=source*pixelsPerSecond,offset=((start%3)+3)%3;for(let x=-offset;x<w;x+=3){let peak=0;const from=Math.max(0,source+x/pixelsPerSecond),to=Math.min(data.duration,source+(x+3)/pixelsPerSecond);for(let i=Math.floor(from*100);i<Math.ceil(to*100);i++)peak=Math.max(peak,data.peaks[i]||0);const half=peak*Math.max(0,h/2-1);c.fillRect(x,h/2-half,1.5,Math.max(1,2*half))}}\nfunction addTrimHandles(){", 1)
+_DK411_JS = _DK411_JS.replace("const w=Math.max(1,Math.min(4096,Math.round(button.clientWidth))),h=Math.max(1,button.clientHeight);wave.width=w;wave.height=h;const c=wave.getContext('2d');c.fillStyle='#eee';for(let x=0;x<w;x+=3){let peak=0;const t=x/w*duration,end=Math.min(duration,(x+3)/w*duration);for(let u=t;u<end;u+=.01){const local=(Number(button.dataset.source)||0)+u;if(local>=data.duration)continue;peak=Math.max(peak,data.peaks[Math.min(data.peaks.length-1,Math.floor(local*100))]||0)}const half=peak*(h/2-1);c.fillRect(x,h/2-half,1.5,Math.max(1,2*half))}", "button._waveData=data;paintWave(button,data,Number(button.dataset.source)||0,duration)", 1)
+_DK411_JS = _DK411_JS.replace("if(g.side==='left'&&g.key!=='media')g.b.style.left=(g.left+g.delta*pixelsPerSecond)+'px';", "if(g.side==='left'&&g.key!=='media')g.b.style.left=(g.left+g.delta*pixelsPerSecond)+'px';const source=(g.key==='media'?g.p.start:g.p.source)+(g.side==='left'?g.delta:0),length=len-g.delta;if(g.key==='media'){const a=assets.get(g.p.id);paintFilm(g.b,source,length,a)}else if(g.b._waveData)paintWave(g.b,g.b._waveData,source,length);", 1)
+_DK411_JS = _DK411_JS.replace("settings[key]=Number($(id).value);if(key==='original'", "settings[key]=clamp(Number($(id).value)||0,0,1);$(id).style.setProperty('--ed-volume-fill',(settings[key]*100)+'%');if(key==='original'", 1)
+_DK411_JS = _DK411_JS.replace("$('edOriginal').value=settings.original;", "$('edOriginal').value=settings.original;for(const id of ['edOriginal','edMusicVolume'])$(id).style.setProperty('--ed-volume-fill',(Number($(id).value)*100)+'%');", 1)
+_DK411_HTML += "<style>\n#ed #edTrack .edclip .edfilm[data-fixed-strip]{display:flex!important;position:absolute!important;inset:0 auto 0 0!important;width:max-content!important;max-width:none!important;gap:0!important;overflow:visible!important;pointer-events:none!important}\n#ed #edTrack .edclip .edfilm[data-fixed-strip] img{flex:0 0 var(--ed-tile)!important;width:var(--ed-tile)!important;min-width:var(--ed-tile)!important;max-width:var(--ed-tile)!important;height:100%!important;object-fit:contain!important}\n#ed #edMusicLane button,#ed #edVoiceLane button{overflow:hidden!important}\n#ed input#edOriginal,#ed input#edMusicVolume{-webkit-appearance:none!important;appearance:none!important;display:block!important;width:100%!important;box-sizing:border-box!important;padding:0!important;border:0!important;min-height:32px!important;height:32px!important;background:transparent!important;accent-color:#eee!important;touch-action:pan-y}\n#ed input#edOriginal::-webkit-slider-runnable-track,#ed input#edMusicVolume::-webkit-slider-runnable-track{height:6px;border:0;border-radius:6px;background:linear-gradient(to right,#ddd 0%,#ddd var(--ed-volume-fill,0%),#606060 var(--ed-volume-fill,0%),#606060 100%)}\n#ed input#edOriginal::-webkit-slider-thumb,#ed input#edMusicVolume::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;background:#eee;border:1px solid #777;margin-top:-7px}\n#ed input#edOriginal::-moz-range-track,#ed input#edMusicVolume::-moz-range-track{height:6px;background:#606060;border-radius:6px}\n#ed input#edOriginal::-moz-range-progress,#ed input#edMusicVolume::-moz-range-progress{height:6px;background:#ddd;border-radius:6px}\n#ed input#edOriginal::-moz-range-thumb,#ed input#edMusicVolume::-moz-range-thumb{width:18px;height:18px;background:#eee;border:1px solid #777;border-radius:50%}\n</style>"
+
+# Stage 4: live duration feedback while dragging trim handles.
+_DK411_JS = _DK411_JS.replace("else if(g.b._waveData)paintWave(g.b,g.b._waveData,source,length);", "else if(g.b._waveData)paintWave(g.b,g.b._waveData,source,length);const label=g.b.querySelector('small,.ed-duration');if(label)label.textContent=length.toFixed(1)+' sn';", 1)
+
+
+# Stage 5: move sound segments without modifying their source or duration.
+_DK411_JS = _DK411_JS.replace("if(settings.musicParts==null)bindLayerDrag(b,key);", "", 1)
+_DK411_JS = _DK411_JS.replace("bindLayerDrag(b,key);lane.append(b);if(key!=='text')", "if(key==='text')bindLayerDrag(b,key);lane.append(b);if(key!=='text')", 1)
+_DK411_JS = _DK411_JS.replace("let trimDrag=null;", r"""let trimDrag=null;
+let soundMove=null;
+function soundTarget(b){const key=b.closest('#edMusicLane')?'music':'voice',index=key==='music'?[...$('edMusicLane').querySelectorAll('.edmusicpart')].indexOf(b):0;const p=key==='music'?musicParts()[index]:{at:layerStart('voice'),length:layerDuration('voice'),source:settings.voiceSource||0};return p?{key,index,p:{...p}}:null}
+function soundPosition(g,delta){let lo=0,hi=Math.max(g.p.at, total()-.25);if(g.key==='music'){for(const [i,p] of musicParts().entries()){if(i===g.index)continue;if(p.at+p.length<=g.p.at+.001)lo=Math.max(lo,p.at+p.length);else if(p.at>=g.p.at+g.p.length-.001)hi=Math.min(hi,p.at-g.p.length)}}return clamp(g.p.at+delta,Math.min(lo,g.p.at),Math.max(g.p.at,hi))}
+function soundBegin(e){if(busy||loading||playing||e.button!==0||soundMove||e.target.closest('.edtrim'))return;const b=e.target.closest('#edMusicLane .edmusicpart,#edVoiceLane button');if(!b||b.disabled)return;const target=soundTarget(b);if(!target)return;e.preventDefault();e.stopImmediatePropagation();pinchView.setPointerCapture(e.pointerId);soundMove={...target,b,id:e.pointerId,x:e.clientX,scroll:pinchView.scrollLeft,moved:false,at:target.p.at}}
+function soundDrag(e){const g=soundMove;if(!g||g.id!==e.pointerId)return;e.preventDefault();e.stopImmediatePropagation();const dx=e.clientX-g.x+pinchView.scrollLeft-g.scroll;if(Math.abs(dx)>4)g.moved=true;if(!g.moved)return;g.at=soundPosition(g,dx/pixelsPerSecond);g.b.style.left=(g.at*pixelsPerSecond)+'px'}
+function soundEnd(e){const g=soundMove;if(!g||g.id!==e.pointerId)return;e.preventDefault();e.stopImmediatePropagation();soundMove=null;pinchSuppress=performance.now()+400;if(e.type!=='pointerup'){refresh();return}if(!g.moved){g.b.click();return}editLane=g.key;if(g.key==='music')musicSelected=g.index;mutate(()=>{if(g.key==='music'){const parts=musicParts().map(p=>({...p}));if(parts[g.index])parts[g.index].at=g.at;settings.musicParts=parts}else settings.voiceAt=g.at});scrub(time)}
+pinchView.addEventListener('pointerdown',soundBegin,true);pinchView.addEventListener('pointermove',soundDrag,true);pinchView.addEventListener('pointerup',soundEnd,true);pinchView.addEventListener('pointercancel',soundEnd,true);
+""",1)
+_DK411_HTML += '<style>#ed #edMusicLane button,#ed #edVoiceLane button{touch-action:none!important;cursor:grab}#ed #edMusicLane button:active,#ed #edVoiceLane button:active{cursor:grabbing}</style>'
+
+
+# Original checklist: mobile clip reorder and larger audio lanes.
+_DK411_JS = _DK411_JS.replace(
+ "moved:false};if(gesture.seek)touchSeek(e.clientX)",
+ "moved:false,heldAt:performance.now(),reorder:false,target:-1,from:[...$('edTrack').children].indexOf(e.target.closest('.edclip'))};if(gesture.seek)touchSeek(e.clientX)",1)
+_DK411_JS = _DK411_JS.replace(
+ "if(Math.abs(e.clientX-gesture.x)>4)gesture.moved=true;if(gesture.seek)touchSeek(e.clientX);else pinchView.scrollLeft=gesture.scroll+gesture.x-e.clientX",
+ r"""const dx=e.clientX-gesture.x;if(Math.abs(dx)>4){if(!gesture.moved&&gesture.from>=0&&!playing&&performance.now()-gesture.heldAt>=300)gesture.reorder=true;gesture.moved=true}if(gesture.reorder){const nodes=[...$('edTrack').children];const pos=e.clientX;let target=nodes.findIndex(b=>pos<b.getBoundingClientRect().right);if(target<0)target=nodes.length-1;gesture.target=target;nodes.forEach((b,i)=>{b.style.opacity=i===gesture.from?'.5':'';b.style.boxShadow=i===target?'inset 0 0 0 2px #aaa':''})}else if(gesture.seek)touchSeek(e.clientX);else pinchView.scrollLeft=gesture.scroll+gesture.x-e.clientX""",1)
+_DK411_JS = _DK411_JS.replace(
+ "const g=gesture;gesture=null;if(!g)return;pinchSuppress=performance.now()+400;",
+ r"""const g=gesture;gesture=null;if(!g)return;pinchSuppress=performance.now()+400;if(g.reorder){if(e.type==='pointerup'&&!playing&&!busy&&!loading&&g.target>=0&&g.from!==g.target&&clips[g.from]&&clips[g.target]){editLane='media';mutate(()=>{const [clip]=clips.splice(g.from,1);clips.splice(g.target,0,clip);selected=g.target;time=startOf(selected)});scrub(time)}else refresh();return}""",1)
+_DK411_JS = _DK411_JS.replace(
+ "else if(fingers.size===2){const [a,b]=fingers.values(),center=",
+ "else if(fingers.size===2){if(gesture?.reorder)refresh();const [a,b]=fingers.values(),center=",1)
+_DK411_HTML += r"""<style>
+#ed #edMusicLane:not(:empty),#ed #edVoiceLane:not(:empty){height:44px!important;min-height:44px!important}
+#ed #edMusicLane button,#ed #edVoiceLane button{height:40px!important;min-height:40px!important;top:2px!important}
+#ed #edMusicLane canvas,#ed #edVoiceLane canvas{opacity:.85!important}
+#ed #edTrack .edclip{cursor:grab}
+</style>"""
+
+
+# Shared transport clock, visible long-press reorder, and waveform contrast.
+_DK411_JS = _DK411_JS.replace("time=clamp(t,0,total());const p=locate(time);","time=clamp(t,0,total());clock();const p=locate(time);",1)
+_DK411_JS = _DK411_JS.replace("if(playing&&(x<view.scrollLeft||x>view.scrollLeft+view.clientWidth-16))","if(!gesture?.pinch&&!gesture?.reorder&&(x<view.scrollLeft||x>view.scrollLeft+view.clientWidth-16))",1)
+# Do not refer to gesture before its declaration during initialization.
+_DK411_JS = _DK411_JS.replace("if(!gesture?.pinch&&!gesture?.reorder&&(x<view.scrollLeft||x>view.scrollLeft+view.clientWidth-16))","if((x<view.scrollLeft||x>view.scrollLeft+view.clientWidth-16)&&!view.classList.contains('ed-reordering'))",1)
+_DK411_JS = _DK411_JS.replace("function clock(){timelineClock();","function clock(){timelineClock();",1)
+_DK411_JS = _DK411_JS.replace("const half=peak*Math.max(0,h/2-1);c.fillRect(x,h/2-half,1.5,Math.max(1,2*half))","const half=Math.min(1,Math.pow(peak,.55)*1.5)*Math.max(0,h/2-2);c.fillRect(x,h/2-half,2,Math.max(2,2*half))",1)
+_DK411_JS = _DK411_JS.replace("if(gesture.seek)touchSeek(e.clientX)}else if(fingers.size===2)","if(gesture.seek)touchSeek(e.clientX);const g=gesture;if(g.from>=0&&!playing&&clips.length>1)g.timer=setTimeout(()=>{if(gesture===g&&!g.moved&&fingers.size===1){g.reorder=true;g.target=g.from;g.nodes=[...$('edTrack').children];g.rects=g.nodes.map(b=>b.getBoundingClientRect());g.nodes[g.from].classList.add('ed-lifted');pinchView.classList.add('ed-reordering')}},300)}else if(fingers.size===2)",1)
+_DK411_JS = _DK411_JS.replace("if(gesture?.reorder)refresh();const [a,b]=fingers.values()","if(gesture?.timer)clearTimeout(gesture.timer);if(gesture?.reorder){pinchView.classList.remove('ed-reordering');refresh()}const [a,b]=fingers.values()",1)
+_DK411_JS = _DK411_JS.replace(
+ "const dx=e.clientX-gesture.x;if(Math.abs(dx)>4){if(!gesture.moved&&gesture.from>=0&&!playing&&performance.now()-gesture.heldAt>=300)gesture.reorder=true;gesture.moved=true}if(gesture.reorder){const nodes=[...$('edTrack').children];const pos=e.clientX;let target=nodes.findIndex(b=>pos<b.getBoundingClientRect().right);if(target<0)target=nodes.length-1;gesture.target=target;nodes.forEach((b,i)=>{b.style.opacity=i===gesture.from?'.5':'';b.style.boxShadow=i===target?'inset 0 0 0 2px #aaa':''})}",
+ r"""const dx=e.clientX-gesture.x;if(Math.abs(dx)>4){gesture.moved=true;if(gesture.timer&&!gesture.reorder)clearTimeout(gesture.timer)}if(gesture.reorder){const g=gesture,nodes=g.nodes,rects=g.rects;if(!nodes||!rects)return;const pos=e.clientX;let target=rects.findIndex(r=>pos<r.left+r.width/2);if(target<0)target=nodes.length;target=clamp(target>g.from?target-1:target,0,nodes.length-1);g.target=target;nodes.forEach((b,i)=>{const shift=i===g.from?dx:g.from<target&&i>g.from&&i<=target?-rects[g.from].width:g.from>target&&i>=target&&i<g.from?rects[g.from].width:0;b.style.setProperty('transform','translateX('+shift+'px)'+(i===g.from?' translateY(-3px)':''),'important')})}""",1)
+_DK411_JS = _DK411_JS.replace("if(g.reorder){if(e.type==='pointerup'","if(g.timer)clearTimeout(g.timer);if(g.reorder){pinchView.classList.remove('ed-reordering');if(e.type==='pointerup'",1)
+_DK411_JS = _DK411_JS.replace("selected=g.target;time=startOf(selected)});scrub(time)","selected=g.target;time=startOf(selected)});scrub(time);status('Klip '+(g.target+1)+'. sıraya taşındı.')",1)
+_DK411_HTML += r"""<style>
+#ed #edMusicLane canvas,#ed #edVoiceLane canvas{opacity:1!important}
+#ed #edTrack .edclip{transition:transform .12s ease}
+#ed #edTrack .edclip.ed-lifted{z-index:5!important;outline:2px solid #fff!important;opacity:.9!important;transform:translateY(-3px);transition:none!important;box-shadow:0 2px 8px #0009}
+</style>"""
+
+
+# Larger mobile editing preview; preserve canvas aspect ratio and fullscreen mode.
+_DK411_HTML += r"""<style>
+@media(max-width:600px) and (orientation:portrait){
+#ed .edpreviewgroup .edpreview:not(:fullscreen){height:clamp(240px,48dvh,480px)!important}
+}
+</style>"""
+
+# Stage 5 compact approved mobile layout and immediate text editing.
+_DK411_JS = _DK411_JS.replace("selectTab('clip');", "selectTab('clip');",1)
+_DK411_JS = _DK411_JS.replace("for(const b of $('edRatios').querySelectorAll('button'))b.onclick=", r"""let textBefore=null;
+$('edText').oninput=()=>{if(busy||playing||loading)return;if(textBefore===null)textBefore=snap();settings.text=$('edText').value;draw(time);timelineRefresh()};
+$('edText').onchange=()=>{if(textBefore!==null){past.push(textBefore);if(past.length>25)past.shift();future=[];textBefore=null;refresh();draw(time)}};
+for(const b of $('edRatios').querySelectorAll('button'))b.onclick=""",1)
+_DK411_HTML += r"""<style>
+#ed .edtransport #edExpand{position:static!important;flex:0 0 32px;min-width:32px!important;width:32px!important;height:32px!important;min-height:32px!important}
+#ed .edtrackhead>span{display:none!important}
+#ed .edtrackhead{justify-content:flex-end;margin:0!important}
+#ed .edquick{display:none!important}
+#ed #edTools{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;justify-content:flex-start!important;scrollbar-width:none;touch-action:pan-x}
+#ed #edTools::-webkit-scrollbar{display:none}
+#ed #edTools button{flex:0 0 58px!important;min-width:58px!important;max-width:58px!important}
+#ed #edMusicLane:not(:empty),#ed #edVoiceLane:not(:empty){height:49px!important;min-height:49px!important}
+#ed #edMusicLane button,#ed #edVoiceLane button{height:45px!important;min-height:45px!important;background:#34244e!important}
+#ed #edTextLane:not(:empty){height:30px!important}
+#ed #edTextLane button{background:#51357a!important;color:#fff!important;height:27px!important}
+@media(max-width:600px) and (orientation:portrait){
+#ed,#ed.ed-controls-open{height:100dvh!important;min-height:0!important;max-height:100dvh!important;overflow:hidden!important;display:flex!important;flex-direction:column;gap:3px;padding:4px 7px calc(5px + env(safe-area-inset-bottom))!important}
+#ed .edhead,#ed .edworkspace,#ed #edTools{flex:0 0 auto}
+#ed .edpreviewgroup{flex:1 1 0;min-height:85px;display:flex;flex-direction:column;margin:0!important;padding:0!important}
+#ed .edpreviewgroup .edpreview{flex:1 1 0;height:auto!important;min-height:0!important}
+#ed .edtransport{flex:0 0 auto}
+#ed #edStatus{min-height:0;margin:0;font-size:10px;max-height:24px;overflow:auto}
+#ed .edsettingswrap{flex:0 1 auto;max-height:25dvh!important;overflow:auto!important;overscroll-behavior:contain!important}
+#ed .edsettingswrap .edpanel{margin:0!important;padding:5px!important}
+#ed .edclosepanel{min-height:28px!important;padding:2px!important}
+#ed #edTools{margin:0!important;padding:3px!important;position:relative!important;bottom:auto!important}
+#ed .edfoot{display:none}
+#ed.ed-expanded .edworkspace,#ed.ed-expanded #edTools,#ed.ed-expanded .edsettingswrap{display:none!important}
+#ed #edResultPanel:not([hidden]){position:absolute;inset:10% 8px auto;max-height:80dvh;overflow:auto;z-index:30}
+}
+</style>"""
+_DK411_JS += r"""
+(()=>{
+ const root=document.getElementById('ed'),tools=document.getElementById('edTools'),quick=root?.querySelector('.edquick'),expand=document.getElementById('edExpand'),transport=root?.querySelector('.edtransport');
+ if(!tools||!quick||!expand||!transport)return;
+ transport.append(expand);
+ const buttons=[...quick.querySelectorAll('button'),...tools.querySelectorAll('button')];
+ const used=new Set();
+ for(const label of ['Böl','Sil','Metin','Ses','Efekt','Animasyon','Medya','Bindirme','Düzenle','Altyazı','AI Araç','Format']){
+ const b=buttons.find(x=>!used.has(x)&&!x.hidden&&(x.getAttribute('aria-label')===label||x.textContent.trim()===label));
+ if(b){used.add(b);tools.append(b);if(b.dataset.tab)b.addEventListener('click',()=>root.classList.add('ed-controls-open'))}
+ }
+ for(const b of buttons)if(!used.has(b)&&!b.hidden){tools.append(b)}
+ // Keep the isolated preview banner from consuming editor space.
+ const banner=root.previousElementSibling;if(banner?.tagName==='P'&&banner.textContent.includes('bağımsız editör'))banner.hidden=true;
+})();
+"""
+
+# Stage 5: text transforms and timed animations in the shared preview/export renderer.
+_DK411_HTML = _DK411_HTML.replace('</select></div></div><p>Metnin başlangıcını zaman çizelgesinde taşıyabilirsin.</p>', '</select></div></div><p>Metnin başlangıcını zaman çizelgesinde taşıyabilirsin.</p>',1)
+_DK411_JS = _DK411_JS.replace("if(settings.text&&t>=layerStart('text')){const y=settings.pos==='top'?h*.12:settings.pos==='center'?h*.5:h*.87,fs=Math.round(w*settings.size);ctx.font=`bold ${fs}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=Math.max(2,fs*.12);ctx.strokeStyle='#000';ctx.fillStyle='#fff';ctx.strokeText(settings.text,w/2,y,w*.9);ctx.fillText(settings.text,w/2,y,w*.9)}",r"""if(settings.text&&t>=layerStart('text')&&t<=layerStart('text')+layerDuration('text')){const local=t-layerStart('text'),remaining=layerDuration('text')-local,span=Math.min(.6,layerDuration('text')/2),enter=clamp(local/Math.max(.01,span),0,1),exit=clamp(remaining/Math.max(.01,span),0,1);let x=(settings.textX??.5)*w,y=(settings.textY??(settings.pos==='top'?.12:settings.pos==='center'?.5:.87))*h,scale=1,alpha=1;const anim=settings.textAnim||'none',out=settings.textOut||'none';if(anim==='fade')alpha*=enter;if(anim==='slide')y+=(1-enter)*h*.15;if(anim==='zoom')scale*=.5+.5*enter;if(anim==='pulse')scale*=1+.08*Math.sin(local*8);if(out==='fade')alpha*=exit;if(out==='slide')y-=(1-exit)*h*.15;if(out==='zoom')scale*=.5+.5*exit;const fs=Math.max(1,Math.round(w*settings.size*scale));ctx.save();ctx.globalAlpha=alpha;ctx.font=`bold ${fs}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=Math.max(2,fs*.12);ctx.strokeStyle='#000';ctx.fillStyle='#fff';ctx.strokeText(settings.text,x,y,w*.9);ctx.fillText(settings.text,x,y,w*.9);ctx.restore()}""",1)
+_DK411_JS = _DK411_JS.replace("function layerDuration(key){if(key==='music'", "function layerDuration(key){if(key==='text')return Math.max(0,Math.min(total()-layerStart('text'),settings.textLength??total()));if(key==='music'",1)
+_DK411_JS = _DK411_JS.replace("settings.text=$('edText').value;draw(time);timelineRefresh()", "settings.text=$('edText').value;if(settings.text&&(time<layerStart('text')||time>layerStart('text')+layerDuration('text')))time=layerStart('text');draw(time);timelineRefresh();clock()",1)
+_DK411_JS = _DK411_JS.replace("settings[key]=num?Number(v):v;if(key==='quality')", "settings[key]=num?Number(v):v;if(key==='pos')delete settings.textY;if(key==='quality')",1)
+_DK411_JS = _DK411_JS.replace("function selectTab(tab){",r"""function selectTab(tab){root.dataset.edTab=tab;""",1)
+_DK411_JS = _DK411_JS.replace("function selectTab(tab){root.dataset.edTab=tab;",r"""function selectTab(tab){root.dataset.edTab=tab;""",1)
+_DK411_JS = _DK411_JS.replace("let textBefore=null;",r"""let textBefore=null;
+const textPanel=root.querySelector('[data-panel=text]');
+const textExtra=document.createElement('div');textExtra.innerHTML='<div class="edgrid"><div><label for="edTextAnim">Giriş / hareket</label><select id="edTextAnim"><option value="none">Yok</option><option value="fade">Belirme</option><option value="slide">Kayma</option><option value="zoom">Yakınlaşma</option><option value="pulse">Nabız</option></select></div><div><label for="edTextOut">Çıkış</label><select id="edTextOut"><option value="none">Yok</option><option value="fade">Solma</option><option value="slide">Kayma</option><option value="zoom">Küçülme</option></select></div></div><label for="edTextLength">Metin süresi (sn)</label><input id="edTextLength" type="number" min=".25" max="30" step=".25" placeholder="Video sonuna kadar">';
+textPanel.append(textExtra);
+for(const [id,key] of [['edTextAnim','textAnim'],['edTextOut','textOut'],['edTextLength','textLength']])$(id).onchange=()=>{mutate(()=>{settings[key]=id==='edTextLength'?($(id).value?clamp(Number($(id).value)||.25,.25,30):null):$(id).value});};
+const textPointers=new Map();let textGesture=null;
+function textCenter(){return {x:settings.textX??.5,y:settings.textY??(settings.pos==='top'?.12:settings.pos==='center'?.5:.87)}}
+function textDistance(){const [a,b]=textPointers.values();return a&&b?Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)):1}
+cv.addEventListener('pointerdown',e=>{if(root.dataset.edTab!=='text'||!settings.text||busy||playing||loading||!clips.length||time<layerStart('text')||time>layerStart('text')+layerDuration('text'))return;const r=cv.getBoundingClientRect(),p=textCenter();if(!textGesture){const fs=settings.size*r.width;ctx.save();ctx.font='bold '+Math.round(cv.width*settings.size)+'px system-ui';const tw=Math.min(r.width*.9,ctx.measureText(settings.text).width*r.width/cv.width);ctx.restore();if(Math.abs(e.clientX-r.left-p.x*r.width)>tw/2+24||Math.abs(e.clientY-r.top-p.y*r.height)>fs/2+24)return;textGesture={before:snap(),x:e.clientX,y:e.clientY,center:p,size:settings.size,moved:false}}e.preventDefault();cv.setPointerCapture(e.pointerId);textPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(textPointers.size===2){textGesture.distance=textDistance();textGesture.size=settings.size}},true);
+cv.addEventListener('pointermove',e=>{if(!textGesture||!textPointers.has(e.pointerId))return;e.preventDefault();textPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});const g=textGesture,r=cv.getBoundingClientRect();if(textPointers.size===2){settings.size=clamp(g.size*textDistance()/g.distance,.02,.3);g.moved=true}else if(textPointers.size===1){settings.textX=clamp(g.center.x+(e.clientX-g.x)/r.width,.05,.95);settings.textY=clamp(g.center.y+(e.clientY-g.y)/r.height,.05,.95);g.moved=true}draw(time)},true);
+function endTextGesture(e){if(!textGesture||!textPointers.has(e.pointerId))return;textPointers.delete(e.pointerId);const g=textGesture;if(textPointers.size){const p=textPointers.values().next().value;g.x=p.x;g.y=p.y;g.center=textCenter();g.size=settings.size;return}textGesture=null;if(g.moved){past.push(g.before);if(past.length>25)past.shift();future=[];refresh();draw(time)}}
+cv.addEventListener('pointerup',endTextGesture,true);cv.addEventListener('pointercancel',endTextGesture,true);
+""",1)
+_DK411_JS = _DK411_JS.replace("$('edTextSize').value=settings.size;",r"""if(![...$('edTextSize').options].some(o=>Number(o.value)===settings.size)){const custom=$('edTextSize').querySelector('option[data-custom]')||document.createElement('option');custom.dataset.custom='1';custom.value=String(settings.size);custom.textContent='Özel';$('edTextSize').append(custom)}$('edTextSize').value=settings.size;for(const [id,key,def] of [['edTextAnim','textAnim','none'],['edTextOut','textOut','none'],['edTextLength','textLength','']]){const el=$(id);if(el){el.value=settings[key]??def;el.disabled=busy||playing||loading}}""",1)
+_DK411_HTML += '<style>#ed[data-ed-tab=text] #edCanvas{touch-action:none!important;cursor:move}#ed #edTextLane button{touch-action:none!important}</style>'
+
+# Stage 5: direct text removal handle, UI-only (never exported).
+_DK411_JS = _DK411_JS.replace("function textDistance(){",r"""const textRemove=document.createElement('button');textRemove.type='button';textRemove.id='edTextRemoveHandle';textRemove.textContent='×';textRemove.setAttribute('aria-label','Seçili metni sil');textRemove.hidden=true;cv.parentElement.append(textRemove);
+function syncTextRemove(){const visible=root.dataset.edTab==='text'&&root.classList.contains('ed-controls-open')&&!!settings.text&&!!clips.length&&!busy&&!playing&&!loading&&time>=layerStart('text')&&time<=layerStart('text')+layerDuration('text');textRemove.hidden=!visible;if(!visible)return;const r=cv.getBoundingClientRect(),v=cv.parentElement.getBoundingClientRect(),p=textCenter(),fs=settings.size*r.width;ctx.save();ctx.font='bold '+Math.round(cv.width*settings.size)+'px system-ui';const tw=Math.min(r.width*.9,ctx.measureText(settings.text).width*r.width/cv.width);ctx.restore();textRemove.style.left=clamp(r.left-v.left+p.x*r.width+tw/2+4,r.left-v.left+12,r.right-v.left-12)+'px';textRemove.style.top=clamp(r.top-v.top+p.y*r.height-fs/2-6,r.top-v.top+12,r.bottom-v.top-12)+'px'}
+textRemove.addEventListener('pointerdown',e=>e.stopPropagation());textRemove.onclick=e=>{e.stopPropagation();if(busy||playing||loading)return;textBefore=null;mutate(()=>{settings.text='';settings.textAt=0;settings.textLength=null;delete settings.textX;delete settings.textY});syncTextRemove()};
+new MutationObserver(syncTextRemove).observe(root,{attributes:true,attributeFilter:['class','data-ed-tab']});if(window.ResizeObserver)new ResizeObserver(syncTextRemove).observe(cv);
+function textDistance(){""",1)
+_DK411_JS = _DK411_JS.replace("function draw(t){", "function draw(t){queueMicrotask(syncTextRemove);",1)
+_DK411_HTML += '<style>#ed #edTextRemoveHandle{position:absolute!important;z-index:8!important;transform:translate(-50%,-50%);width:25px!important;height:25px!important;min-height:25px!important;padding:0!important;border-radius:50%!important;background:#202025!important;border:1px solid #eee!important;color:#fff!important;font-size:20px;line-height:21px;touch-action:manipulation}</style>'
+
+# Stage 5 correction: single fullscreen control and reliable two-finger text gestures.
+_DK411_HTML += r"""<style>
+#ed .edtrackhead{display:none!important}
+#ed[data-ed-tab=text] #edViewport,#ed[data-ed-tab=text] #edCanvas{touch-action:none!important}
+</style>"""
+_DK411_JS = _DK411_JS.replace("cv.addEventListener('pointerdown',e=>{if(root.dataset.edTab", "cv.parentElement.addEventListener('pointerdown',e=>{if(e.target.closest('button')||root.dataset.edTab",1)
+_DK411_JS = _DK411_JS.replace("if(Math.abs(e.clientX-r.left-p.x*r.width)>tw/2+24||Math.abs(e.clientY-r.top-p.y*r.height)>fs/2+24)return;", "if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return;",1)
+_DK411_JS = _DK411_JS.replace("e.preventDefault();cv.setPointerCapture(e.pointerId);textPointers.set", "e.preventDefault();e.stopPropagation();cv.parentElement.setPointerCapture(e.pointerId);textPointers.set",1)
+_DK411_JS = _DK411_JS.replace("cv.addEventListener('pointermove',e=>{if(!textGesture", "cv.parentElement.addEventListener('pointermove',e=>{if(!textGesture",1)
+_DK411_JS = _DK411_JS.replace("cv.addEventListener('pointerup',endTextGesture,true);cv.addEventListener('pointercancel',endTextGesture,true);", "cv.parentElement.addEventListener('pointerup',endTextGesture,true);cv.parentElement.addEventListener('pointercancel',endTextGesture,true);",1)
+
+# Stage 5: visible selection bounds and unobstructed text editing.
+_DK411_JS = _DK411_JS.replace("function syncTextRemove(){",r"""const textOutline=document.createElement('div');textOutline.id='edTextOutline';textOutline.hidden=true;cv.parentElement.insertBefore(textOutline,textRemove);
+function syncTextRemove(){""",1)
+_DK411_JS = _DK411_JS.replace("textRemove.hidden=!visible;if(!visible)return;", "textRemove.hidden=!visible;textOutline.hidden=!visible;if(!visible)return;",1)
+_DK411_JS = _DK411_JS.replace("ctx.restore();textRemove.style.left=",r"""ctx.restore();const left=r.left-v.left+p.x*r.width,top=r.top-v.top+p.y*r.height;Object.assign(textOutline.style,{left:left+'px',top:top+'px',width:Math.max(24,tw+12)+'px',height:Math.max(22,fs+12)+'px'});textRemove.style.left=""",1)
+_DK411_HTML += r"""<style>
+#ed #edTextOutline{position:absolute;z-index:6;pointer-events:none;transform:translate(-50%,-50%);border:1px dashed #e5caff;box-shadow:0 0 2px #151019;box-sizing:border-box}
+#ed[data-ed-tab=text].ed-controls-open #edCenterPlay{display:none!important}
+@media(max-width:600px) and (orientation:portrait){
+#ed .edpreviewgroup{flex:1 0 0;min-height:calc(37dvh + 34px)!important}
+#ed .edworkspace{flex:0 1 auto;min-height:0;overflow-y:auto}
+#ed .edsettingswrap{flex:0 1 auto;min-height:0;max-height:22dvh!important}
+#ed .edsettingswrap textarea#edText{height:40px!important;min-height:40px!important}
+#ed .edsettingswrap .edpanel label{margin:2px 0!important}
+#ed.ed-expanded .edpreviewgroup{min-height:0!important}
+}
+</style>"""
+
+# Approved reference plan: fixed preview, contextual single toolbar, compact text panel,
+# selection handles, independent text segments, styles, templates, animation and export.
+# This increment implements the panel, styles, rotation and contextual text toolbar.
+_DK411_JS = _DK411_JS.replace("ctx.globalAlpha=alpha;ctx.font=`bold ${fs}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=Math.max(2,fs*.12);ctx.strokeStyle='#000';ctx.fillStyle='#fff';ctx.strokeText(settings.text,x,y,w*.9);ctx.fillText(settings.text,x,y,w*.9);",r"""ctx.globalAlpha=alpha;ctx.translate(x,y);ctx.rotate((settings.textRotation||0)*Math.PI/180);ctx.font=(settings.textWeight||'bold')+' '+fs+'px '+(settings.textFont||'system-ui');ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=Math.max(1,fs*.12);ctx.strokeStyle=settings.textStroke||'#000';ctx.fillStyle=settings.textColor||'#fff';if(settings.textEffect==='glow'){ctx.shadowColor=settings.textColor||'#fff';ctx.shadowBlur=fs*.35}else if(settings.textEffect==='shadow'){ctx.shadowColor='#000';ctx.shadowBlur=fs*.15;ctx.shadowOffsetY=fs*.12}if(settings.textEffect!=='plain')ctx.strokeText(settings.text,0,0,w*.9);ctx.fillText(settings.text,0,0,w*.9);""",1)
+_DK411_JS = _DK411_JS.replace("textPanel.append(textExtra);",r"""textPanel.append(textExtra);
+const textOptions=document.createElement('div');textOptions.innerHTML='<div class="edTextTabs"><button type="button" data-text-tab="style">Stiller</button><button type="button" data-text-tab="font">Yazı tipleri</button><button type="button" data-text-tab="effect">Efektler</button><button type="button" data-text-tab="anim">Animasyon</button><button type="button" data-text-tab="timing">Süre</button></div><div data-text-page="style" class="edgrid"><div><label>Renk</label><input id="edTextColor" type="color" value="#ffffff"></div><div><label>Kalınlık</label><select id="edTextWeight"><option value="bold">Kalın</option><option value="normal">Normal</option></select></div></div><div data-text-page="font" hidden><select id="edTextFont"><option value="system-ui">Standart</option><option value="serif">Klasik</option><option value="monospace">Daktilo</option><option value="cursive">El yazısı</option></select></div><div data-text-page="effect" hidden><select id="edTextEffect"><option value="outline">Kenarlık</option><option value="plain">Sade</option><option value="shadow">Gölge</option><option value="glow">Parlama</option></select></div><div data-text-page="anim" hidden></div><div data-text-page="timing" hidden></div>';
+textPanel.insertBefore(textOptions,textExtra);
+textOptions.querySelector('[data-text-page=anim]').append(textExtra.firstElementChild);
+while(textExtra.firstChild)textOptions.querySelector('[data-text-page=timing]').append(textExtra.firstChild);
+textExtra.remove();
+for(const b of textOptions.querySelectorAll('[data-text-tab]'))b.onclick=()=>{for(const p of textOptions.querySelectorAll('[data-text-page]'))p.hidden=p.dataset.textPage!==b.dataset.textTab;for(const x of textOptions.querySelectorAll('[data-text-tab]'))x.setAttribute('aria-pressed',String(x===b))};
+for(const [id,key] of [['edTextColor','textColor'],['edTextWeight','textWeight'],['edTextFont','textFont'],['edTextEffect','textEffect']])$(id).onchange=()=>mutate(()=>{settings[key]=$(id).value});
+const textConfirm=document.createElement('button');textConfirm.type='button';textConfirm.textContent='✓';textConfirm.id='edTextConfirm';textConfirm.setAttribute('aria-label','Metni onayla');$('edText').after(textConfirm);textConfirm.onclick=()=>{$('edText').blur();root.classList.remove('ed-controls-open');draw(time)};
+""",1)
+_DK411_JS = _DK411_JS.replace("function textDistance(){",r"""const textRotate=document.createElement('button');textRotate.type='button';textRotate.id='edTextRotate';textRotate.textContent='↻';textRotate.hidden=true;textRotate.setAttribute('aria-label','Metni döndür');cv.parentElement.append(textRotate);
+let rotateDrag=null;
+textRotate.addEventListener('pointerdown',e=>{if(busy||playing||loading)return;e.preventDefault();e.stopPropagation();const r=cv.getBoundingClientRect(),p=textCenter(),x=r.left+p.x*r.width,y=r.top+p.y*r.height;rotateDrag={id:e.pointerId,x,y,angle:Math.atan2(e.clientY-y,e.clientX-x),start:settings.textRotation||0,before:snap()};textRotate.setPointerCapture(e.pointerId)});
+textRotate.addEventListener('pointermove',e=>{const g=rotateDrag;if(!g||g.id!==e.pointerId)return;settings.textRotation=Math.round((g.start+(Math.atan2(e.clientY-g.y,e.clientX-g.x)-g.angle)*180/Math.PI+540)%360-180);draw(time)});
+function finishRotate(e){if(!rotateDrag||rotateDrag.id!==e.pointerId)return;past.push(rotateDrag.before);if(past.length>25)past.shift();future=[];rotateDrag=null;refresh();draw(time)}
+textRotate.addEventListener('pointerup',finishRotate);textRotate.addEventListener('pointercancel',finishRotate);
+function textDistance(){""",1)
+_DK411_JS = _DK411_JS.replace("textOutline.hidden=!visible;if(!visible)return;", "textOutline.hidden=!visible;textRotate.hidden=!visible;if(!visible)return;",1)
+_DK411_JS = _DK411_JS.replace("height:Math.max(22,fs+12)+'px'});textRemove.style.left=", "height:Math.max(22,fs+12)+'px',transform:'translate(-50%,-50%) rotate('+(settings.textRotation||0)+'deg)'});textRotate.style.left=clamp(left-tw/2-4,r.left-v.left+12,r.right-v.left-12)+'px';textRotate.style.top=clamp(top+fs/2+6,r.top-v.top+12,r.bottom-v.top-12)+'px';textRemove.style.left=",1)
+_DK411_JS = _DK411_JS.replace("ctx.font='bold '+Math.round(cv.width*settings.size)+'px system-ui';", "ctx.font=(settings.textWeight||'bold')+' '+Math.round(cv.width*settings.size)+'px '+(settings.textFont||'system-ui');")
+_DK411_HTML += r"""<style>
+#ed #edCenterPlay{display:none!important}
+#ed .edTextTabs{display:flex;overflow-x:auto;gap:4px;scrollbar-width:none}
+#ed .edTextTabs button{flex:0 0 auto;white-space:nowrap;min-height:29px!important;font-size:11px;padding:4px 7px!important}
+#ed .edTextTabs button[aria-pressed=true]{border-color:#b58cff!important}
+#ed [data-panel=text]{position:relative}
+#ed #edText{width:calc(100% - 39px)!important}
+#ed #edTextConfirm{vertical-align:top;width:34px;min-height:34px!important;padding:3px!important;margin-left:3px!important}
+#ed #edTextRotate{position:absolute!important;z-index:8!important;transform:translate(-50%,-50%);width:25px!important;height:25px!important;min-height:25px!important;padding:0!important;border-radius:50%!important;background:#202025!important;border:1px solid #eee!important;color:white!important;touch-action:none}
+</style>"""
+
+# Stage 5 follow-up: contextual toolbar, text templates, resize handle and alignment.
+_DK411_JS = _DK411_JS.replace("const textPointers=new Map();",r"""const templatePage=document.createElement('div');templatePage.dataset.textPage='templates';templatePage.hidden=true;
+const templateTab=document.createElement('button');templateTab.type='button';templateTab.textContent='Şablonlar';templateTab.dataset.textTab='templates';textOptions.querySelector('.edTextTabs').prepend(templateTab);textOptions.append(templatePage);
+templateTab.onclick=()=>{for(const p of textOptions.querySelectorAll('[data-text-page]'))p.hidden=p!==templatePage;for(const x of textOptions.querySelectorAll('[data-text-tab]'))x.setAttribute('aria-pressed',String(x===templateTab))};
+for(const [label,color,font,effect] of [['Klasik','#ffffff','serif','outline'],['Neon','#d4a8ff','system-ui','glow'],['Minimal','#ffffff','system-ui','plain'],['Altın','#ffd477','serif','shadow']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.style.fontFamily=font;b.style.setProperty('color',color,'important');b.onclick=()=>mutate(()=>{settings.textColor=color;settings.textFont=font;settings.textEffect=effect});templatePage.append(b)}
+const textPointers=new Map();""",1)
+_DK411_JS = _DK411_JS.replace("function textDistance(){",r"""const textScale=document.createElement('button');textScale.type='button';textScale.id='edTextScale';textScale.textContent='⤢';textScale.hidden=true;textScale.setAttribute('aria-label','Metni köşeden boyutlandır');cv.parentElement.append(textScale);
+let scaleDrag=null;
+textScale.addEventListener('pointerdown',e=>{if(busy||playing||loading)return;e.preventDefault();e.stopPropagation();const r=cv.getBoundingClientRect(),p=textCenter(),x=r.left+p.x*r.width,y=r.top+p.y*r.height;scaleDrag={id:e.pointerId,x,y,d:Math.max(1,Math.hypot(e.clientX-x,e.clientY-y)),size:settings.size,before:snap()};textScale.setPointerCapture(e.pointerId)});
+textScale.addEventListener('pointermove',e=>{const g=scaleDrag;if(!g||g.id!==e.pointerId)return;settings.size=clamp(g.size*Math.hypot(e.clientX-g.x,e.clientY-g.y)/g.d,.02,.3);draw(time)});
+function finishScale(e){if(!scaleDrag||scaleDrag.id!==e.pointerId)return;past.push(scaleDrag.before);if(past.length>25)past.shift();future=[];scaleDrag=null;refresh();draw(time)}
+textScale.addEventListener('pointerup',finishScale);textScale.addEventListener('pointercancel',finishScale);
+function textDistance(){""",1)
+_DK411_JS = _DK411_JS.replace("textRotate.hidden=!visible;if(!visible)return;", "textRotate.hidden=!visible;textScale.hidden=!visible;if(!visible)return;",1)
+_DK411_JS = _DK411_JS.replace("textRemove.style.left=clamp(", "textScale.style.left=clamp(left+tw/2+4,r.left-v.left+12,r.right-v.left-12)+'px';textScale.style.top=clamp(top+fs/2+6,r.top-v.top+12,r.bottom-v.top-12)+'px';textRemove.style.left=clamp(",1)
+_DK411_JS = _DK411_JS.replace("g.moved=true}draw(time)},true);", "g.moved=true;if(Math.abs(settings.textX-.5)<.025)settings.textX=.5;if(Math.abs(settings.textY-.5)<.025)settings.textY=.5}draw(time)},true);",1)
+_DK411_HTML += r"""<style>
+#ed #edTextScale{position:absolute!important;z-index:8!important;transform:translate(-50%,-50%);width:25px!important;height:25px!important;min-height:25px!important;padding:0!important;border-radius:50%!important;background:#202025!important;border:1px solid #eee!important;color:#fff!important;touch-action:none}
+#ed [data-text-page=templates]:not([hidden]){display:flex;overflow-x:auto;gap:4px}
+#ed #edTools[data-context=text] button:not([data-text-context]){display:none!important}
+#ed #edTools:not([data-context=text]) button[data-text-context]{display:none!important}
+</style>"""
+_DK411_JS += r"""
+(()=>{
+const root=document.getElementById('ed'),tools=document.getElementById('edTools');if(!root||!tools)return;
+const make=(label,action)=>{const b=document.createElement('button');b.type='button';b.dataset.textContext='1';b.textContent=label;b.onclick=action;tools.append(b)};
+make('‹ Geri',()=>{root.classList.remove('ed-controls-open');root.dataset.edTab='clip';tools.dataset.context='';});
+make('Metin',()=>{root.classList.add('ed-controls-open');document.getElementById('edText').focus()});
+for(const [label,tab] of [['Stil','style'],['Yazı tipi','font'],['Efekt','effect'],['Animasyon','anim'],['Süre','timing'],['Şablon','templates']])make(label,()=>{root.classList.add('ed-controls-open');root.querySelector('[data-text-tab='+tab+']')?.click()});
+const sync=()=>{tools.dataset.context=root.dataset.edTab==='text'?'text':''};
+new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-ed-tab']});sync();
+})();
+"""
+
+# Reference interaction: text editor replaces the lower workspace temporarily,
+# confirmation returns to timeline with selected text controls intact.
+_DK411_JS = _DK411_JS.replace("textConfirm.onclick=()=>{$('edText').blur();root.classList.remove('ed-controls-open');draw(time)}", "textConfirm.onclick=()=>{$('edText').blur();root.classList.remove('ed-controls-open');draw(time)}",1)
+_DK411_JS = _DK411_JS.replace("root.dataset.edTab=tab;for(const p", "if(tab==='text'&&!clips.length){status('Önce medya ekle.');return}root.dataset.edTab=tab;for(const p",1)
+_DK411_JS = _DK411_JS.replace("root.dataset.edTab==='text'&&root.classList.contains('ed-controls-open')&&!!settings.text", "root.dataset.edTab==='text'&&!!settings.text",1)
+_DK411_HTML += r"""<style>
+#ed .edclosepanel{display:none!important}
+#ed[data-ed-tab=text] [data-panel=text]>label[for=edText],#ed[data-ed-tab=text] [data-panel=text]>p,#ed[data-ed-tab=text] [data-panel=text]>.edgrid{display:none!important}
+#ed[data-ed-tab=text] .edsettingswrap{flex:0 1 auto;min-height:0}
+#ed .edTextTabs{margin:5px 0}
+#ed #edTools[data-context=text] button[data-text-context]{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+#ed #edTools[data-context=text] button[data-text-context] svg{width:21px;height:21px}
+#ed[data-ed-tab=text].ed-controls-open .edworkspace,#ed[data-ed-tab=text].ed-controls-open #edTools{display:none!important}
+#ed[data-ed-tab=text].ed-controls-open .edsettingswrap{flex:0 1 40%;max-height:40dvh!important;overflow:auto!important}
+#ed[data-ed-tab=text].ed-controls-open .edpreviewgroup{min-height:0!important;flex:1 1 0}
+#ed[data-ed-tab=text] [data-text-page=templates]:not([hidden]){display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#ed[data-ed-tab=text] [data-text-page=templates] button{min-height:54px!important;font-size:15px}
+</style>"""
+_DK411_JS += r"""
+(()=>{
+const root=document.getElementById('ed'),tools=document.getElementById('edTools'),track=document.getElementById('edTrack'),panel=root?.querySelector('[data-panel=text]');if(!root||!tools||!track||!panel)return;
+const input=document.getElementById('edText'),confirm=document.getElementById('edTextConfirm');
+const icons=['M15 5l-7 7 7 7','M4 5h16M12 5v14M8 19h8','M4 18l6-12 6 12M7 13h6','M4 19l7-14 7 14M7 14h8','M12 3l2 6 6 3-6 2-2 7-2-7-7-2 7-3z','M6 4l14 8-14 8z','M12 6v6l4 2M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20','M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z'];
+[...tools.querySelectorAll('[data-text-context]')].forEach((b,i)=>{const label=b.textContent;b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[i]+'"/></svg><small></small>';b.querySelector('small').textContent=label});
+const sync=()=>{const empty=!track.querySelector('.edclip');const text=tools.querySelector('[data-tab=text]');if(text)text.disabled=empty;if(empty&&root.dataset.edTab==='text'){root.dataset.edTab='clip';root.classList.remove('ed-controls-open')}};
+new MutationObserver(sync).observe(track,{childList:true});sync();
+const activate=()=>{if(root.dataset.edTab==='text'&&root.classList.contains('ed-controls-open')){if(!input.value)panel.querySelector('[data-text-tab=templates]')?.click()}};
+new MutationObserver(activate).observe(root,{attributes:true,attributeFilter:['class']});
+root.addEventListener('click',e=>{const b=e.target.closest('#edTextLane button');if(b){root.classList.remove('ed-controls-open');root.dataset.edTab='text'}});
+})();
+"""
+
+# Stage 5 test 26: capture text-lane drag before generic timeline gestures.
+_DK411_JS = _DK411_JS.replace("function soundBegin(e){",r"""let textLaneDrag=null;
+function textLaneBegin(e){const b=e.target.closest('#edTextLane button');if(!b||b.disabled||busy||loading||playing||textLaneDrag||e.button!==0)return;e.preventDefault();e.stopImmediatePropagation();pinchView.setPointerCapture(e.pointerId);textLaneDrag={id:e.pointerId,b,x:e.clientX,scroll:pinchView.scrollLeft,at:layerStart('text'),length:layerDuration('text'),next:layerStart('text'),moved:false}}
+function textLaneMove(e){const g=textLaneDrag;if(!g||g.id!==e.pointerId)return;e.preventDefault();e.stopImmediatePropagation();const dx=e.clientX-g.x+pinchView.scrollLeft-g.scroll;if(Math.abs(dx)>4)g.moved=true;if(!g.moved)return;g.next=clamp(g.at+dx/pixelsPerSecond,0,Math.max(0,total()-g.length));g.b.style.left=(g.next*pixelsPerSecond)+'px'}
+function textLaneEnd(e){const g=textLaneDrag;if(!g||g.id!==e.pointerId)return;e.preventDefault();e.stopImmediatePropagation();textLaneDrag=null;pinchSuppress=performance.now()+400;if(e.type!=='pointerup'){refresh();return}if(!g.moved){g.b.click();return}mutate(()=>{settings.textAt=g.next;settings.textLength=g.length});scrub(time)}
+pinchView.addEventListener('pointerdown',textLaneBegin,true);pinchView.addEventListener('pointermove',textLaneMove,true);pinchView.addEventListener('pointerup',textLaneEnd,true);pinchView.addEventListener('pointercancel',textLaneEnd,true);
+function soundBegin(e){""",1)
+# A newly inserted text defaults to a movable three-second segment.
+_DK411_JS = _DK411_JS.replace("settings.text=$('edText').value;if(settings.text", "const wasEmpty=!settings.text;settings.text=$('edText').value;if(wasEmpty&&settings.text){settings.textAt=clamp(time,0,Math.max(0,total()-.25));settings.textLength=Math.min(3,total()-settings.textAt)}if(settings.text",1)
+_DK411_HTML += '<style>#ed #edTextLane button{cursor:grab;touch-action:none!important}#ed #edTextLane button:active{cursor:grabbing}</style>'
+
+# Text editor: cancel on the left, confirm on the right, centered new text.
+_DK411_JS = _DK411_JS.replace("if(wasEmpty&&settings.text){settings.textAt=", "if(wasEmpty&&settings.text){settings.pos='center';settings.textX=.5;settings.textY=.5;settings.textAt=",1)
+_DK411_JS = _DK411_JS.replace("const textConfirm=document.createElement('button');",r"""let textSession=null;
+const textCancel=document.createElement('button');textCancel.type='button';textCancel.id='edTextCancel';textCancel.textContent='×';textCancel.setAttribute('aria-label','Metin düzenlemesini iptal et');$('edText').before(textCancel);
+new MutationObserver(()=>{const open=root.dataset.edTab==='text'&&root.classList.contains('ed-controls-open');if(open&&textSession===null)textSession={snapshot:snap(),past:past.slice(),future:future.slice()};else if(!open)textSession=null}).observe(root,{attributes:true,attributeFilter:['class','data-ed-tab']});
+textCancel.onclick=()=>{const s=textSession;textBefore=null;$('edText').blur();root.classList.remove('ed-controls-open');if(s){past=s.past;future=s.future;restore(s.snapshot);scrub(time)}textSession=null};
+const textConfirm=document.createElement('button');""",1)
+_DK411_HTML += r"""<style>
+#ed #edText{width:calc(100% - 80px)!important;vertical-align:top}
+#ed #edTextCancel,#ed #edTextConfirm{width:34px!important;min-width:34px!important;height:36px!important;min-height:36px!important;padding:2px!important;vertical-align:top;font-size:21px!important}
+#ed #edTextCancel{margin-right:3px!important}
+</style>"""
+
+# Compact inline dropdowns in the text editor; keep the native selects as state controls.
+_DK411_HTML += r"""<style>
+#ed .ed-inline-choice{position:relative;width:100%;min-width:0}
+#ed .ed-inline-choice>button{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;min-height:34px!important;padding:6px 9px!important}
+#ed .ed-inline-options{max-height:min(116px,16dvh);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;border:1px solid var(--edline);border-radius:7px;background:var(--edcard);margin-top:3px;scrollbar-width:thin}
+#ed .ed-inline-options>button{display:flex;width:100%;align-items:center;justify-content:space-between;text-align:left;min-height:32px!important;padding:5px 9px!important;border:0!important;border-radius:0!important;background:transparent!important}
+#ed .ed-inline-options>button[aria-selected=true]{background:#513579!important;color:#fff!important}
+#ed .ed-inline-choice select{display:none!important}
+</style>"""
+_DK411_JS += r"""
+(()=>{
+ const root=document.getElementById('ed'),panel=root?.querySelector('[data-panel=text]');if(!panel)return;
+ const widgets=[];
+ function closeAll(except){for(const w of widgets)if(w!==except){w.list.hidden=true;w.trigger.setAttribute('aria-expanded','false')}}
+ for(const sel of panel.querySelectorAll('select')){
+ const wrap=document.createElement('div');wrap.className='ed-inline-choice';sel.before(wrap);wrap.append(sel);
+ const trigger=document.createElement('button');trigger.type='button';trigger.setAttribute('aria-expanded','false');trigger.setAttribute('aria-haspopup','listbox');
+ const list=document.createElement('div');list.className='ed-inline-options';list.setAttribute('role','listbox');list.hidden=true;
+ wrap.append(trigger,list);const w={trigger,list};widgets.push(w);
+ const sync=()=>{trigger.textContent=(sel.selectedOptions[0]?.textContent||'Seç')+'  ⌄';trigger.disabled=sel.disabled;for(const b of list.children)b.setAttribute('aria-selected',String(b.dataset.value===sel.value))};
+ const populate=()=>{list.replaceChildren();for(const option of sel.options){const b=document.createElement('button');b.type='button';b.dataset.value=option.value;b.setAttribute('role','option');b.textContent=option.textContent;b.disabled=option.disabled;if(sel.id==='edTextFont')b.style.fontFamily=option.value;b.onclick=()=>{sel.value=option.value;sel.dispatchEvent(new Event('change',{bubbles:true}));closeAll();sync()};list.append(b)}sync()};
+ trigger.onclick=()=>{const open=list.hidden;closeAll(w);populate();list.hidden=!open;trigger.setAttribute('aria-expanded',String(open));if(open)requestAnimationFrame(()=>{const sc=root.querySelector('.edsettingswrap');if(sc){const bottom=list.getBoundingClientRect().bottom-sc.getBoundingClientRect().bottom;if(bottom>0)sc.scrollTop+=bottom}})};
+ sel.addEventListener('change',sync);new MutationObserver(populate).observe(sel,{attributes:true,childList:true,subtree:true});populate();
+ }
+ panel.addEventListener('click',e=>{if(e.target.closest('[data-text-tab]'))closeAll()});
+ new MutationObserver(()=>{if(!root.classList.contains('ed-controls-open'))closeAll();for(const w of widgets){const sel=w.trigger.parentElement.querySelector('select');w.trigger.textContent=(sel.selectedOptions[0]?.textContent||'Seç')+'  ⌄';w.trigger.disabled=sel.disabled}}).observe(root,{attributes:true,attributeFilter:['class','data-ed-tab']});
+})();
+"""
+
+# Compact typography and a practical collection of text presets.
+_DK411_JS = _DK411_JS.replace("['Altın','#ffd477','serif','shadow']]", "['Altın','#ffd477','serif','shadow'],['Retro','#ffb984','monospace','outline'],['Pastel','#f9c6df','system-ui','plain'],['Daktilo','#ffffff','monospace','plain'],['El yazısı','#f5e2ff','cursive','shadow'],['Gece','#a9bcff','system-ui','glow'],['Sinematik','#fff1c9','serif','shadow'],['Kırmızı','#ff6464','system-ui','outline'],['Buz','#a8eaff','system-ui','glow']]",1)
+_DK411_JS = _DK411_JS.replace('<option value="cursive">El yazısı</option>', '<option value="cursive">El yazısı</option><option value="sans-serif">Sade</option><option value="Georgia, serif">Zarif</option><option value="Arial, sans-serif">Modern</option><option value="Courier New, monospace">Retro</option><option value="Times New Roman, serif">Geleneksel</option>',1)
+_DK411_HTML += r"""<style>
+#ed [data-panel=text]{font-size:12px!important;padding:7px!important}
+#ed #edText{font-size:13px!important;min-height:36px!important;height:36px!important;line-height:1.3;padding:6px!important}
+#ed .edTextTabs{gap:4px;margin:4px 0!important}
+#ed .edTextTabs button{font-size:11px!important;min-height:30px!important;padding:4px 7px!important;font-weight:500}
+#ed[data-ed-tab=text] [data-text-page=templates]:not([hidden]){grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;max-height:145px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+#ed[data-ed-tab=text] [data-text-page=templates] button{min-height:38px!important;height:38px!important;font-size:12px!important;padding:3px!important;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ed [data-panel=text] .ed-inline-choice>button,#ed [data-panel=text] .ed-inline-options>button{font-size:12px!important}
+</style>"""
+
+# Test 26: prioritize text gestures on the timeline before the generic capture handler.
+_DK411_JS = _DK411_JS.replace("pinchView.addEventListener('pointerdown',e=>{if(e.pointerType", "pinchView.addEventListener('pointerdown',e=>{if(e.target.closest('#edTextLane button'))return;if(e.pointerType",1)
+_DK411_JS = _DK411_JS.replace("textLaneDrag={id:e.pointerId,b,x:e.clientX", "editLane='text';root.dataset.edTab='text';root.classList.remove('ed-controls-open');b.setAttribute('aria-pressed','true');textLaneDrag={id:e.pointerId,b,x:e.clientX",1)
+_DK411_JS = _DK411_JS.replace("if(!g.moved){g.b.click();return}mutate(()=>{settings.textAt=g.next;settings.textLength=g.length});scrub(time)", "if(!g.moved){refresh();draw(time);return}mutate(()=>{settings.textAt=g.next;settings.textLength=g.length});scrub(time)",1)
+_DK411_JS = _DK411_JS.replace("const lane=$(id);lane.replaceChildren();", "const lane=$(id);lane.replaceChildren();",1)
+_DK411_JS = _DK411_JS.replace("b.textContent=label;b.style.width", "b.textContent=label;if(key==='text')b.setAttribute('aria-pressed',String(editLane==='text'));b.style.width",1)
+_DK411_HTML += r"""<style>
+#ed #edTextLane button[aria-pressed=true]{outline:2px solid #fff!important;outline-offset:-2px!important;border-color:#fff!important}
+#ed #edTextLane button{pointer-events:auto!important;touch-action:none!important}
+</style>"""
+
+# Stage 5 completion: selected text remains in the existing editable settings;
+# other independent text layers are stored with the project and included in undo/export.
+_DK411_JS = _DK411_JS.replace("function draw(t){queueMicrotask(syncTextRemove);", "function draw(t){queueMicrotask(syncTextRemove);",1)
+_DK411_JS = _DK411_JS.replace("if(settings.text&&t>=layerStart('text')&&t<=layerStart('text')+layerDuration('text')){", "for(const layer of allTextLayers()){drawTextLayer(layer,t,w,h)} } function drawTextLayer(layer,t,w,h){const settings=layer;const at=clamp(Number(layer.textAt)||0,0,Math.max(0,total()-.25)),length=Math.max(0,Math.min(total()-at,layer.textLength??total()));if(settings.text&&t>=at&&t<=at+length){",1)
+_DK411_JS = _DK411_JS.replace("const local=t-layerStart('text'),remaining=layerDuration('text')-local,span=Math.min(.6,layerDuration('text')/2)", "const local=t-at,remaining=length-local,span=Math.min(.6,length/2)",1)
+# Remove the original draw function's closing brace only if necessary: the two
+# closing braces now close the conditional and the extracted drawTextLayer.
+_DK411_JS = _DK411_JS.replace("let textBefore=null;",r"""let textBefore=null;
+function textKeys(s){return Object.fromEntries(Object.entries(s).filter(([k])=>k==='text'||k==='pos'||k==='size'||(k.startsWith('text')&&k!=='textOthers'&&k!=='textId')))}
+function allTextLayers(){return [...(settings.textOthers||[]),...(settings.text?[{...textKeys(settings),textId:settings.textId||'current'}]:[])]}
+function setCurrentText(layer){for(const k of Object.keys(textKeys(settings)))delete settings[k];Object.assign(settings,{text:'',pos:'center',size:.055,textAt:0,textLength:null},textKeys(layer));settings.textId=layer.textId||String(Date.now())+'-'+Math.random().toString(36).slice(2)}
+function chooseTextLayer(id){if(id===(settings.textId||'current'))return;const others=settings.textOthers||[],next=others.find(p=>p.textId===id);if(!next)return;settings.textOthers=others.filter(p=>p.textId!==id);if(settings.text)settings.textOthers.push({...textKeys(settings),textId:settings.textId||'current'});setCurrentText(next)}
+function textAdd(){if(busy||playing||loading||!clips.length)return;mutate(()=>{if(settings.text)(settings.textOthers??=[]).push({...textKeys(settings),textId:settings.textId||'current'});setCurrentText({textId:String(Date.now())+'-'+Math.random().toString(36).slice(2),pos:'center',size:.055})});editLane='text';selectTab('text');root.classList.add('ed-controls-open');$('edText').focus()}
+function textDuplicate(){if(!settings.text||busy||playing||loading)return;mutate(()=>{const copy={...textKeys(settings),textId:String(Date.now())+'-'+Math.random().toString(36).slice(2)};(settings.textOthers??=[]).push({...textKeys(settings),textId:settings.textId||'current'});setCurrentText(copy);settings.textX=clamp((settings.textX??.5)+.04,.05,.95);settings.textY=clamp((settings.textY??.5)+.04,.05,.95)});editLane='text'}
+function textSplit(){if(!settings.text||busy||playing||loading)return;const at=layerStart('text'),len=layerDuration('text'),cut=time-at;if(cut<.25||len-cut<.25)return status('İmleci metin katmanının içine getir.');mutate(()=>{const next={...textKeys(settings),textId:String(Date.now())+'-'+Math.random().toString(36).slice(2),textAt:time,textLength:len-cut};settings.textLength=cut;(settings.textOthers??=[]).push({...textKeys(settings),textId:settings.textId||'current'});setCurrentText(next)});editLane='text'}
+root.addEventListener('dk-text-add',textAdd);root.addEventListener('dk-text-copy',textDuplicate);root.addEventListener('dk-text-split',textSplit);
+""",1)
+# Replace only the text row after its existing refresh routine has built the lanes.
+_DK411_JS = _DK411_JS.replace("addTrimHandles();timelineClock();",r"""renderTextLayers();addTrimHandles();timelineClock();""",1)
+_DK411_JS = _DK411_JS.replace("function textLaneBegin(e){",r"""function renderTextLayers(){const lane=$('edTextLane');if(!lane)return;lane.replaceChildren();const layers=allTextLayers().sort((a,b)=>(a.textAt||0)-(b.textAt||0)),rows=[];for(const p of layers){const at=clamp(Number(p.textAt)||0,0,Math.max(0,total()-.25)),len=Math.max(0,Math.min(total()-at,p.textLength??total()));if(!len)continue;let row=rows.findIndex(end=>end<=at+.001);if(row<0)row=rows.length;rows[row]=at+len;const b=document.createElement('button');b.type='button';b.dataset.textId=p.textId;b.textContent=p.text;b.style.left=at*pixelsPerSecond+'px';b.style.width=Math.max(1,len*pixelsPerSecond)+'px';b.style.setProperty('top',(row*29+1)+'px','important');b.disabled=busy||playing||loading;const selected=editLane==='text'&&p.textId===(settings.textId||'current');b.setAttribute('aria-pressed',String(selected));if(selected){for(const side of ['left','right']){const h=document.createElement('span');h.className='edTextTrim';h.dataset.side=side;b.append(h)}}lane.append(b)}lane.style.setProperty('height',Math.max(30,rows.length*29)+'px','important')}
+function textLaneBegin(e){""",1)
+_DK411_JS = _DK411_JS.replace("editLane='text';root.dataset.edTab='text';root.classList.remove('ed-controls-open');b.setAttribute('aria-pressed','true');textLaneDrag=", "chooseTextLayer(b.dataset.textId||settings.textId||'current');editLane='text';root.dataset.edTab='text';root.classList.remove('ed-controls-open');for(const x of $('edTextLane').children)x.setAttribute('aria-pressed',String(x===b));textLaneDrag=",1)
+_DK411_JS = _DK411_JS.replace("textLaneDrag={id:e.pointerId,b,x:e.clientX", "textLaneDrag={side:e.target.closest('.edTextTrim')?.dataset.side,id:e.pointerId,b,x:e.clientX",1)
+_DK411_JS = _DK411_JS.replace("g.next=clamp(g.at+dx/pixelsPerSecond,0,Math.max(0,total()-g.length));g.b.style.left=(g.next*pixelsPerSecond)+'px'", "if(g.side==='left'){g.next=clamp(g.at+dx/pixelsPerSecond,0,g.at+g.length-.25);g.newLength=g.at+g.length-g.next}else if(g.side==='right'){g.next=g.at;g.newLength=clamp(g.length+dx/pixelsPerSecond,.25,total()-g.at)}else g.next=clamp(g.at+dx/pixelsPerSecond,0,Math.max(0,total()-g.length));g.b.style.left=(g.next*pixelsPerSecond)+'px';if(g.newLength!=null)g.b.style.width=g.newLength*pixelsPerSecond+'px'",1)
+_DK411_JS = _DK411_JS.replace("settings.textAt=g.next;settings.textLength=g.length", "settings.textAt=g.next;settings.textLength=g.newLength??g.length",1)
+_DK411_JS = _DK411_JS.replace("textRemove.hidden=!visible;textOutline.hidden=!visible;", "textRemove.hidden=!visible;textOutline.hidden=!visible;root.classList.toggle('ed-text-guides',visible);",1)
+# Guides are DOM-only and must not be included in the video canvas.
+_DK411_HTML += r"""<style>
+#ed #edTextLane button .edTextTrim{position:absolute;top:0;bottom:0;width:10px;background:#fff;border-radius:2px;z-index:4;touch-action:none}
+#ed #edTextLane button .edTextTrim[data-side=left]{left:0}
+#ed #edTextLane button .edTextTrim[data-side=right]{right:0}
+#ed .edTextGuides{position:absolute;pointer-events:none;z-index:4;display:none;border:1px dashed #ffffff60;box-sizing:border-box}
+#ed.ed-text-guides .edTextGuides{display:block}
+#ed .edTextGuides:before,#ed .edTextGuides:after{content:'';position:absolute;border-color:#ffffff45;border-style:dashed}
+#ed .edTextGuides:before{left:50%;top:0;bottom:0;border-width:0 0 0 1px}
+#ed .edTextGuides:after{top:50%;left:0;right:0;border-width:1px 0 0}
+</style>"""
+_DK411_JS += r"""
+(()=>{const root=document.getElementById('ed'),tools=document.getElementById('edTools'),cv=document.getElementById('edCanvas');if(!root||!tools||!cv)return;
+for(const [label,event] of [['＋ Metin','dk-text-add'],['Çoğalt','dk-text-copy'],['Böl','dk-text-split']]){const b=document.createElement('button');b.type='button';b.dataset.textContext='1';b.textContent=label;b.onclick=()=>root.dispatchEvent(new Event(event));tools.append(b)}
+const guide=document.createElement('div');guide.className='edTextGuides';cv.parentElement.append(guide);const sync=()=>{const r=cv.getBoundingClientRect(),v=cv.parentElement.getBoundingClientRect();Object.assign(guide.style,{left:(r.left-v.left+r.width*.07)+'px',top:(r.top-v.top+r.height*.07)+'px',width:r.width*.86+'px',height:r.height*.86+'px'})};if(window.ResizeObserver)new ResizeObserver(sync).observe(cv);sync();
+})();
+"""
+
+# Stage 5 correction: explicit add versus edit and unified contextual actions.
+_DK411_JS = _DK411_JS.replace("function requestClipEdit(action){", "function requestClipEdit(action){if(editLane==='text'||root.dataset.edTab==='text'){if(action==='split')textSplit();return} ",1)
+_DK411_JS = _DK411_JS.replace("function textAdd(){if(busy||playing||loading||!clips.length)return;mutate", "function textAdd(){if(busy||playing||loading||!clips.length)return;$('edText').blur();textSession={snapshot:snap(),past:past.slice(),future:future.slice()};editLane='text';mutate",1)
+_DK411_JS = _DK411_JS.replace("selectTab('text');root.classList.add('ed-controls-open');$('edText').focus()", "selectTab('text');$('edText').value='';root.classList.add('ed-controls-open');$('edText').focus()",1)
+_DK411_JS = _DK411_JS.replace("textConfirm.onclick=()=>{$('edText').blur();root.classList.remove('ed-controls-open');draw(time)}", "textConfirm.onclick=()=>{$('edText').blur();editLane='text';root.classList.remove('ed-controls-open');refresh();draw(time)}",1)
+_DK411_JS = _DK411_JS.replace("root.addEventListener('dk-text-add',textAdd);", "root.addEventListener('dk-text-edit',()=>{if(!settings.text)return textAdd();editLane='text';selectTab('text');root.classList.add('ed-controls-open');$('edText').focus()});root.addEventListener('dk-text-add',textAdd);",1)
+_DK411_JS = _DK411_JS.replace("make('Metin',()=>{root.classList.add('ed-controls-open');document.getElementById('edText').focus()});", "make('Yeni metin',()=>root.dispatchEvent(new Event('dk-text-add')));make('Düzenle',()=>root.dispatchEvent(new Event('dk-text-edit')));make('Çoğalt',()=>root.dispatchEvent(new Event('dk-text-copy')));make('Böl',()=>root.dispatchEvent(new Event('dk-text-split')));",1)
+_DK411_JS = _DK411_JS.replace("for(const [label,event] of [['＋ Metin','dk-text-add'],['Çoğalt','dk-text-copy'],['Böl','dk-text-split']])", "for(const [label,event] of [])",1)
+_DK411_JS = _DK411_JS.replace("make('‹ Geri',()=>{root.classList.remove('ed-controls-open');root.dataset.edTab='clip';tools.dataset.context='';});", "make('‹ Geri',()=>{root.dispatchEvent(new Event('dk-text-back'));root.classList.remove('ed-controls-open');root.dataset.edTab='clip';tools.dataset.context='';});",1)
+_DK411_JS = _DK411_JS.replace("root.addEventListener('dk-text-copy',textDuplicate);", "root.addEventListener('dk-text-back',()=>{editLane='media';refresh()});root.addEventListener('dk-text-copy',textDuplicate);",1)
+_DK411_JS += r"""
+(()=>{const root=document.getElementById('ed');if(!root)return;
+root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+if(b.dataset.tab==='text'&&!root.classList.contains('ed-controls-open')){e.preventDefault();e.stopImmediatePropagation();root.dispatchEvent(new Event('dk-text-add'));return}
+if(root.dataset.edTab==='text'&&(b.getAttribute('aria-label')==='Böl'||b.id==='edSplit')&&!b.dataset.textContext){e.preventDefault();e.stopImmediatePropagation();root.dispatchEvent(new Event('dk-text-split'))}
+},true);
+})();
+"""
+
+
+# Stage 6: independent overlay lane, direct preview gestures and compact controls.
+_DK411_JS = _DK411_JS.replace("settings.overlay=id;settings.overlayAt=0;await syncOverlay(time,false);","settings.overlay=id;settings.overlayAt=clamp(time,0,Math.max(0,total()-.25));settings.overlaySize=.45;settings.overlayX=.5;settings.overlayY=.5;settings.overlayAlpha=1;settings.overlayVolume=0;editLane='overlay';selectTab('overlay');root.classList.remove('ed-controls-open');await syncOverlay(time,false);",1)
+_DK411_JS = _DK411_JS.replace("if(e.target.closest('#edTextLane button'))return;if(e.pointerType","if(e.target.closest('#edTextLane button,#edOverlayLane button'))return;if(e.pointerType",1)
+_DK411_JS = _DK411_JS.replace("function soundBegin(e){",r"""let overlayDrag=null;
+function overlayLaneBegin(e){const b=e.target.closest('#edOverlayLane button');if(!b||b.disabled||busy||loading||playing||overlayDrag||e.button!==0)return;e.preventDefault();e.stopImmediatePropagation();pinchView.setPointerCapture(e.pointerId);overlayDrag={id:e.pointerId,b,x:e.clientX,scroll:pinchView.scrollLeft,at:layerStart('overlay'),length:layerDuration('overlay'),next:layerStart('overlay'),moved:false};editLane='overlay';selectTab('overlay');root.classList.remove('ed-controls-open');b.setAttribute('aria-pressed','true')}
+function overlayLaneMove(e){const g=overlayDrag;if(!g||g.id!==e.pointerId)return;e.preventDefault();e.stopImmediatePropagation();const dx=e.clientX-g.x+pinchView.scrollLeft-g.scroll;if(Math.abs(dx)>4)g.moved=true;if(!g.moved)return;g.next=clamp(g.at+dx/pixelsPerSecond,0,Math.max(0,total()-Math.min(g.length,.25)));g.b.style.left=g.next*pixelsPerSecond+'px'}
+function overlayLaneEnd(e){const g=overlayDrag;if(!g||g.id!==e.pointerId)return;e.preventDefault();e.stopImmediatePropagation();overlayDrag=null;pinchSuppress=performance.now()+400;if(e.type!=='pointerup'){refresh();return}if(g.moved)mutate(()=>{settings.overlayAt=g.next});else refresh();scrub(time)}
+pinchView.addEventListener('pointerdown',overlayLaneBegin,true);pinchView.addEventListener('pointermove',overlayLaneMove,true);pinchView.addEventListener('pointerup',overlayLaneEnd,true);pinchView.addEventListener('pointercancel',overlayLaneEnd,true);
+function soundBegin(e){""",1)
+_DK411_JS = _DK411_JS.replace("renderTextLayers();addTrimHandles();timelineClock();","renderTextLayers();renderOverlayLane();addTrimHandles();timelineClock();",1)
+_DK411_JS = _DK411_JS.replace("function renderTextLayers(){",r"""function renderOverlayLane(){const b=$('edOverlayLane').querySelector('button'),a=assets.get(settings.overlay);if(!b||!a)return;b.setAttribute('aria-pressed',String(editLane==='overlay'));b.title=a.name;const src=a.poster||a.samples?.[0]?.src;if(src){b.style.backgroundImage='url("'+src+'")';b.style.backgroundSize='auto 100%';b.style.backgroundRepeat='repeat-x';b.textContent='';const caption=document.createElement('small');caption.textContent=layerDuration('overlay').toFixed(1)+' sn';b.append(caption)}}
+function renderTextLayers(){""",1)
+_DK411_JS = _DK411_JS.replace("function drawOverlay(t){",r"""let overlayGesture=null;const overlayPointers=new Map();
+function overlayRect(){const el=assets.get(settings.overlay)?.el;if(!el?.videoWidth||!el.videoHeight)return null;const r=cv.getBoundingClientRect(),scale=Math.min(cv.width/el.videoWidth,cv.height/el.videoHeight)*(settings.overlaySize??.45),w=el.videoWidth*scale*r.width/cv.width,h=el.videoHeight*scale*r.height/cv.height;return {r,w,h,x:r.left+(r.width-w)*(settings.overlayX??.5),y:r.top+(r.height-h)*(settings.overlayY??.5)}}
+function overlayDistance(){const [a,b]=overlayPointers.values();return a&&b?Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)):1}
+cv.addEventListener('pointerdown',e=>{if(root.dataset.edTab!=='overlay'||busy||loading||playing||!overlayAt(time))return;const q=overlayRect();if(!q)return;if(!overlayGesture&&(e.clientX<q.x-12||e.clientX>q.x+q.w+12||e.clientY<q.y-12||e.clientY>q.y+q.h+12))return;e.preventDefault();e.stopImmediatePropagation();cv.setPointerCapture(e.pointerId);overlayPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!overlayGesture)overlayGesture={before:snap(),x:e.clientX,y:e.clientY,baseX:settings.overlayX??.5,baseY:settings.overlayY??.5,size:settings.overlaySize??.45,moved:false};if(overlayPointers.size===2){overlayGesture.distance=overlayDistance();overlayGesture.size=settings.overlaySize??.45}},true);
+cv.addEventListener('pointermove',e=>{const g=overlayGesture;if(!g||!overlayPointers.has(e.pointerId))return;e.preventDefault();e.stopImmediatePropagation();overlayPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});const q=overlayRect();if(!q)return;if(overlayPointers.size===2)settings.overlaySize=clamp(g.size*overlayDistance()/g.distance,.2,1);else{settings.overlayX=clamp(g.baseX+(e.clientX-g.x)/Math.max(1,q.r.width-q.w),0,1);settings.overlayY=clamp(g.baseY+(e.clientY-g.y)/Math.max(1,q.r.height-q.h),0,1)}g.moved=true;draw(time)},true);
+function finishOverlayGesture(e){const g=overlayGesture;if(!g||!overlayPointers.has(e.pointerId))return;e.stopImmediatePropagation();overlayPointers.delete(e.pointerId);if(overlayPointers.size){const p=overlayPointers.values().next().value;g.x=p.x;g.y=p.y;g.baseX=settings.overlayX;g.baseY=settings.overlayY;return}overlayGesture=null;if(g.moved){past.push(g.before);if(past.length>25)past.shift();future=[];refresh();draw(time)}}
+cv.addEventListener('pointerup',finishOverlayGesture,true);cv.addEventListener('pointercancel',finishOverlayGesture,true);
+function drawOverlay(t){""",1)
+_DK411_JS = _DK411_JS.replace("function requestClipEdit(action){","function requestClipEdit(action){if(editLane==='overlay')return status('Bindirme ayarlarını kullan.');",1)
+_DK411_JS += r"""
+(()=>{const root=document.getElementById('ed'),panel=root?.querySelector('[data-panel=overlay]'),add=document.getElementById('edOverlayAdd'),remove=document.getElementById('edOverlayRemove'),file=document.getElementById('edOverlayFile'),lane=document.getElementById('edOverlayLane');if(!panel||!add||!remove||!file||!lane)return;
+add.textContent='＋ Bindirme ekle';remove.textContent='Sil';for(const id of ['edOverlaySize','edOverlayX','edOverlayY']){const input=document.getElementById(id);panel.querySelector('label[for='+id+']').hidden=true;input.hidden=true}
+const hint=document.createElement('small');hint.textContent='Önizlemede sürükle · iki parmakla boyutlandır';panel.querySelector('.edrow').after(hint);
+root.addEventListener('click',e=>{const b=e.target.closest('[data-tab=overlay]');if(!b)return;if(!lane.querySelector('button')){e.preventDefault();e.stopImmediatePropagation();if(!add.disabled)file.click()}},true);
+})();
+"""
+_DK411_HTML += r"""<style>
+#ed[data-ed-tab=overlay] #edCanvas{touch-action:none!important;cursor:move}
+#ed #edOverlayLane:not(:empty){height:48px!important;min-height:48px!important}
+#ed #edOverlayLane button{height:44px!important;min-height:44px!important;top:2px!important;touch-action:none!important;cursor:grab;background-color:#35284d!important}
+#ed #edOverlayLane button[aria-pressed=true]{outline:2px solid white!important;outline-offset:-2px}
+#ed #edOverlayLane small{background:#000a;color:white;padding:2px 4px;position:absolute;right:2px;bottom:2px}
+#ed [data-panel=overlay]{font-size:12px!important;padding:6px!important;gap:3px!important}
+#ed [data-panel=overlay] [hidden]{display:none!important}
+#ed [data-panel=overlay] label{margin:3px 0!important}
+#ed [data-panel=overlay] input[type=range]:not([hidden]){height:24px!important;min-height:24px!important;padding:0!important}
+#ed[data-ed-tab=overlay] .edsettingswrap{max-height:28dvh!important}
+</style>"""
+
+
+# Stage 6 correction: preserve both video decoders and apply selected-layer controls live.
+_DK411_JS = _DK411_JS.replace("if(kind==='video'&&decodedVideo&&decodedVideo.id!==settings.overlay)releaseVideo(decodedVideo);","if(kind==='video'&&decodedVideo&&decodedVideo.id!==settings.overlay&&!overlayImporting)releaseVideo(decodedVideo);",1)
+_DK411_JS = _DK411_JS.replace("const overlayFields=","let overlayImporting=false;const overlayFields=",1)
+_DK411_JS = _DK411_JS.replace("loading=true;refresh();try{const id=await asset(f,'video');remember();settings.overlay=id;","loading=true;overlayImporting=true;refresh();try{const id=await asset(f,'video');remember();assets.get(settings.overlay)?.el.pause();settings.overlay=id;",1)
+_DK411_JS = _DK411_JS.replace("status('Bindirme eklendi.')}catch(e){status(e.message)}finally{loading=false;refresh();draw(time)}","status('Bindirme eklendi.')}catch(e){status(e.message)}finally{overlayImporting=false;loading=false;refresh();await scrub(time)}",1)
+_DK411_JS = _DK411_JS.replace("async function ensureVideo(a){if(a.kind!=='video')return;","async function ensureVideo(a){if(a.kind!=='video')return;",1)
+_DK411_JS = _DK411_JS.replace("if(!play||a.el.paused||Math.abs(a.el.currentTime-p.local)>.25)await seekMedia(a.el,p.local);if(play){a.gain.gain.value=settings.overlayVolume??0;if(a.el.paused)await a.el.play()}","if(!a.el.getAttribute('src')||a.el.error){const ready=waitEvent(a.el,'loadedmetadata');a.el.src=a.url;a.el.load();await ready}if(!play||a.el.paused||Math.abs(a.el.currentTime-p.local)>.25)await seekMedia(a.el,p.local);if(play){if(a.gain)a.gain.gain.value=settings.overlayVolume??0;if(a.el.paused)await a.el.play()}",1)
+_DK411_JS = _DK411_JS.replace("for(const [id,key,def] of overlayFields)$(id).onchange=()=>{const v=Number($(id).value);mutate(()=>{settings[key]=v})};",r"""const overlayBefore=new Map();
+function overlayReadout(id){const el=$(id),out=root.querySelector('[data-overlay-value='+id+']');if(out)out.textContent=Math.round(Number(el.value)*100)+'%';el.style.setProperty('--overlay-fill',Math.min(100,Number(el.value)/Number(el.max)*100)+'%')}
+for(const [id,key,def] of overlayFields){const el=$(id);el.oninput=()=>{if(busy||loading||!settings.overlay)return;if(!overlayBefore.has(id))overlayBefore.set(id,snap());settings[key]=Number(el.value);if(key==='overlayVolume'){const a=assets.get(settings.overlay);if(a?.gain)a.gain.gain.value=settings[key]}overlayReadout(id);if(!playing)draw(time)};el.onchange=()=>{if(overlayBefore.has(id)){past.push(overlayBefore.get(id));if(past.length>25)past.shift();future=[];overlayBefore.delete(id)}overlayReadout(id);if(!playing){refresh();draw(time)}}}""",1)
+_DK411_JS = _DK411_JS.replace("$(id).disabled=locked||!settings.overlay;$(id).value=settings[key]??def","$(id).disabled=busy||loading||!settings.overlay;$(id).value=settings[key]??def;overlayReadout(id)",1)
+_DK411_JS = _DK411_JS.replace("settings.overlayAlpha=1;settings.overlayVolume=0;","settings.overlayAlpha=1;settings.overlayVolume=1;",1)
+_DK411_JS = _DK411_JS.replace("['edOverlayVolume','overlayVolume',0]","['edOverlayVolume','overlayVolume',1]",1)
+_DK411_JS = _DK411_JS.replace("settings.overlayVolume??0","settings.overlayVolume??1")
+_DK411_HTML = _DK411_HTML.replace('id="edOverlayAlpha" type="range" min=".1" max="1" step=".05"','id="edOverlayAlpha" type="range" min="0" max="1" step=".01"',1)
+_DK411_HTML = _DK411_HTML.replace('id="edOverlayVolume" type="range" min="0" max="1" step=".05"','id="edOverlayVolume" type="range" min="0" max="2" step=".01"',1)
+_DK411_JS += r"""
+(()=>{const root=document.getElementById('ed'),panel=root?.querySelector('[data-panel=overlay]');if(!panel)return;
+for(const [id,label] of [['edOverlayAlpha','Şeffaflık'],['edOverlayVolume','Bindirme sesi']]){const el=document.getElementById(id),l=panel.querySelector('label[for='+id+']');if(!el||!l)continue;l.textContent=label;const out=document.createElement('output');out.dataset.overlayValue=id;out.textContent=Math.round(Number(el.value)*100)+'%';l.append(out);el.style.setProperty('--overlay-fill',Math.min(100,Number(el.value)/Number(el.max)*100)+'%')}
+const track=document.getElementById('edTrack');track?.addEventListener('click',e=>{if(e.target.closest('.edclip')&&root.dataset.edTab==='overlay')root.classList.remove('ed-controls-open')},true);
+})();
+"""
+_DK411_HTML += r"""<style>
+#ed [data-panel=overlay] label:not([hidden]){display:flex!important;justify-content:space-between;align-items:center;font-size:12px!important}
+#ed [data-panel=overlay] output{font-variant-numeric:tabular-nums;color:#eee}
+#ed [data-panel=overlay] input[type=range]:not([hidden]){-webkit-appearance:none!important;appearance:none!important;display:block!important;width:100%!important;background:transparent!important;border:0!important;box-shadow:none!important;height:34px!important;min-height:34px!important;touch-action:pan-y}
+#ed [data-panel=overlay] input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(to right,#eee var(--overlay-fill,0%),#555 var(--overlay-fill,0%))}
+#ed [data-panel=overlay] input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border:1px solid #999;border-radius:50%;background:#eee;margin-top:-7px}
+#ed[data-ed-tab=overlay] .edsettingswrap{max-height:32dvh!important}
+</style>"""
+
+
+# Stage 6: independent overlay layers, contextual tools and selection guides.
+_DK411_JS = _DK411_JS.replace("let overlayImporting=false;",r"""let overlayImporting=false;
+const overlayKeys=['overlay','overlayAt','overlaySize','overlayX','overlayY','overlayAlpha','overlayVolume','overlayLength','overlaySource','overlayId'];
+function currentOverlay(){return Object.fromEntries(overlayKeys.map(k=>[k,settings[k]]))}
+function overlayLayers(){return [...(settings.overlayOthers||[]),...(settings.overlay?[currentOverlay()]:[])]}
+function loadOverlay(p){for(const k of overlayKeys)delete settings[k];if(p)Object.assign(settings,p)}
+function chooseOverlay(id){if(id===settings.overlayId)return;const others=settings.overlayOthers||[],p=others.find(x=>x.overlayId===id);if(!p)return;settings.overlayOthers=others.filter(x=>x!==p);if(settings.overlay)settings.overlayOthers.push(currentOverlay());loadOverlay(p)}
+function overlayStart(p){return clamp(Number(p.overlayAt)||0,0,Math.max(0,total()-.25))}
+function overlayLength(p){const a=assets.get(p.overlay);return Math.max(0,Math.min(total()-overlayStart(p),p.overlayLength??Math.max(0,(a?.duration||a?.el.duration||0)-(p.overlaySource||0))))}
+function overlayActive(p,t){return t>=overlayStart(p)&&t<overlayStart(p)+overlayLength(p)}
+function overlayAsset(id){return overlayLayers().some(p=>p.overlay===id)}
+function overlayRemoveSelected(){if(busy||loading||playing||!settings.overlay)return;mutate(()=>{assets.get(settings.overlay)?.el.pause();const others=settings.overlayOthers||[];loadOverlay(others.pop());settings.overlayOthers=others;if(!settings.overlay){editLane='media';selectTab('clip');root.classList.remove('ed-controls-open')}});scrub(time)}
+function overlaySplit(){if(busy||loading||playing||!settings.overlay)return;const p=currentOverlay(),d=time-overlayStart(p),len=overlayLength(p);if(d<.25||len-d<.25)return status('İmleci seçili bindirmenin içine getir.');mutate(()=>{const first={...p,overlayLength:d};(settings.overlayOthers??=[]).push(first);loadOverlay({...p,overlayId:'o'+(++serial),overlayAt:time,overlaySource:(p.overlaySource||0)+d,overlayLength:len-d})});scrub(time)}
+async function overlayDuplicate(){if(busy||loading||playing||!settings.overlay)return;const p=currentOverlay(),a=assets.get(p.overlay);loading=true;overlayImporting=true;refresh();try{const id=await asset(a.file,'video');remember();(settings.overlayOthers??=[]).push(p);loadOverlay({...p,overlay:id,overlayId:'o'+(++serial),overlayX:clamp((p.overlayX??.5)+.06,0,1),overlayY:clamp((p.overlayY??.5)+.06,0,1)})}catch(e){status(e.message)}finally{loading=false;overlayImporting=false;refresh();await scrub(time)}}
+""",1)
+_DK411_JS = _DK411_JS.replace("assets.get(settings.overlay)?.el.pause();settings.overlay=id;","if(settings.overlay)(settings.overlayOthers??=[]).push(currentOverlay());loadOverlay({overlay:id,overlayId:'o'+(++serial)});",1)
+_DK411_JS = _DK411_JS.replace("decodedVideo.id!==settings.overlay","!overlayAsset(decodedVideo.id)")
+_DK411_JS = _DK411_JS.replace("function overlayAt(t){const a=assets.get(settings.overlay),local=t-layerStart('overlay');return a&&local>=0&&local<layerDuration('overlay')?{a,local}:null}","function overlayAt(t){const p=currentOverlay(),a=assets.get(p.overlay);return a&&overlayActive(p,t)?{a,local:t-overlayStart(p)+(p.overlaySource||0)}:null}",1)
+_DK411_JS = _DK411_JS.replace("function layerDuration(key){","function layerDuration(key){if(key==='overlay')return overlayLength(currentOverlay());",1)
+# Draw and synchronize every layer in stable creation order, independently of selection.
+import re as _dk_overlay_re
+_DK411_JS = __import__('re').sub(r"function drawOverlay\(t\)\{[^\n]*\}\nasync function syncOverlay\(t,play\)\{[^\n]*\}",r"""function drawOverlay(t){for(const p of overlayLayers().sort((a,b)=>Number(a.overlayId?.slice(1)||0)-Number(b.overlayId?.slice(1)||0))){if(!overlayActive(p,t))continue;const el=assets.get(p.overlay)?.el,w=cv.width,h=cv.height;if(!el?.videoWidth||!el.videoHeight||el.readyState<2)continue;const scale=Math.min(w/el.videoWidth,h/el.videoHeight)*(p.overlaySize??.45),dw=el.videoWidth*scale,dh=el.videoHeight*scale;ctx.save();ctx.globalAlpha=p.overlayAlpha??1;try{ctx.drawImage(el,(w-dw)*(p.overlayX??.5),(h-dh)*(p.overlayY??.5),dw,dh)}finally{ctx.restore()}}}
+async function syncOverlay(t,play){const layers=overlayLayers(),activeLayers=new Map();for(const p of layers)if(overlayActive(p,t))activeLayers.set(p.overlay,p);for(const id of new Set(layers.map(p=>p.overlay))){const a=assets.get(id),p=activeLayers.get(id);if(!a)continue;if(!p){a.el.pause();continue}const local=t-overlayStart(p)+(p.overlaySource||0);if(!a.el.getAttribute('src')||a.el.error){const ready=waitEvent(a.el,'loadedmetadata');a.el.src=a.url;a.el.load();await ready}if(!play||a.el.paused||Math.abs(a.el.currentTime-local)>.25)await seekMedia(a.el,local);if(a.gain)a.gain.gain.value=p.overlayVolume??1;if(play&&a.el.paused)await a.el.play();if(!play)a.el.pause()}}""",_DK411_JS,count=1)
+_DK411_JS = _DK411_JS.replace("(settings.overlay&&(settings.overlayVolume??1)>0)","overlayLayers().some(p=>(p.overlayVolume??1)>0)",1)
+_DK411_JS = _DK411_JS.replace("$('edOverlayRemove').onclick=()=>mutate(()=>{assets.get(settings.overlay)?.el.pause();settings.overlay=null});","$('edOverlayRemove').onclick=overlayRemoveSelected;",1)
+_DK411_JS = _DK411_JS.replace("if(editLane==='overlay')return status('Bindirme ayarlarını kullan.');","if(editLane==='overlay'){if(action==='split')overlaySplit();return}",1)
+_DK411_JS = _DK411_JS.replace("root.addEventListener('dk-delete',()=>{","root.addEventListener('dk-delete',()=>{if(editLane==='overlay')return overlayRemoveSelected();",1)
+_DK411_JS = _DK411_JS.replace("$('edDelete').onclick=()=>mutate(()=>{","$('edDelete').onclick=()=>{if(editLane==='overlay')return overlayRemoveSelected();mutate(()=>{",1).replace("scrub(time)});for(const [id,delta]","scrub(time)})};for(const [id,delta]",1)
+_DK411_JS = _DK411_JS.replace("editLane='media';selected=i;refresh();scrub(startOf(i))","editLane='media';selectTab('clip');root.classList.remove('ed-controls-open');selected=i;refresh();scrub(clamp(time,startOf(i),Math.max(startOf(i),startOf(i)+dur(clips[i])-.01)))",1)
+_DK411_JS = _DK411_JS.replace("String(i===selected)","String(editLane==='media'&&i===selected)",1)
+_DK411_JS = _DK411_JS.replace("pinchView.setPointerCapture(e.pointerId);overlayDrag=","pinchView.setPointerCapture(e.pointerId);chooseOverlay(b.dataset.overlayId);overlayDrag=",1)
+_DK411_JS = _DK411_JS.replace("b.setAttribute('aria-pressed','true')}\nfunction overlayLaneMove","for(const x of $('edOverlayLane').children)x.setAttribute('aria-pressed',String(x===b));for(const x of $('edTrack').children)x.setAttribute('aria-pressed','false');syncLayerUI()}\nfunction overlayLaneMove",1)
+_DK411_JS = _DK411_JS.replace("else refresh();scrub(time)}\npinchView.addEventListener('pointerdown',overlayLaneBegin","else{time=clamp(time,layerStart('overlay'),Math.max(layerStart('overlay'),layerStart('overlay')+layerDuration('overlay')-.01));refresh()}scrub(time)}\npinchView.addEventListener('pointerdown',overlayLaneBegin",1)
+_DK411_JS = __import__('re').sub(r"function renderOverlayLane\(\)\{[^\n]*\}",r"""function renderOverlayLane(){const lane=$('edOverlayLane');lane.replaceChildren();const layers=overlayLayers().sort((a,b)=>overlayStart(a)-overlayStart(b)),rows=[];for(const p of layers){const a=assets.get(p.overlay),at=overlayStart(p),len=overlayLength(p);if(!a||!len)continue;let row=rows.findIndex(end=>end<=at+.001);if(row<0)row=rows.length;rows[row]=at+len;const b=document.createElement('button');b.type='button';b.dataset.overlayId=p.overlayId;b.style.left=at*pixelsPerSecond+'px';b.style.width=Math.max(1,len*pixelsPerSecond)+'px';b.style.setProperty('top',(row*48+2)+'px','important');b.disabled=busy||playing||loading;b.setAttribute('aria-pressed',String(editLane==='overlay'&&p.overlayId===settings.overlayId));b.title=a.name;const src=a.poster||a.samples?.[0]?.src;if(src){b.style.backgroundImage='url("'+src+'")';b.style.backgroundSize='auto 100%';b.style.backgroundRepeat='repeat-x'}const caption=document.createElement('small');caption.textContent=len.toFixed(1)+' sn';b.append(caption);lane.append(b)}lane.style.setProperty('height',Math.max(0,rows.length*48)+'px','important');lane.style.setProperty('min-height',Math.max(0,rows.length*48)+'px','important');syncLayerUI()}""",_DK411_JS,count=1)
+_DK411_JS = _DK411_JS.replace("function renderTextLayers(){",r"""function syncLayerUI(){root.dataset.layerContext=editLane==='overlay'&&settings.overlay?'overlay':editLane==='media'&&clips.length?'media':'';queueMicrotask(syncLayerFrame)}
+function syncLayerFrame(){const frame=root.querySelector('.ed-layer-frame');if(!frame)return;const r=cv.getBoundingClientRect(),v=cv.parentElement.getBoundingClientRect();const q=editLane==='overlay'?overlayRect():{x:r.left,y:r.top,w:r.width,h:r.height};frame.hidden=busy||playing||!clips.length||!q||!['media','overlay'].includes(editLane)||(editLane==='overlay'&&!overlayAt(time));if(!frame.hidden)Object.assign(frame.style,{left:(q.x-v.left)+'px',top:(q.y-v.top)+'px',width:q.w+'px',height:q.h+'px'})}
+function renderTextLayers(){""",1)
+_DK411_JS = _DK411_JS.replace("function draw(t){queueMicrotask(syncTextRemove);","function draw(t){queueMicrotask(syncTextRemove);queueMicrotask(syncLayerFrame);",1)
+_DK411_JS = _DK411_JS.replace("function overlayReadout(id){","function overlayReadout(id){",1)
+_DK411_JS = _DK411_JS.replace("if(!playing)draw(time)};el.onchange","draw(time)};el.onchange",1)
+_DK411_JS = _DK411_JS.replace("g.moved=true;draw(time)},true);\nfunction finishOverlayGesture","g.moved=true;draw(time);syncLayerFrame()},true);\nfunction finishOverlayGesture",1)
+# Wire context-specific actions inside the project closure; no UI-only simulated edits.
+_DK411_JS = _DK411_JS.replace("function renderOverlayLane(){",r"""root.addEventListener('dk-overlay-add',()=>$('edOverlayFile').click());
+root.addEventListener('dk-overlay-delete',overlayRemoveSelected);
+root.addEventListener('dk-overlay-split',overlaySplit);
+root.addEventListener('dk-overlay-copy',overlayDuplicate);
+root.addEventListener('dk-layer-back',()=>{editLane='media';selectTab('clip');root.classList.remove('ed-controls-open');root.dataset.layerContext='';syncLayerFrame()});
+root.addEventListener('dk-overlay-panel',e=>{if(!settings.overlay)return;editLane='overlay';selectTab('overlay');root.dataset.overlayControl=e.detail;root.classList.add('ed-controls-open');refresh()});
+function renderOverlayLane(){""",1)
+_DK411_JS += r"""
+(()=>{const root=document.getElementById('ed'),tools=document.getElementById('edTools'),cv=document.getElementById('edCanvas');if(!root||!tools||!cv)return;
+const frame=document.createElement('div');frame.className='ed-layer-frame';frame.hidden=true;cv.parentElement.append(frame);
+const icons={back:'M15 5l-7 7 7 7',add:'M12 5v14M5 12h14',split:'M6 6l12 12M6 18L18 6',sound:'M3 9h4l5-4v14l-5-4H3zM16 9q4 3 0 6',alpha:'M12 3a9 9 0 1 0 0 18z',del:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',copy:'M8 8h12v12H8zM4 16V4h12',fx:'M12 3l2 6 7 3-7 2-2 7-2-7-7-2 7-3z',play:'M7 4l14 8-14 8z',crop:'M6 3v15h15M3 6h15v15',rotate:'M4 10a8 8 0 1 1 3 8M4 4v6h6'};
+function make(label,icon,action,ctx){const b=document.createElement('button');b.type='button';b.dataset.layerTool=ctx;b.setAttribute('aria-label',label);b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[icon]+'"/></svg><small></small>';b.querySelector('small').textContent=label;b.onclick=action;tools.append(b)}
+const emit=(name,detail)=>root.dispatchEvent(new CustomEvent(name,{detail}));
+for(const [label,icon,event] of [['Geri','back','dk-layer-back'],['Bindirme ekle','add','dk-overlay-add'],['Böl','split','dk-overlay-split'],['Sil','del','dk-overlay-delete'],['Çoğalt','copy','dk-overlay-copy']])make(label,icon,()=>emit(event),'overlay');
+make('Ses','sound',()=>emit('dk-overlay-panel','volume'),'overlay');make('Şeffaflık','alpha',()=>emit('dk-overlay-panel','alpha'),'overlay');
+const close=root.querySelector('.edclosepanel');if(close){close.textContent='✓';close.setAttribute('aria-label','Ayarları onayla')}
+})();
+"""
+_DK411_HTML += r"""<style>
+#ed .ed-layer-frame{position:absolute;pointer-events:none;border:1px solid #fff;z-index:7;box-sizing:border-box}
+#ed .ed-layer-frame[hidden]{display:none!important}
+#ed .ed-layer-frame:before,#ed .ed-layer-frame:after{content:'';position:absolute;width:7px;height:7px;border:1px solid white;background:#333;top:-4px}
+#ed .ed-layer-frame:before{left:-4px}#ed .ed-layer-frame:after{right:-4px}
+#ed #edTools button[data-layer-tool]{display:none!important}
+#ed[data-layer-context=overlay] #edTools button:not([data-layer-tool=overlay]){display:none!important}
+#ed[data-layer-context=overlay] #edTools button[data-layer-tool=overlay]{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+#ed #edTools button[data-layer-tool] svg{width:21px;height:21px}
+#ed #edTools button[data-layer-tool] small{font-size:10px;white-space:normal}
+#ed[data-overlay-control=volume] [data-panel=overlay] label[for=edOverlayAlpha],#ed[data-overlay-control=volume] #edOverlayAlpha,#ed[data-overlay-control=alpha] [data-panel=overlay] label[for=edOverlayVolume],#ed[data-overlay-control=alpha] #edOverlayVolume{display:none!important}
+#ed[data-layer-context=overlay] [data-panel=overlay]>.edrow,#ed[data-layer-context=overlay] [data-panel=overlay]>small{display:none!important}
+#ed[data-layer-context=overlay] .edclosepanel{width:36px!important;align-self:flex-end}
+#ed #edOverlayLane{overflow:hidden!important}
+</style>"""
+
+
+# Stage 6 follow-up: single authoritative layer focus, resilient decoder scheduling and compact controls.
+_DK411_JS = _DK411_JS.replace("const overlayKeys=['overlay'","const overlayKeys=['overlayFilter','overlayAnim','overlayOut','overlay'",1)
+_DK411_JS = _DK411_JS.replace("function syncLayerUI(){root.dataset.layerContext=", "function syncLayerUI(){root.dataset.layerContext=",1)
+_DK411_JS = _DK411_JS.replace("function renderOverlayLane(){const lane=$('edOverlayLane');", "function renderOverlayLane(){const lane=$('edOverlayLane');",1)
+_DK411_JS = _DK411_JS.replace("clips.splice(selected,1);selected=", "clips.splice(selected,1);if(!clips.length){for(const p of overlayLayers())assets.get(p.overlay)?.el.pause();settings.overlayOthers=[];loadOverlay(null);editLane='media';root.classList.remove('ed-controls-open')}selected=",1)
+_DK411_JS = _DK411_JS.replace("selected=first;time=startOf(first);", "editLane='media';selectTab('clip');root.classList.remove('ed-controls-open');selected=first;time=startOf(first);",1)
+_DK411_JS = _DK411_JS.replace("b.onclick=()=>{if(busy||playing)return;editLane='media';", "b.onclick=()=>{if(busy||playing)return;editLane='media';",1)
+# Capture genuine main-clip taps before legacy panel handlers; preserve dragging and trimming.
+_DK411_JS = _DK411_JS.replace("function renderOverlayLane(){const lane=",r"""function focusMain(i){if(busy||loading||playing||!clips[i])return;editLane='media';selected=i;selectTab('clip');root.classList.remove('ed-controls-open');delete root.dataset.overlayControl;time=clamp(time,startOf(i),Math.max(startOf(i),startOf(i)+dur(clips[i])-.01));refresh();scrub(time)}
+root.addEventListener('dk-main-focus',e=>focusMain(e.detail));
+root.addEventListener('dk-main-copy',()=>{if(busy||loading||playing||!clips[selected])return;const c=clips[selected],d=Math.min(dur(c),30-total());if(d<.25||clips.length>=10)return status('Proje sınırı doldu.');mutate(()=>{clips.splice(selected+1,0,{...c,end:c.start+d});selected++;time=startOf(selected)});scrub(time)});
+root.addEventListener('dk-panel-confirm',()=>{root.classList.remove('ed-controls-open');delete root.dataset.overlayControl;syncLayerUI();draw(time)});
+root.addEventListener('dk-main-panel',e=>{if(!clips[selected])return;editLane='media';selectTab(e.detail);root.classList.add('ed-controls-open');syncLayerUI()});
+root.addEventListener('dk-overlay-style',e=>{if(!settings.overlay)return;mutate(()=>{settings[e.detail.key]=e.detail.value});draw(time)});
+function renderOverlayLane(){const lane=""",1)
+# Single queued seek: stale asynchronous seeks cannot overwrite the latest requested frame.
+_DK411_JS = _DK411_JS.replace("async function scrub(t){",r"""let scrubChain=Promise.resolve(),scrubWanted=0;
+function scrub(t){const ticket=++scrubWanted;const target=clamp(t,0,total());time=target;clock();scrubChain=scrubChain.catch(()=>{}).then(()=>{if(ticket!==scrubWanted)return;return performScrub(target)});return scrubChain}
+async function performScrub(t){""",1)
+_DK411_JS = _DK411_JS.replace("if(!play||a.el.paused||Math.abs(a.el.currentTime-local)>.25)await seekMedia(a.el,local);", "if(!play||a.el.paused||Math.abs(a.el.currentTime-local)>.65)await seekMedia(a.el,local);",1)
+# Reuse uploaded blob for copies; avoid expensive thumbnail regeneration and a second file-picker import.
+_DK411_JS = __import__('re').sub(r"async function overlayDuplicate\(\)\{[^\n]*\}",r"""async function overlayDuplicate(){if(busy||loading||playing||!settings.overlay)return;const p=currentOverlay(),a=assets.get(p.overlay);if(!a)return;const at=overlayStart(p)+overlayLength(p),length=overlayLength(p);if(length<.25||at+length>total()+.001)return status('Bindirmeyi çoğaltmak için ana videoda yeterli süre olmalı.');loading=true;refresh();let el=null;try{el=document.createElement('video');el.playsInline=true;el.preload='metadata';const ready=waitEvent(el,'loadedmetadata');el.src=a.url;$('edMedia').append(el);await ready;const id=String(++serial);assets.set(id,{...a,id,el,gain:null});remember();(settings.overlayOthers??=[]).push(p);loadOverlay({...p,overlay:id,overlayId:'o'+(++serial),overlayAt:at,overlayLength:length});time=at;status('Bindirme çoğaltıldı.')}catch(e){el?.remove();status(e.message)}finally{loading=false;refresh();await scrub(time)}}""",_DK411_JS,count=1)
+_DK411_JS = _DK411_JS.replace("overlayLength:len-d})});scrub(time)}","overlayLength:len-d})});status('Bindirme bölündü.');scrub(time)}",1)
+# Timed filter and animation apply to both preview and export.
+_DK411_JS = _DK411_JS.replace("const scale=Math.min(w/el.videoWidth,h/el.videoHeight)*(p.overlaySize??.45),dw=el.videoWidth*scale,dh=el.videoHeight*scale;ctx.save();ctx.globalAlpha=p.overlayAlpha??1;try{ctx.drawImage(el,(w-dw)*(p.overlayX??.5),(h-dh)*(p.overlayY??.5),dw,dh)}",r"""const local=t-overlayStart(p),span=Math.min(.5,overlayLength(p)/2),enter=clamp(local/Math.max(.01,span),0,1),exit=clamp((overlayLength(p)-local)/Math.max(.01,span),0,1);let z=1,alpha=p.overlayAlpha??1,dy=0;if(p.overlayAnim==='fade')alpha*=enter;if(p.overlayAnim==='zoom')z=.5+.5*enter;if(p.overlayAnim==='slide')dy=(1-enter)*h*.25;if(p.overlayOut==='fade')alpha*=exit;if(p.overlayOut==='zoom')z*=.5+.5*exit;const scale=Math.min(w/el.videoWidth,h/el.videoHeight)*(p.overlaySize??.45)*z,dw=el.videoWidth*scale,dh=el.videoHeight*scale;ctx.save();ctx.globalAlpha=alpha;ctx.filter=p.overlayFilter||'none';try{ctx.drawImage(el,(w-dw)*(p.overlayX??.5),(h-dh)*(p.overlayY??.5)+dy,dw,dh)}""",1)
+_DK411_JS = _DK411_JS.replace("function syncLayerFrame(){const frame=", "function syncLayerFrame(){const frame=",1)
+_DK411_JS = _DK411_JS.replace("g.moved=true;draw(time);syncLayerFrame()", "g.moved=true;const nearX=Math.abs((settings.overlayX??.5)-.5)<.025,nearY=Math.abs((settings.overlayY??.5)-.5)<.025;if(nearX)settings.overlayX=.5;if(nearY)settings.overlayY=.5;root.classList.toggle('ed-align-x',nearX);root.classList.toggle('ed-align-y',nearY);draw(time);syncLayerFrame()",1)
+_DK411_JS = _DK411_JS.replace("overlayGesture=null;if(g.moved)", "overlayGesture=null;root.classList.remove('ed-align-x','ed-align-y');if(g.moved)",1)
+_DK411_JS = _DK411_JS.replace("root.dataset.overlayControl=e.detail;root.classList.add('ed-controls-open');refresh()", "root.dataset.overlayControl=e.detail;root.classList.add('ed-controls-open');refresh();for(const b of root.querySelectorAll('[data-ov-key]'))b.setAttribute('aria-pressed',String((settings[b.dataset.ovKey]||'none')===b.dataset.ovValue))",1)
+_DK411_JS += r"""
+(()=>{const root=document.getElementById('ed'),tools=document.getElementById('edTools'),track=document.getElementById('edTrack'),cv=document.getElementById('edCanvas');if(!root||!tools||!track||!cv)return;
+const emit=(name,detail)=>root.dispatchEvent(new CustomEvent(name,{detail}));
+let tap=null;
+track.addEventListener('pointerdown',e=>{const b=e.target.closest('.edclip');if(!b||e.target.closest('.edtrim'))return;tap={id:e.pointerId,x:e.clientX,y:e.clientY,i:[...track.querySelectorAll('.edclip')].indexOf(b)}},true);
+document.addEventListener('pointerup',e=>{const t=tap;tap=null;if(!t||t.id!==e.pointerId||Math.hypot(e.clientX-t.x,e.clientY-t.y)>8)return;queueMicrotask(()=>emit('dk-main-focus',t.i))},true);
+track.addEventListener('click',e=>{const b=e.target.closest('.edclip');if(!b||e.target.closest('.edtrim'))return;const i=[...track.querySelectorAll('.edclip')].indexOf(b);e.stopImmediatePropagation();emit('dk-main-focus',i)},true);
+const wrap=root.querySelector('.edsettingswrap'),panel=root.querySelector('[data-panel=overlay]');
+const head=document.createElement('div');head.className='ed-panel-head';const label=document.createElement('span');label.textContent='Ayarlar';const ok=document.createElement('button');ok.type='button';ok.textContent='✓';ok.setAttribute('aria-label','Ayarları onayla');ok.onclick=()=>emit('dk-panel-confirm');head.append(label,ok);wrap?.prepend(head);
+const paths={back:'M15 5l-7 7 7 7',split:'M5 5l14 14M5 19L19 5',sound:'M3 9h4l5-4v14l-5-4H3zM16 9q4 3 0 6',fx:'M12 3l2 6 7 3-7 2-2 7-2-7-7-2 7-3z',play:'M7 4l14 8-14 8z',del:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',copy:'M8 8h12v12H8zM4 16V4h12',crop:'M6 3v15h15M3 6h15v15',rotate:'M4 10a8 8 0 1 1 3 8M4 4v6h6'};
+function button(title,icon,ctx,fn){const b=document.createElement('button');b.type='button';b.dataset.layerTool=ctx;b.setAttribute('aria-label',title);b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[icon]+'"/></svg><small></small>';b.querySelector('small').textContent=title;b.onclick=fn;tools.append(b);return b}
+for(const [name,icon,action] of [['Geri','back',()=>{root.dataset.layerContext='';emit('dk-panel-confirm');root.dataset.layerContext='home'}],['Böl','split',()=>emit('dk-split')],['Ses düzeyi','sound',()=>emit('dk-main-panel','sound')],['Animasyon','play',()=>emit('dk-main-panel','fx')],['Efektler','fx',()=>emit('dk-main-panel','fx')],['Sil','del',()=>emit('dk-delete')],['Çoğalt','copy',()=>emit('dk-main-copy')],['Kırp','crop',()=>emit('dk-main-panel','clip')],['Döndür','rotate',()=>emit('dk-main-panel','clip')]])button(name,icon,'media',action);
+button('Animasyon','play','overlay',()=>emit('dk-overlay-panel','animation'));button('Efektler','fx','overlay',()=>emit('dk-overlay-panel','effect'));
+for(const [kind,groups] of [['effect',[['overlayFilter',[['Yok','none'],['Siyah beyaz','grayscale(1)'],['Sıcak','sepia(.65)'],['Canlı','saturate(1.5)'],['Kontrast','contrast(1.3)']]]]],['animation',[['overlayAnim',[['Yok','none'],['Belirme','fade'],['Yakınlaşma','zoom'],['Kayma','slide']]],['overlayOut',[['Yok','none'],['Solma','fade'],['Küçülme','zoom']]]]]]){const box=document.createElement('div');box.dataset.ovPanel=kind;for(const [key,opts] of groups){const title=document.createElement('small');title.textContent=key==='overlayOut'?'Çıkış':key==='overlayAnim'?'Giriş':'Filtre';box.append(title);const row=document.createElement('div');row.className='ed-ov-options';for(const [name,value] of opts){const b=document.createElement('button');b.type='button';b.textContent=name;b.dataset.ovKey=key;b.dataset.ovValue=value;b.onclick=()=>{emit('dk-overlay-style',{key,value});for(const x of row.children)x.setAttribute('aria-pressed',String(x===b))};row.append(b)}box.append(row)}panel?.append(box)}
+for(const axis of ['x','y']){const line=document.createElement('div');line.className='ed-align-line ed-align-'+axis;cv.parentElement.append(line)}
+const sync=()=>{const c=root.dataset.overlayControl,t=root.dataset.edTab;const text=t==='text';head.hidden=text;label.textContent=c==='volume'?'Ses düzeyi':c==='alpha'?'Şeffaflık':c==='effect'?'Efektler':c==='animation'?'Animasyon':t==='sound'?'Ses':t==='fx'?'Efekt / animasyon':t==='clip'?'Düzenle':'Ayarlar';for(const b of tools.querySelectorAll('button')){const selected=root.classList.contains('ed-controls-open')&&b.dataset.tab===t&&!b.dataset.layerTool;if(b.getAttribute('aria-pressed')!==String(selected))b.setAttribute('aria-pressed',String(selected));b.classList.remove('edactive','eddefault')}};
+new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['class','data-ed-tab','data-overlay-control','data-layer-context']});sync();
+})();
+"""
+_DK411_HTML += r"""<style>
+#ed #edTools{display:flex!important;overflow-x:auto!important;gap:4px!important;justify-content:flex-start!important;scrollbar-width:none;background:#181818!important;border:0!important}
+#ed #edTools button{flex:0 0 56px!important;min-width:56px!important;min-height:48px!important;border:0!important;background:transparent!important;box-shadow:none!important;color:#eee!important}
+#ed #edTools button[aria-pressed=true]{background:#333!important}
+#ed[data-layer-context=media] #edTools button:not([data-layer-tool=media]){display:none!important}
+#ed[data-layer-context=media] #edTools button[data-layer-tool=media]{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+#ed[data-layer-context=overlay] #edTools button[data-layer-tool=overlay]{display:flex!important}
+#ed .ed-panel-head{display:flex;align-items:center;justify-content:space-between;padding:3px 8px;color:#eee;font-size:12px;border-bottom:1px solid #333}
+#ed .ed-panel-head[hidden]{display:none!important}
+#ed .ed-panel-head button{border:0!important;background:transparent!important;color:#fff!important;font-size:19px;min-height:32px!important;width:36px!important}
+#ed:not(.ed-controls-open) .edsettingswrap{display:none!important}
+#ed.ed-controls-open:not([data-ed-tab=text]) #edTools{display:none!important}
+#ed .edsettingswrap{background:#202020!important;border:0!important}
+#ed [data-ov-panel]{display:none}
+#ed[data-overlay-control=effect] [data-ov-panel=effect],#ed[data-overlay-control=animation] [data-ov-panel=animation]{display:block}
+#ed[data-overlay-control=effect] [data-panel=overlay]>label,#ed[data-overlay-control=effect] [data-panel=overlay]>input,#ed[data-overlay-control=animation] [data-panel=overlay]>label,#ed[data-overlay-control=animation] [data-panel=overlay]>input{display:none!important}
+#ed .ed-ov-options{display:flex;gap:6px;overflow-x:auto;margin:5px 0}
+#ed .ed-ov-options button{flex:0 0 auto;min-height:42px!important;background:#292929!important;border:1px solid #555!important}
+#ed .ed-ov-options button[aria-pressed=true]{border-color:white!important}
+#ed .ed-align-line{position:absolute;pointer-events:none;z-index:8;background:#ddd;display:none}
+#ed .ed-align-x{height:100%;width:1px;left:50%;top:0}
+#ed .ed-align-y{width:100%;height:1px;top:50%;left:0}
+#ed.ed-align-x .ed-align-line.ed-align-x,#ed.ed-align-y .ed-align-line.ed-align-y{display:block}
+#ed .ed-layer-frame{border-color:#eee!important}
+</style>"""
+
+
+# Stage 6: isolate each bottom tool's controls; no mixed legacy settings panels.
+_DK411_JS += r"""
+(()=>{const root=document.getElementById('ed'),tools=document.getElementById('edTools'),wrap=root?.querySelector('.edsettingswrap');if(!root||!tools||!wrap)return;
+const emit=(name,detail)=>root.dispatchEvent(new CustomEvent(name,{detail}));
+const panel=root.querySelector('[data-panel=overlay]');
+for(const [id,kind,title] of [['edOverlayAlpha','alpha','Şeffaflık'],['edOverlayVolume','volume','Ses düzeyi']]){
+ const input=document.getElementById(id),label=panel?.querySelector('label[for='+id+']');if(!input||!label)continue;
+ const box=document.createElement('div');box.dataset.ovControl=kind;box.className='dk-single-slider';label.hidden=false;input.hidden=false;const titleNode=document.createElement('span');titleNode.textContent=title;const out=label.querySelector('output')||document.createElement('output');out.dataset.overlayValue=id;label.replaceChildren(titleNode,out);box.append(label,input);const scale=document.createElement('div');scale.className='dk-slider-scale';scale.innerHTML='<span>0</span><span>'+ (kind==='alpha'?'100':'200') +'</span>';box.append(scale);panel.append(box);
+ const update=()=>out.textContent=Math.round(Number(input.value)*100)+'%';input.addEventListener('input',update);input.addEventListener('change',update);update();
+}
+const head=wrap.querySelector('.ed-panel-head');
+const groups={sound:{'Ses düzeyi':['edOriginal'],'Müzik':['edMusicVolume','edMusicFile','edMusicAdd','edMusicRemove'],'Seslendirme':[]},clip:{'Kırp':['edStart','edEnd','edFit','edZoom','edPanX','edPanY','edFrameReset'],'Döndür':['edRotate']},fx:{'Animasyon':['edMotion','edFade'],'Efektler':['edFilter']}};
+let chosen='';
+function showSubset(section,ids){for(const child of section.children){const nodes=[child,...child.querySelectorAll('[id],label[for]')];child.toggleAttribute('data-dk-hide',!nodes.some(n=>ids.includes(n.id)||ids.includes(n.htmlFor)));if(child.classList.contains('edgrid')||child.classList.contains('edframe'))for(const n of child.children){const ns=[n,...n.querySelectorAll('[id],label[for]')];n.toggleAttribute('data-dk-hide',!ns.some(x=>ids.includes(x.id)||ids.includes(x.htmlFor)))}else child.querySelectorAll('input,select,textarea,button,label').forEach(n=>n.toggleAttribute('data-dk-hide',!ids.includes(n.id)&&!ids.includes(n.htmlFor)&&!ids.includes(n.parentElement?.querySelector('select')?.id)))}}
+tools.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;chosen=b.getAttribute('aria-label')||b.textContent.trim();root.dataset.dkTool=chosen;queueMicrotask(sync)},true);
+root.addEventListener('dk-main-focus',()=>{chosen='';delete root.dataset.dkTool;root.classList.remove('ed-controls-open')});
+function sync(){const tab=root.dataset.edTab,open=root.classList.contains('ed-controls-open');for(const section of wrap.querySelectorAll('[data-panel]')){section.querySelectorAll('[data-dk-hide]').forEach(n=>n.removeAttribute('data-dk-hide'));section.querySelectorAll(':scope > [data-dk-hide]').forEach(n=>n.removeAttribute('data-dk-hide'));if(section.dataset.panel!==tab)continue;const ids=groups[tab]?.[chosen];if(ids?.length)showSubset(section,ids)}
+ if(head){const span=head.querySelector('span');if(span&&open&&chosen&&tab!=='overlay'&&tab!=='text')span.textContent=chosen}
+}
+new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['class','data-ed-tab','data-overlay-control','data-layer-context']});
+sync();
+})();
+"""
+_DK411_HTML += r"""<style>
+#ed .edsettingswrap [data-dk-hide]{display:none!important}
+#ed .edsettingswrap [data-panel][hidden]{display:none!important}
+#ed [data-panel=overlay] > :not([data-ov-panel]):not([data-ov-control]){display:none!important}
+#ed [data-panel=overlay] [data-ov-control],#ed [data-panel=overlay] [data-ov-panel]{display:none!important}
+#ed[data-overlay-control=alpha] [data-panel=overlay] [data-ov-control=alpha],#ed[data-overlay-control=volume] [data-panel=overlay] [data-ov-control=volume],#ed[data-overlay-control=effect] [data-panel=overlay] [data-ov-panel=effect],#ed[data-overlay-control=animation] [data-panel=overlay] [data-ov-panel=animation]{display:block!important}
+#ed .dk-single-slider{padding:8px 12px 10px}
+#ed .dk-single-slider label{display:flex!important;justify-content:space-between!important;align-items:center;font-size:12px!important;margin:0!important}
+#ed .dk-single-slider input{display:block!important;margin:4px 0!important}
+#ed .dk-slider-scale{display:flex;justify-content:space-between;color:#aaa;font-size:10px}
+#ed.ed-controls-open .edpreviewgroup{flex:1 1 0!important;min-height:90px!important}
+#ed.ed-controls-open .edworkspace{flex:0 1 26dvh!important;min-height:60px!important;overflow:auto!important}
+#ed.ed-controls-open .edsettingswrap{flex:0 0 auto!important;max-height:32dvh!important;min-height:0!important;overflow:auto!important;overscroll-behavior:contain!important;border-radius:0!important;padding:0!important}
+#ed .edsettingswrap .edpanel{margin:0!important;padding:6px 8px!important;border:0!important;border-radius:0!important;background:#202020!important}
+#ed .edsettingswrap .ed-panel-head{position:sticky;top:0;z-index:10;background:#202020!important;padding:2px 10px!important}
+#ed .edsettingswrap .ed-panel-head button{min-height:30px!important;height:30px!important;padding:0!important}
+#ed .edsettingswrap .edgrid{gap:6px!important}
+#ed .edsettingswrap input:not([type=range]),#ed .edsettingswrap select,#ed .edsettingswrap textarea{min-height:32px!important;padding:5px!important;font-size:12px!important}
+#ed .edsettingswrap .edrow button{min-height:30px!important;font-size:12px!important;padding:5px!important}
+#ed .edsettingswrap p{font-size:10px!important;line-height:1.3}
+#ed [data-ov-panel] .ed-ov-options button{min-height:32px!important;padding:6px 10px!important;font-size:12px!important;border-radius:6px!important}
+#ed [data-ov-panel] small{font-size:11px!important}
+#ed .edclosepanel{display:none!important}
+#ed .ed-layer-frame{max-width:100%;max-height:100%;overflow:hidden}
+</style>"""
+
+
+# Stage 6: independent duplicated-layer selection, single contextual gain and free canvas transforms.
+_DK411_JS = _DK411_JS.replace("function focusMain(i){",r"""function focusOverlay(id){if(busy||loading||playing||!overlayLayers().some(p=>p.overlayId===id))return;chooseOverlay(id);editLane='overlay';selectTab('overlay');root.classList.remove('ed-controls-open');delete root.dataset.overlayControl;time=clamp(time,overlayStart(currentOverlay()),Math.max(overlayStart(currentOverlay()),overlayStart(currentOverlay())+overlayLength(currentOverlay())-.01));refresh();scrub(time)}
+root.addEventListener('dk-overlay-focus',e=>focusOverlay(e.detail));
+function focusMain(i){""",1)
+_DK411_JS = _DK411_JS.replace("b.dataset.overlayId=p.overlayId;b.style.left", "b.dataset.overlayId=p.overlayId;b.setAttribute('aria-label','Bindirme '+p.overlayId);b.onclick=()=>focusOverlay(p.overlayId);b.style.left",1)
+_DK411_JS = _DK411_JS.replace("const src=a.poster||a.samples?.[0]?.src;if(src){b.style.backgroundImage", "const src=a.poster||a.samples?.[0]?.src||a.samples?.[0];if(typeof src==='string'&&src){b.style.backgroundImage")
+_DK411_JS = _DK411_JS.replace("clamp(g.size*overlayDistance()/g.distance,.2,1)", "clamp(g.size*overlayDistance()/g.distance,.1,5)",1)
+_DK411_JS = _DK411_JS.replace("Math.max(1,q.r.width-q.w),0,1", "(Math.abs(q.r.width-q.w)<1?1:q.r.width-q.w),-4,5",1).replace("Math.max(1,q.r.height-q.h),0,1", "(Math.abs(q.r.height-q.h)<1?1:q.r.height-q.h),-4,5",1)
+# Use the rendered asset geometry rather than the canvas bounds for the selected main layer.
+_DK411_JS = _DK411_JS.replace("function syncLayerFrame(){",r"""function mainLayerRect(){const c=clips[selected],a=c&&assets.get(c.id),el=a?.el,r=cv.getBoundingClientRect();if(!el)return null;const iw=a.kind==='image'?el.naturalWidth:el.videoWidth,ih=a.kind==='image'?el.naturalHeight:el.videoHeight;if(!iw||!ih)return {x:r.left,y:r.top,w:r.width,h:r.height};const rotated=c.rotate%180!==0,rw=rotated?ih:iw,rh=rotated?iw:ih,s=(c.fit==='cover'?Math.max(cv.width/rw,cv.height/rh):Math.min(cv.width/rw,cv.height/rh))*(c.zoom||1),w=rw*s*r.width/cv.width,h=rh*s*r.height/cv.height;return {x:r.left+r.width/2+(c.panX||0)*r.width/100-w/2,y:r.top+r.height/2+(c.panY||0)*r.height/100-h/2,w,h}}
+function syncLayerFrame(){""",1)
+_DK411_JS = _DK411_JS.replace("editLane==='overlay'?overlayRect():{x:r.left,y:r.top,w:r.width,h:r.height}", "editLane==='overlay'?overlayRect():mainLayerRect()",1)
+_DK411_JS = _DK411_JS.replace("clamp(Number(c.zoom)||1,.5,3)", "clamp(Number(c.zoom)||1,.1,5)",1).replace("clamp(Number(c.panX)||0,-100,100)", "clamp(Number(c.panX)||0,-250,250)",1).replace("clamp(Number(c.panY)||0,-100,100)", "clamp(Number(c.panY)||0,-250,250)",1)
+# Unified pointer gesture handles both main and overlay; capture at document before older canvas handlers.
+_DK411_JS = _DK411_JS.replace("function mainLayerRect(){",r"""const freePointers=new Map();let freeGesture=null;
+function freeDistance(){const [a,b]=freePointers.values();return a&&b?Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)):1}
+function freeBaseline(){const p=freePointers.values().next().value,c=clips[selected],g=freeGesture;if(!p||!g)return;g.x=p.x;g.y=p.y;g.zoom=g.lane==='overlay'?(settings.overlaySize??.45):(c.zoom||1);g.px=g.lane==='overlay'?(settings.overlayX??.5):(c.panX||0);g.py=g.lane==='overlay'?(settings.overlayY??.5):(c.panY||0);g.distance=freeDistance()}
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.edpreview')||e.target.closest('button')||busy||loading||playing||!clips[selected]||!['media','overlay'].includes(editLane)||editLane==='overlay'&&!overlayAt(time))return;const q=editLane==='overlay'?overlayRect():mainLayerRect();if(!q)return;if(!freeGesture&&(e.clientX<q.x-12||e.clientX>q.x+q.w+12||e.clientY<q.y-12||e.clientY>q.y+q.h+12))return;e.preventDefault();e.stopImmediatePropagation();try{cv.setPointerCapture(e.pointerId)}catch{}freePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!freeGesture)freeGesture={lane:editLane,before:snap(),changed:false};freeBaseline()},true);
+document.addEventListener('pointermove',e=>{const g=freeGesture;if(!g||!freePointers.has(e.pointerId))return;e.preventDefault();e.stopImmediatePropagation();freePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});const r=cv.getBoundingClientRect(),c=clips[selected];if(!r.width||!r.height)return;if(freePointers.size>=2){const z=clamp(g.zoom*freeDistance()/g.distance,.1,5);if(g.lane==='overlay')settings.overlaySize=z;else c.zoom=z}else if(g.lane==='overlay'){const q=overlayRect();if(!q)return;const dx=r.width-q.w,dy=r.height-q.h;settings.overlayX=clamp(g.px+(e.clientX-g.x)/(Math.abs(dx)<1?1:dx),-4,5);settings.overlayY=clamp(g.py+(e.clientY-g.y)/(Math.abs(dy)<1?1:dy),-4,5)}else{c.panX=clamp(g.px+(e.clientX-g.x)*100/r.width,-250,250);c.panY=clamp(g.py+(e.clientY-g.y)*100/r.height,-250,250)}g.changed=true;draw(time);syncLayerFrame()},true);
+function freeEnd(e){const g=freeGesture;if(!g||!freePointers.has(e.pointerId))return;e.stopImmediatePropagation();freePointers.delete(e.pointerId);if(freePointers.size){freeBaseline();return}freeGesture=null;if(g.changed){past.push(g.before);if(past.length>25)past.shift();future=[];refresh();draw(time)}}
+document.addEventListener('pointerup',freeEnd,true);document.addEventListener('pointercancel',freeEnd,true);
+root.addEventListener('dk-context-volume',e=>{const key=editLane==='music'?'musicVolume':editLane==='overlay'?'overlayVolume':editLane==='voice'?'voiceVolume':'original';if(e.detail.commit){if(contextGainBefore!==null){past.push(contextGainBefore);if(past.length>25)past.shift();future=[];contextGainBefore=null}return}if(busy||loading)return;if(contextGainBefore===null)contextGainBefore=snap();const value=clamp(Number(e.detail.value),0,2);if(key==='original'&&clips[selected])clips[selected].volume=value;else settings[key]=value;const a=key==='overlayVolume'?assets.get(settings.overlay):key==='musicVolume'?assets.get(settings.music):key==='voiceVolume'?assets.get(settings.voice):assets.get(clips[selected]?.id);if(a?.gain)a.gain.gain.value=value});
+let contextGainBefore=null;
+root.addEventListener('dk-context-volume-open',()=>{const key=editLane==='music'?'musicVolume':editLane==='overlay'?'overlayVolume':editLane==='voice'?'voiceVolume':'original';const value=key==='original'?(clips[selected]?.volume??settings.original??1):(settings[key]??1);root.dispatchEvent(new CustomEvent('dk-context-volume-value',{detail:value}));root.classList.add('dk-volume-open')});
+function mainLayerRect(){""",1)
+_DK411_JS = _DK411_JS.replace("a.gain.gain.value=settings.original;", "a.gain.gain.value=p.c.volume??settings.original;",1)
+_DK411_JS = _DK411_JS.replace("key==='music'?settings.musicVolume:1", "key==='music'?settings.musicVolume:(settings.voiceVolume??1)")
+# New UI lives outside legacy panels; a single slider is opened for the selected layer.
+_DK411_JS += r"""
+(()=>{const root=document.getElementById('ed'),tools=document.getElementById('edTools'),lane=document.getElementById('edOverlayLane');if(!root||!tools||!lane)return;const emit=(n,d)=>root.dispatchEvent(new CustomEvent(n,{detail:d}));
+let tap=null;document.addEventListener('pointerdown',e=>{const b=e.target.closest('#edOverlayLane button[data-overlay-id]');tap=b?{id:e.pointerId,key:b.dataset.overlayId,x:e.clientX,y:e.clientY}:null},true);
+document.addEventListener('pointerup',e=>{const t=tap;tap=null;if(t&&t.id===e.pointerId&&Math.hypot(e.clientX-t.x,e.clientY-t.y)<8)queueMicrotask(()=>emit('dk-overlay-focus',t.key))},true);
+const panel=document.createElement('div');panel.className='dk-context-volume';panel.innerHTML='<div class="dk-volume-head"><span>Ses düzeyi</span><button type="button" aria-label="Onayla">✓</button></div><div class="dk-volume-read"><output>100%</output></div><input type="range" min="0" max="2" step=".01" value="1" aria-label="Ses düzeyi"><div class="dk-slider-scale"><span>0</span><span>200</span></div>';root.append(panel);const slider=panel.querySelector('input'),out=panel.querySelector('output');const update=()=>{out.textContent=Math.round(Number(slider.value)*100)+'%';slider.style.setProperty('--fill',Number(slider.value)*50+'%')};
+root.addEventListener('dk-context-volume-value',e=>{slider.value=e.detail;update()});slider.oninput=()=>{update();emit('dk-context-volume',{value:slider.value})};slider.onchange=()=>emit('dk-context-volume',{commit:true});panel.querySelector('button').onclick=()=>{emit('dk-context-volume',{commit:true});root.classList.remove('dk-volume-open','ed-controls-open')};
+root.addEventListener('click',e=>{const b=e.target.closest('#edTools button');if(!b)return;const label=b.getAttribute('aria-label')||b.textContent.trim();if((b.dataset.layerTool==='media'||b.dataset.layerTool==='overlay')&&/^Ses( düzeyi)?$/i.test(label)){e.preventDefault();e.stopImmediatePropagation();root.classList.remove('ed-controls-open');emit('dk-context-volume-open')}},true);
+root.addEventListener('dk-main-focus',()=>root.classList.remove('dk-volume-open'));root.addEventListener('dk-overlay-focus',()=>root.classList.remove('dk-volume-open'));
+for(const id of ['edMusicLane','edVoiceLane'])document.getElementById(id)?.addEventListener('click',()=>{root.classList.remove('ed-controls-open');emit('dk-context-volume-open')});
+})();
+"""
+_DK411_HTML += r"""<style>
+#ed #edOverlayLane{flex-shrink:0!important;overflow:visible!important}
+#ed #edOverlayLane button[data-overlay-id]{position:absolute!important;z-index:2;pointer-events:auto!important;min-width:1px!important;background-size:auto 100%!important;background-repeat:repeat-x!important}
+#ed #edOverlayLane button[data-overlay-id][aria-pressed=true]{z-index:3;outline:2px solid #fff!important}
+#ed .ed-layer-frame{max-width:none!important;max-height:none!important;overflow:visible!important}
+#ed .edpreview{touch-action:none!important}
+#ed .dk-context-volume{display:none;background:#202020;color:#eee;padding:6px 12px 10px;flex:0 0 auto;z-index:12}
+#ed.dk-volume-open .dk-context-volume{display:block}
+#ed.dk-volume-open #edTools,#ed.dk-volume-open .edsettingswrap{display:none!important}
+#ed .dk-volume-head{display:flex;align-items:center;justify-content:space-between;font-size:13px}
+#ed .dk-volume-head button{border:0!important;background:transparent!important;min-height:30px!important;width:35px!important;padding:0!important;font-size:19px}
+#ed .dk-volume-read{text-align:center;font-size:13px}
+#ed .dk-context-volume input{-webkit-appearance:none!important;appearance:none!important;background:transparent!important;border:0!important;padding:0!important;min-height:32px!important;touch-action:none}
+#ed .dk-context-volume input::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:linear-gradient(to right,#ddd var(--fill,50%),#555 var(--fill,50%))}
+#ed .dk-context-volume input::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#eee;margin-top:-6.5px}
+</style>"""
+
+
+# Stage 6 final polish: timeline pinch priority, exact frame guides and sequential duplication.
+_DK411_JS = _DK411_JS.replace("const step=pixelsPerSecond>=70?1:pixelsPerSecond>=35?2:5;", "const step=pixelsPerSecond>=130?.5:pixelsPerSecond>=65?1:pixelsPerSecond>=32?2:5;",1)
+_DK411_JS = _DK411_JS.replace("function overlayStart(p){return clamp(Number(p.overlayAt)||0,0,Math.max(0,total()-.25))}", "function overlayStart(p){return Math.max(0,Number(p.overlayAt)||0)}",1)
+_DK411_JS = _DK411_JS.replace("const at=overlayStart(p)+overlayLength(p),length=overlayLength(p);if(length<.25||at+length>total()+.001)return status('Bindirmeyi çoğaltmak için ana videoda yeterli süre olmalı.');", "const at=overlayStart(p)+overlayLength(p),length=overlayLength(p);if(length<.25||at+length>total()+.001)return status('Bindirme kopyası için ana videoya yeterli süre ekle.');",1)
+_DK411_JS = _DK411_JS.replace("loadOverlay({...p,overlay:id,overlayId:'o'+(++serial),overlayAt:at,overlayLength:length});time=at;", "loadOverlay({...p,overlay:id,overlayId:'o'+(++serial),overlayAt:at,overlayLength:length});editLane='overlay';time=at;root.classList.remove('ed-controls-open');",1)
+_DK411_JS = _DK411_JS.replace("function overlayLength(p){", "function overlayLength(p){",1)
+_DK411_JS = _DK411_JS.replace("function fitPreview(){const rect=viewport.getBoundingClientRect();if(!rect.width||!rect.height)return;const scale=Math.min(rect.width/cv.width,rect.height/cv.height);", "function fitPreview(){const rect=viewport.getBoundingClientRect();if(!rect.width||!rect.height)return;const scale=Math.min(Math.max(1,rect.width-16)/cv.width,Math.max(1,rect.height-16)/cv.height);",1)
+_DK411_JS = _DK411_JS.replace("if(!e.target.closest('.edpreview')||e.target.closest('button')", "if(e.target!==cv||e.target.closest('button')",1)
+_DK411_JS = _DK411_JS.replace("const z=clamp(g.zoom*freeDistance()/g.distance,.1,5);if(g.lane==='overlay')settings.overlaySize=z;else c.zoom=z",r"""let z=clamp(g.zoom*freeDistance()/g.distance,.1,5);let target=1;if(g.lane==='overlay'){const a=assets.get(settings.overlay)?.el;if(a?.videoWidth&&a.videoHeight)target=Math.max(cv.width/a.videoWidth,cv.height/a.videoHeight)/Math.min(cv.width/a.videoWidth,cv.height/a.videoHeight)}else{const a=assets.get(c.id),el=a?.el,iw=a?.kind==='image'?el?.naturalWidth:el?.videoWidth,ih=a?.kind==='image'?el?.naturalHeight:el?.videoHeight;if(iw&&ih&&c.fit!=='cover'){const rw=c.rotate%180?ih:iw,rh=c.rotate%180?iw:ih;target=Math.max(cv.width/rw,cv.height/rh)/Math.min(cv.width/rw,cv.height/rh)}}const near=Math.abs(z-target)/target<.035;if(near)z=target;root.classList.toggle('dk-frame-snap',near);if(g.lane==='overlay')settings.overlaySize=z;else c.zoom=z""",1)
+_DK411_JS = _DK411_JS.replace("freeGesture=null;if(g.changed)", "freeGesture=null;root.classList.remove('dk-frame-snap');if(g.changed)",1)
+# A second finger takes priority over an in-progress single-finger timeline edit.
+_DK411_JS = _DK411_JS.replace("function focusOverlay(id){",r"""const timelineTouches=new Map();let timelinePinch=null,timelinePinchRaf=0,timelinePinchNext=null;
+function timelinePair(){const [a,b]=timelineTouches.values();return {dist:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),center:(a.x+b.x)/2-pinchView.getBoundingClientRect().left}}
+document.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!e.target.closest('#edTimeline')||busy||loading||!clips.length)return;timelineTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(timelineTouches.size!==2)return;const q=timelinePair();timelinePinch={dist:q.dist,scale:pixelsPerSecond,anchor:(pinchView.scrollLeft+q.center)/pixelsPerSecond};gesture=null;fingers.clear();trimDrag=null;overlayDrag=null;seekPointer=null;pinchSuppress=performance.now()+500;for(const id of timelineTouches.keys()){try{pinchView.setPointerCapture(id)}catch{}}e.preventDefault();e.stopImmediatePropagation()},true);
+document.addEventListener('pointermove',e=>{if(!timelineTouches.has(e.pointerId))return;timelineTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!timelinePinch)return;e.preventDefault();e.stopImmediatePropagation();if(timelineTouches.size!==2)return;const q=timelinePair();timelinePinchNext={scale:clamp(timelinePinch.scale*q.dist/timelinePinch.dist,Math.min(timelineMinScale(),160),240),center:q.center,anchor:timelinePinch.anchor};if(!timelinePinchRaf)timelinePinchRaf=requestAnimationFrame(()=>{timelinePinchRaf=0;const p=timelinePinchNext;if(!p)return;timelinePinchNext=null;pixelsPerSecond=p.scale;refresh();pinchView.scrollLeft=Math.max(0,p.anchor*p.scale-p.center)})},true);
+function timelineTouchEnd(e){if(!timelineTouches.has(e.pointerId))return;timelineTouches.delete(e.pointerId);if(!timelinePinch)return;e.preventDefault();e.stopImmediatePropagation();pinchSuppress=performance.now()+450;if(!timelineTouches.size){timelinePinch=null;refresh()}}
+document.addEventListener('pointerup',timelineTouchEnd,true);document.addEventListener('pointercancel',timelineTouchEnd,true);
+function focusOverlay(id){""",1)
+# The fixed output frame is separate from the selected media outline.
+_DK411_JS += r"""
+(()=>{const root=document.getElementById('ed'),cv=document.getElementById('edCanvas');if(!root||!cv)return;const frame=document.createElement('div');frame.className='dk-output-frame';cv.parentElement.append(frame);
+const update=()=>{const r=cv.getBoundingClientRect(),p=cv.parentElement.getBoundingClientRect();Object.assign(frame.style,{left:(r.left-p.left)+'px',top:(r.top-p.top)+'px',width:r.width+'px',height:r.height+'px'})};
+if(window.ResizeObserver){const ro=new ResizeObserver(update);ro.observe(cv);ro.observe(cv.parentElement)}update();
+})();
+"""
+_DK411_HTML += r"""<style>
+#ed #edPlayhead{width:1px!important;pointer-events:none!important}
+#ed #edPlayhead:before{width:4px!important;height:4px!important;left:-1.5px!important;pointer-events:none!important}
+#ed #edTimeline,#ed #edTimelineInner{touch-action:none!important}
+#ed .edpreview{touch-action:pan-y!important}
+#ed #edCanvas{touch-action:none!important}
+#ed .dk-output-frame{position:absolute;pointer-events:none;z-index:6;box-sizing:border-box;border:1px solid #ddd;border-radius:0!important}
+#ed.dk-frame-snap .dk-output-frame{border:2px solid #fff;box-shadow:0 0 4px #fff9}
+#ed .ed-layer-frame{z-index:7}
+@media(max-width:700px){#ed:not(.ed-controls-open):not(.dk-volume-open){height:auto!important;min-height:100dvh!important;max-height:none!important;overflow:visible!important}#ed:not(.ed-controls-open):not(.dk-volume-open) .edpreviewgroup{flex:0 0 auto!important;min-height:0!important}#ed:not(.ed-controls-open):not(.dk-volume-open) .edpreviewgroup .edpreview{height:38dvh!important;flex:none!important}#ed:not(.ed-controls-open):not(.dk-volume-open) .edworkspace{max-height:35dvh!important;overflow:auto!important}}
+</style>"""
+
+
+# Sequential copy must not silently fail when it reaches the end of the main track.
+# Explicit overlay segments can extend the output, with a black background beyond main media.
+_DK411_JS = _DK411_JS.replace("total=()=>clips.reduce((s,c)=>s+dur(c),0),startOf=", "mainTotal=()=>clips.reduce((s,c)=>s+dur(c),0),total=()=>Math.min(30,Math.max(mainTotal(),...overlayLayers().map(p=>p.overlayLength==null?0:overlayStart(p)+p.overlayLength))),startOf=",1)
+_DK411_JS = _DK411_JS.replace("remaining=30-total()", "remaining=30-mainTotal()",1)
+_DK411_JS = _DK411_JS.replace("clips.length>=10||total()>=29.75", "clips.length>=10||mainTotal()>=29.75",1)
+_DK411_JS = _DK411_JS.replace("Math.min(dur(c),30-total())", "Math.min(dur(c),30-mainTotal())",1)
+_DK411_JS = _DK411_JS.replace("function locate(t){let offset=0;", "function locate(t){if(mainTotal()<total()&&t>=mainTotal())return null;let offset=0;",1)
+_DK411_JS = _DK411_JS.replace("if(!p){ctx.fillStyle='#aaa';ctx.font=", "if(!p&&clips.length){drawOverlay(t);for(const layer of allTextLayers())drawTextLayer(layer,t,w,h);return}if(!p){ctx.fillStyle='#aaa';ctx.font=",1)
+_DK411_JS = _DK411_JS.replace("if(p&&p.i!==current){await activate(p);current=p.i;last=performance.now()}", "if(p&&p.i!==current){await activate(p);current=p.i;last=performance.now()}else if(!p&&current!==-2){await activate(null);current=-2;last=performance.now()}",1)
+_DK411_JS = _DK411_JS.replace("const at=overlayStart(p)+overlayLength(p),length=overlayLength(p);if(length<.25||at+length>total()+.001)return status('Bindirme kopyası için ana videoya yeterli süre ekle.');", "const length=overlayLength(p),at=overlayStart(p)+length;if(length<.25||at+length>30+.001)return status('30 saniyelik proje sınırında kopya için yeterli yer yok.');p.overlayLength=length;",1)
+_DK411_JS = _DK411_JS.replace("const overlayKeys=['overlayFilter'", "const overlayKeys=['overlayGroup','overlayFilter'",1)
+_DK411_JS = _DK411_JS.replace("(settings.overlayOthers??=[]).push(p);loadOverlay({...p,overlay:id,overlayId:'o'+(++serial),overlayAt:at,overlayLength:length})", "p.overlayGroup=p.overlayGroup||p.overlayId;(settings.overlayOthers??=[]).push(p);loadOverlay({...p,overlay:id,overlayId:'o'+(++serial),overlayAt:at,overlayLength:length})",1)
+_DK411_JS = _DK411_JS.replace("rows=[];for(const p of layers)", "rows=[],groups=new Map();for(const p of layers)",1)
+_DK411_JS = _DK411_JS.replace("let row=rows.findIndex(end=>end<=at+.001);if(row<0)row=rows.length;rows[row]=at+len;", "const preferred=groups.get(p.overlayGroup);let row=preferred!==undefined&&rows[preferred]<=at+.001?preferred:rows.findIndex(end=>end<=at+.001);if(row<0)row=rows.length;rows[row]=at+len;if(p.overlayGroup)groups.set(p.overlayGroup,row);",1)
+_DK411_JS = _DK411_JS.replace("tick.textContent=fmt(t);", "tick.textContent=step<1?fmt(t)+(t%1?',5':',0'):fmt(t);",1)
+# Prevent a pinch from committing stale text/music drags.
+_DK411_JS = _DK411_JS.replace("trimDrag=null;overlayDrag=null;seekPointer=null;", "trimDrag=null;overlayDrag=null;textLaneDrag=null;seekPointer=null;",1)
+
+
+# Stage 6 final correction: sequential copies reuse the original decoder when not simultaneous.
+_DK411_JS = __import__('re').sub(r"async function overlayDuplicate\(\)\{[^\n]*\}",r"""async function overlayDuplicate(){if(busy||loading||playing||!settings.overlay)return;const p=currentOverlay(),length=overlayLength(p),at=overlayStart(p)+length;if(length<.25||at+length>30+.001)return status('30 saniyelik proje sınırında kopya için yeterli yer yok.');remember();p.overlayLength=length;p.overlayGroup=p.overlayGroup||p.overlayId;(settings.overlayOthers??=[]).push(p);loadOverlay({...p,overlayId:'o'+(++serial),overlayAt:at,overlayLength:length});editLane='overlay';time=at;root.classList.remove('ed-controls-open');refresh();await scrub(at);status('Bindirme devamına çoğaltıldı.')}""",_DK411_JS,count=1)
+_DK411_JS = _DK411_JS.replace("if(Math.abs(el.currentTime-target)>=.045||el.seeking)", "if(Math.abs(el.currentTime-target)>=.015||el.seeking)",1)
+# Use a separate decoder only if moving a shared-source segment into an overlapping interval.
+_DK411_JS = _DK411_JS.replace("const overlayKeys=['overlayGroup'", "const overlayKeys=['overlayRow','overlayGroup'",1)
+_DK411_JS = _DK411_JS.replace("function focusOverlay(id){",r"""function detachOverlayIfOverlap(){const p=currentOverlay(),start=overlayStart(p),end=start+overlayLength(p);if(!settings.overlayOthers?.some(o=>o.overlay===p.overlay&&overlayStart(o)<end-.001&&overlayStart(o)+overlayLength(o)>start+.001))return;const a=assets.get(p.overlay);if(!a)return;const el=document.createElement('video');el.playsInline=true;el.preload='none';$('edMedia').append(el);const id=String(++serial);assets.set(id,{...a,id,el,gain:null});settings.overlay=id}
+function layerOrder(p){return Number(p.overlayRow??0)}
+let verticalHold=null;
+function clearVerticalHold(){if(verticalHold){clearTimeout(verticalHold.timer);verticalHold.b.classList.remove('dk-layer-dragging');verticalHold.b.style.removeProperty('transform');verticalHold=null}root.classList.remove('dk-layer-moving')}
+document.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||busy||playing||loading||timelineTouches.size>1||e.target.closest('.edtrim'))return;const b=e.target.closest('#edTrack .edclip,#edOverlayLane button[data-overlay-id]');if(!b)return;clearVerticalHold();const g={id:e.pointerId,b,main:b.classList.contains('edclip'),index:[...$('edTrack').querySelectorAll('.edclip')].indexOf(b),key:b.dataset.overlayId,x:e.clientX,y:e.clientY,active:false};verticalHold=g;g.timer=setTimeout(()=>{if(verticalHold!==g||timelinePinch)return;g.active=true;gesture=null;fingers.clear();overlayDrag=null;g.b.classList.add('dk-layer-dragging');root.classList.add('dk-layer-moving');try{pinchView.setPointerCapture(g.id)}catch{}},330)},true);
+document.addEventListener('pointermove',e=>{const g=verticalHold;if(!g||g.id!==e.pointerId)return;if(timelinePinch){clearVerticalHold();return}const dx=e.clientX-g.x,dy=e.clientY-g.y;if(!g.active){if(Math.hypot(dx,dy)>10)clearVerticalHold();return}e.preventDefault();e.stopImmediatePropagation();g.b.style.transform='translate('+dx+'px,'+dy+'px)'},true);
+function finishVertical(e){const g=verticalHold;if(!g||g.id!==e.pointerId)return;const active=g.active,dx=e.clientX-g.x,dy=e.clientY-g.y;clearVerticalHold();if(!active)return;e.preventDefault();e.stopImmediatePropagation();pinchSuppress=performance.now()+450;gesture=null;fingers.clear();overlayDrag=null;if(e.type!=='pointerup'){refresh();return}if(g.main){const c=clips[g.index];if(!c)return;if(dy>35){if(clips.length<2)return status('En az bir ana video kalmalı.');if(assets.get(c.id)?.kind!=='video')return status('Bu sürümde yalnızca video bindirmeye taşınabilir.');mutate(()=>{const at=startOf(g.index),id='o'+(++serial);clips.splice(g.index,1);if(settings.overlay)(settings.overlayOthers??=[]).push(currentOverlay());loadOverlay({overlay:c.id,overlayId:id,overlayAt:at,overlayLength:dur(c),overlaySource:c.start,overlaySize:c.zoom||1,overlayX:.5,overlayY:.5,overlayAlpha:1,overlayVolume:c.volume??settings.original,overlayFilter:c.filter,overlayRow:Math.max(0,...overlayLayers().map(layerOrder))+1});selected=Math.min(g.index,clips.length-1);editLane='overlay';selectTab('overlay');time=at})}else if(Math.abs(dx)>12){const target=clamp(g.index+Math.round(dx/Math.max(30,g.b.offsetWidth)),0,clips.length-1);mutate(()=>{const [part]=clips.splice(g.index,1);clips.splice(target,0,part);selected=target;editLane='media';time=startOf(target)})}}else{chooseOverlay(g.key);const p=currentOverlay();if(!p.overlay)return;editLane='overlay';if(e.clientY<$('edTrack').getBoundingClientRect().bottom&&dy< -30){if(clips.length>=10||mainTotal()+overlayLength(p)>30)return status('Ana video sınırı doldu.');mutate(()=>{const length=overlayLength(p),at=overlayStart(p);let i=0;while(i<clips.length&&startOf(i)<at)i++;clips.splice(i,0,{id:p.overlay,start:p.overlaySource||0,end:(p.overlaySource||0)+length,fit:'contain',zoom:p.overlaySize??1,panX:0,panY:0,rotate:0,filter:p.overlayFilter||'none',motion:'none',fade:'none',volume:p.overlayVolume??1});const others=settings.overlayOthers||[];loadOverlay(others.pop());settings.overlayOthers=others;selected=i;editLane='media';selectTab('clip');time=startOf(i)})}else{mutate(()=>{settings.overlayLength=overlayLength(p);settings.overlayAt=clamp(overlayStart(p)+dx/pixelsPerSecond,0,30-settings.overlayLength);if(Math.abs(dy)>22){const row=Number(g.b.dataset.overlayRow)||0;settings.overlayRow=clamp(row+Math.round(dy/48),0,Math.max(0,overlayLayers().length-1));delete settings.overlayGroup}detachOverlayIfOverlap()})}}refresh();scrub(time)}
+document.addEventListener('pointerup',finishVertical,true);document.addEventListener('pointercancel',finishVertical,true);
+function focusOverlay(id){""",1)
+_DK411_JS = _DK411_JS.replace("if(g.moved)mutate(()=>{settings.overlayAt=g.next});", "if(g.moved)mutate(()=>{settings.overlayAt=g.next;detachOverlayIfOverlap()});",1)
+_DK411_JS = _DK411_JS.replace("const preferred=groups.get(p.overlayGroup);let row=preferred!==undefined&&rows[preferred]<=at+.001?preferred:rows.findIndex(end=>end<=at+.001);if(row<0)row=rows.length;rows[row]=at+len;", "const preferred=p.overlayRow??groups.get(p.overlayGroup);let row=preferred!==undefined&&(rows[preferred]??0)<=at+.001?preferred:rows.findIndex(end=>end<=at+.001);if(row<0)row=rows.length;while(rows.length<=row)rows.push(0);rows[row]=at+len;",1)
+_DK411_JS = _DK411_JS.replace("b.dataset.overlayId=p.overlayId;b.setAttribute", "b.dataset.overlayId=p.overlayId;b.dataset.overlayRow=String(row);b.setAttribute",1)
+_DK411_JS = _DK411_JS.replace("Number(a.overlayId?.slice(1)||0)-Number(b.overlayId?.slice(1)||0)", "layerOrder(a)-layerOrder(b)||Number(a.overlayId?.slice(1)||0)-Number(b.overlayId?.slice(1)||0)",1)
+_DK411_JS = _DK411_JS.replace("if(a.gain)a.gain.gain.value=p.overlayVolume??1;if(play&&a.el.paused)", "if(play&&!a.gain&&ac){const source=ac.createMediaElementSource(a.el);a.gain=ac.createGain();source.connect(a.gain);a.gain.connect(master)}if(a.gain)a.gain.gain.value=p.overlayVolume??1;if(play&&a.el.paused)",1)
+_DK411_HTML += r"""<style>
+#ed .dk-output-frame{border:0!important;box-shadow:none!important}
+#ed.dk-frame-snap .dk-output-frame{border:1px solid #ddd!important;box-shadow:0 0 3px #fff7!important}
+#ed .ed-layer-frame{opacity:0}
+#ed.dk-layer-moving .ed-layer-frame,#ed[data-layer-context=overlay] .ed-layer-frame{opacity:1}
+#ed:not(.ed-expanded):not(.ed-controls-open):not(.dk-volume-open){height:auto!important;min-height:100dvh!important;max-height:none!important;overflow:visible!important;justify-content:flex-start!important}
+#ed:not(.ed-expanded):not(.ed-controls-open):not(.dk-volume-open) .edpreviewgroup{flex:0 0 auto!important;min-height:0!important}
+#ed:not(.ed-expanded):not(.ed-controls-open):not(.dk-volume-open) .edpreviewgroup .edpreview{height:clamp(180px,40dvh,410px)!important;flex:none!important}
+#ed:not(.ed-expanded):not(.ed-controls-open):not(.dk-volume-open) .edworkspace{flex:0 0 auto!important;min-height:160px!important;max-height:42dvh!important;overflow:auto!important}
+#ed:not(.ed-expanded):not(.ed-controls-open):not(.dk-volume-open) #edTimeline{min-height:130px!important;max-height:38dvh!important}
+#ed #edTools{flex:0 0 auto!important;min-height:56px!important}
+#ed .dk-layer-dragging{z-index:20!important;opacity:.8;outline:2px solid white!important;pointer-events:none!important}
+</style>"""
+
+# Full-screen reference layout before stage 7; retain the stage 1–6 editor engine.
+_DK411_HTML += r"""<style>
+#ed{--edbg:#151515;--edcard:#232323;--edtext:#eee;--edmuted:#aaa;--edline:#414141;background:#151515!important;color:#eee!important;box-sizing:border-box}
+#ed .edhead{background:#151515!important;box-shadow:none!important;border:0!important;gap:7px!important}
+#ed .edhead .edbtn{font-size:25px!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#ed .edhead .edbrand{flex:1 1 auto!important;font-size:13px!important;min-width:0!important}
+#ed .edhead .edbrand small,#ed .edhead .edbrandmark{display:none!important}
+#ed .edhead #edQuality{width:auto!important;max-width:90px!important;min-height:34px!important;padding:4px!important;background:#292929!important;color:#eee!important}
+#ed .edhead #edExport{background:#eee!important;color:#111!important;white-space:nowrap!important}
+#ed .edpreviewgroup,#ed .edpreviewgroup .edpreview{background:#151515!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+#ed #edRatioBadge,#ed #edCenterPlay{display:none!important}
+#ed .edtransport{display:flex!important;align-items:center!important;justify-content:space-between!important;background:transparent!important;border:0!important;gap:5px!important}
+#ed .edtransport button{border:0!important;background:transparent!important;box-shadow:none!important}
+#ed .edtransport #edPlay{margin:auto!important;flex:0 0 44px!important;font-size:20px!important}
+#ed .edtransport #edSeek{flex:1 1 30px!important;min-width:20px!important}
+#ed .edtransport #edTime{font-size:10px!important}
+#ed .edworkspace{background:#1d1d1d!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:4px 0!important}
+#ed .edtimelineshell{gap:4px!important;align-items:flex-start!important}
+#ed .dk-reference-rail{flex:0 0 65px;display:flex;flex-direction:column;gap:4px;padding-top:24px}
+#ed .dk-reference-rail button{width:100%!important;min-height:34px!important;padding:3px!important;font-size:10px!important;line-height:1.15!important;background:#292929!important;color:#eee!important;border:0!important;box-shadow:none!important}
+#ed .dk-reference-rail #edAdd{margin:0!important;min-height:48px!important;flex:none!important}
+#ed #edMusicLane:empty,#ed #edTextLane:empty{display:block!important;height:32px!important;min-height:32px!important;background:#292929!important;cursor:pointer}
+#ed #edMusicLane:empty::before,#ed #edTextLane:empty::before{display:block!important;color:#aaa!important;font-size:12px!important;padding:7px 12px!important}
+#ed #edMusicLane:empty::before{content:'+ Ses ekle'!important}
+#ed #edTextLane:empty::before{content:'+ Metin ekle'!important}
+#ed #edPlayhead{width:1px!important;pointer-events:none!important}
+#ed #edTools{background:#1d1d1d!important;border-top:1px solid #333!important;border-radius:0!important;box-shadow:none!important}
+#ed #edTools button{background:transparent!important;color:#eee!important}
+#ed #edTools button[aria-pressed=true]{background:#343434!important}
+@media(max-width:900px) and (orientation:portrait){
+#ed,#ed.ed-controls-open,#ed.dk-volume-open,#ed:not(.ed-expanded):not(.ed-controls-open):not(.dk-volume-open){display:flex!important;flex-direction:column!important;height:100dvh!important;min-height:0!important;max-height:100dvh!important;overflow:hidden!important;gap:0!important;padding:0 0 env(safe-area-inset-bottom,0px)!important;margin:0!important;width:100%!important}
+#ed .edhead{flex:0 0 auto!important;position:relative!important;padding:5px 8px!important;min-height:42px!important}
+#ed .edpreviewgroup,#ed:not(.ed-expanded):not(.ed-controls-open):not(.dk-volume-open) .edpreviewgroup{flex:1 1 0!important;display:flex!important;flex-direction:column!important;min-height:60px!important;margin:0!important;padding:0!important}
+#ed .edpreviewgroup .edpreview,#ed:not(.ed-expanded):not(.ed-controls-open):not(.dk-volume-open) .edpreviewgroup .edpreview{flex:1 1 0!important;height:0!important;min-height:0!important;max-height:none!important}
+#ed .edtransport{flex:0 0 34px!important;padding:0 6px!important}
+#ed .edworkspace,#ed:not(.ed-expanded):not(.ed-controls-open):not(.dk-volume-open) .edworkspace{flex:0 1 28dvh!important;min-height:100px!important;max-height:32dvh!important;overflow-y:auto!important;overscroll-behavior:contain}
+#ed #edTimeline,#ed:not(.ed-expanded):not(.ed-controls-open):not(.dk-volume-open) #edTimeline{min-height:120px!important;max-height:none!important;overflow-x:auto!important}
+#ed #edTools{flex:0 0 56px!important;min-height:56px!important;margin:0!important;padding:0 4px!important;position:relative!important;bottom:auto!important}
+#ed .edfoot,#ed .edquick{display:none!important}
+#ed #edStatus{flex:0 0 auto!important;max-height:18px!important;min-height:0!important;margin:0 5px!important;font-size:10px!important;overflow:auto!important}
+#ed.ed-controls-open .edworkspace,#ed.dk-volume-open .edworkspace{flex-basis:21dvh!important;min-height:65px!important}
+#ed.ed-expanded .edworkspace,#ed.ed-expanded #edTools{display:none!important}
+}
+</style>"""
+_DK411_JS = _DK411_JS.replace("let contextGainBefore=null;",r"""root.addEventListener('dk-reference-clip-volume',()=>{if(!clips.length||busy||loading)return;editLane='media';root.classList.remove('ed-controls-open');root.dispatchEvent(new CustomEvent('dk-context-volume-open'))});
+let contextGainBefore=null;""",1)
+_DK411_JS += r"""
+(()=>{
+ const root=document.getElementById('ed'),get=id=>document.getElementById(id);if(!root)return;
+ const head=root.querySelector('.edhead'),transport=root.querySelector('.edtransport'),shell=root.querySelector('.edtimelineshell'),add=get('edAdd'),quality=get('edQuality'),tools=get('edTools');
+ if(!head||!transport||!shell||!add||!tools)return;
+ if(quality){head.insertBefore(quality,get('edExport'));quality.setAttribute('aria-label','Dışa aktarma kalitesi')}
+ const undo=get('edUndo'),redo=get('edRedo'),expand=get('edExpand');if(expand)transport.prepend(expand);if(undo)transport.append(undo);if(redo)transport.append(redo);
+ const back=head.querySelector('a.edbtn');if(back){back.textContent='×';back.setAttribute('aria-label','Editörü kapat')}
+ const rail=document.createElement('div');rail.className='dk-reference-rail';shell.insertBefore(rail,add);rail.append(add);
+ const make=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);rail.append(b);return b};
+ const volume=make('◖ Klip sesi',()=>root.dispatchEvent(new CustomEvent('dk-reference-clip-volume')));
+ const music=make('♫ Ses ekle',()=>get('edMusicAdd')?.click());
+ const text=make('T Metin ekle',()=>root.dispatchEvent(new CustomEvent('dk-text-add')));
+ const track=get('edTrack'),sync=()=>{const empty=!track?.querySelector('.edclip');volume.disabled=empty||add.disabled;text.disabled=empty||add.disabled;music.disabled=add.disabled};
+ if(track)new MutationObserver(sync).observe(track,{childList:true});new MutationObserver(sync).observe(add,{attributes:true,attributeFilter:['disabled']});sync();
+ // Empty lane taps use the same existing actions as the rail. Nonempty lanes keep their drag handlers.
+ for(const [id,action] of [['edMusicLane',()=>music.click()],['edTextLane',()=>text.click()]]){
+ const lane=get(id);if(!lane)continue;let tap=null;
+ document.addEventListener('pointerdown',e=>{if(e.target===lane&&!lane.children.length)tap={id:e.pointerId,x:e.clientX,y:e.clientY};else tap=null},true);
+ document.addEventListener('pointerup',e=>{const p=tap;tap=null;if(p&&p.id===e.pointerId&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<8&&e.target===lane&&!lane.children.length)action()},true);
+ }
+ const fx=tools.querySelector('[data-tab=fx]');if(fx)fx.hidden=false;
+ const order=['clip','sound','text','fx','overlay','settings'];for(const tab of order){const b=tools.querySelector('[data-tab='+tab+']');if(b)tools.append(b)}
+})();
+"""
+
+# Compact icon-only playback bar and viewport fit.
+_DK411_HTML += r"""<style>
+body:has(#ed){margin:0!important;padding:0!important;overflow:hidden!important}
+body:has(#ed)>p{display:none!important}
+#ed .edpreviewgroup .edtransport{display:grid!important;grid-template-columns:36px 1fr 44px 1fr 36px 36px!important;align-items:center!important;gap:2px!important;padding:0 6px!important;min-height:38px!important;flex:0 0 38px!important}
+#ed .edtransport #edExpand{grid-column:1!important}
+#ed .edtransport #edTime{grid-column:2!important;grid-row:1!important;white-space:nowrap!important;font-size:10px!important;justify-self:start}
+#ed .edtransport #edPlay{grid-column:3!important;grid-row:1!important;position:relative!important;font-size:0!important;width:40px!important;min-width:0!important;height:36px!important;min-height:36px!important;padding:0!important}
+#ed .edtransport #edPlay:after{content:'';display:block;margin:auto;width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-left:11px solid currentColor}
+#ed .edtransport #edPlay[data-playing=true]:after{width:10px;height:14px;border:0;border-left:3px solid currentColor;border-right:3px solid currentColor}
+#ed .edtransport #edSeek{display:none!important}
+#ed .edtransport #edUndo{grid-column:5!important;grid-row:1!important}
+#ed .edtransport #edRedo{grid-column:6!important;grid-row:1!important}
+#ed .edtransport :is(#edExpand,#edUndo,#edRedo){width:34px!important;min-width:0!important;max-width:34px!important;height:34px!important;min-height:34px!important;padding:0!important;display:grid!important;place-items:center!important;font-size:22px!important;color:#eee!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#ed .edtransport :is(#edUndo,#edRedo) svg{width:20px!important;height:20px!important}
+#ed .edtransport button:disabled{opacity:.4!important}
+#ed .edhead a.edbtn{border:0!important;box-shadow:none!important;background:transparent!important}
+#ed .dk-reference-rail{gap:3px!important;padding-top:20px!important}
+#ed .dk-reference-rail button{min-height:28px!important}
+#ed .dk-reference-rail button:nth-child(n+3){display:none!important}
+#ed #edTimeline{scrollbar-width:none!important}
+#ed #edTimeline::-webkit-scrollbar{display:none!important}
+@media(max-width:900px) and (orientation:portrait){
+body:has(#ed){height:100dvh!important}
+#ed,#ed.ed-controls-open,#ed.dk-volume-open,#ed:not(.ed-expanded):not(.ed-controls-open):not(.dk-volume-open){height:var(--dk-visible-height,100dvh)!important;max-height:var(--dk-visible-height,100dvh)!important;min-height:0!important;overflow:hidden!important}
+#ed .edworkspace,#ed:not(.ed-expanded):not(.ed-controls-open):not(.dk-volume-open) .edworkspace{flex:0 1 24dvh!important;min-height:85px!important}
+#ed #edTools{flex:0 0 56px!important;min-height:56px!important;max-height:56px!important}
+}
+</style>"""
+_DK411_JS += r"""
+(()=>{const root=document.getElementById('ed'),play=document.getElementById('edPlay');if(!root||!play)return;
+const update=()=>{const t=play.textContent||'';const p=/duraklat|pause|⏸|Ⅱ/i.test(t);play.dataset.playing=String(p);play.setAttribute('aria-label',p?'Duraklat':'Oynat')};
+new MutationObserver(update).observe(play,{childList:true,subtree:true,characterData:true});update();
+const fit=()=>root.style.setProperty('--dk-visible-height',Math.floor(window.visualViewport?.height||window.innerHeight)+'px');fit();window.addEventListener('resize',fit);window.visualViewport?.addEventListener('resize',fit);
+})();
+"""
+
+# Stage 7 entry: compact transport and independent filter shortcut.
+_DK411_HTML += r"""<style>
+#ed .edpreviewgroup .edtransport{grid-template-columns:30px minmax(45px,1fr) auto 30px 30px 30px!important;gap:4px!important}
+#ed .edtransport #edPlay{grid-column:1!important;width:30px!important;height:34px!important;min-height:34px!important}
+#ed .edtransport #edPlay:after{border-top-width:5px;border-bottom-width:5px;border-left-width:8px}
+#ed .edtransport #edPlay[data-playing=true]:after{width:8px;height:11px;border:0;border-left:2px solid currentColor;border-right:2px solid currentColor}
+#ed .edtransport #edSeek{display:block!important;grid-column:2!important;grid-row:1!important;width:100%!important;min-width:0!important;height:28px!important;min-height:28px!important;padding:0!important;margin:0!important;appearance:none!important;-webkit-appearance:none!important;background:transparent!important;border:0!important;box-shadow:none!important;touch-action:pan-x}
+#ed #edSeek::-webkit-slider-runnable-track{height:2px;background:#777;border-radius:2px}
+#ed #edSeek::-webkit-slider-thumb{-webkit-appearance:none;width:8px;height:8px;border-radius:50%;background:#eee;margin-top:-3px}
+#ed #edSeek::-moz-range-track{height:2px;background:#777;border-radius:2px}
+#ed #edSeek::-moz-range-thumb{width:8px;height:8px;border:0;background:#eee;border-radius:50%}
+#ed .edtransport #edTime{grid-column:3!important;font-size:10px!important}
+#ed .edtransport #edExpand{grid-column:4!important;grid-row:1!important}
+#ed .edtransport :is(#edExpand,#edUndo,#edRedo){width:30px!important;max-width:30px!important;font-size:18px!important}
+#ed #edTools button.dk-filter-shortcut{display:none!important}
+#ed:not([data-layer-context=overlay]):not([data-layer-context=text]) #edTools:not([data-context=text]) button.dk-filter-main{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+#ed[data-layer-context=overlay] #edTools button.dk-filter-overlay{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+#ed .dk-filter-shortcut svg{width:20px;height:20px}
+#ed[data-dk-tool=Filtre] [data-panel=fx] > :not(#edFilter):not(label[for=edFilter]){display:none!important}
+</style>"""
+_DK411_JS = _DK411_JS.replace("'Efektler':['edFilter']", "'Efektler':['edFilter'],'Filtre':['edFilter']",1)
+_DK411_JS += r"""
+(()=>{const root=document.getElementById('ed'),tools=document.getElementById('edTools');if(!root||!tools)return;
+const emit=(n,d)=>root.dispatchEvent(new CustomEvent(n,{detail:d}));
+for(const overlay of [false,true]){
+const b=document.createElement('button');b.type='button';b.className='dk-filter-shortcut '+(overlay?'dk-filter-overlay':'dk-filter-main');b.setAttribute('aria-label','Filtre');b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="9" r="5"/><circle cx="15" cy="9" r="5"/><circle cx="12" cy="15" r="5"/></svg><small>Filtre</small>';
+b.onclick=()=>{if(!document.querySelector('#edTrack .edclip'))return;if(overlay){emit('dk-overlay-panel','effect')}else{emit('dk-main-panel','fx');root.dataset.dkTool='Filtre'}};
+const target=[...tools.querySelectorAll('button')].find(x=>overlay?x.dataset.layerTool==='overlay'&&x.getAttribute('aria-label')==='Efektler':x.dataset.layerTool==='media'&&x.getAttribute('aria-label')==='Efektler');if(target)target.after(b);else tools.append(b);
+}
+})();
+"""
+
+# Stage 7: independent color presets, adjustments, timed clip effects and transitions.
+_DK411_JS = _DK411_JS.replace("function draw(t){",r"""function dk7Preset(p){const k=p.dk7Filter;if(!k)return p.filter||p.overlayFilter||'none';const n=(p.dk7Intensity??100)/100;switch(k){case 'mono':return 'grayscale('+n+')';case 'warm':return 'sepia('+(.45*n)+') saturate('+(1+.35*n)+')';case 'cool':return 'sepia('+(.2*n)+') hue-rotate('+(185*n)+'deg) saturate('+(1-.15*n)+')';case 'cinema':return 'contrast('+(1+.28*n)+') saturate('+(1-.3*n)+')';case 'vintage':return 'sepia('+(.75*n)+') contrast('+(1-.18*n)+')';case 'vivid':return 'saturate('+(1+.65*n)+')';default:return 'none'}}
+function dk7Active(p,t,length){const e=p.dk7Effect;if(!e||e.kind==='none')return null;const a=Math.max(0,e.start||0),b=Math.min(length,a+(e.duration??length));return t>=a&&t<b?e:null}
+function dk7Filter(p,t,length){const a=p.dk7Adjust||{},e=dk7Active(p,t,length),f=[dk7Preset(p)];if(a.brightness)f.push('brightness('+(1+a.brightness/125)+')');if(a.contrast)f.push('contrast('+(1+a.contrast/125)+')');if(a.saturation)f.push('saturate('+(1+a.saturation/100)+')');if(a.temperature>0)f.push('sepia('+(a.temperature/220)+')');if(a.temperature<0)f.push('sepia('+(-a.temperature/350)+') hue-rotate('+(a.temperature*-1.8)+'deg)');if(a.exposure)f.push('brightness('+Math.pow(2,a.exposure/100)+')');if(e){const n=(e.intensity??50)/100;if(e.kind==='blur')f.push('blur('+(n*12)+'px)');if(e.kind==='glow')f.push('brightness('+(1+n*.65)+') saturate('+(1+n*.4)+')');if(e.kind==='glitch')f.push('hue-rotate('+(Math.sin(t*38)*n*100)+'deg)');if(e.kind==='film')f.push('sepia('+(.5*n)+') contrast('+(1+n*.35)+') brightness('+(1+Math.sin(t*41)*.07*n)+')');if(e.kind==='neon')f.push('saturate('+(1+n*2)+') contrast('+(1+n*.5)+')');if(e.kind==='flash')f.push('brightness('+(1+Math.pow((1+Math.sin(t*15))/2,8)*n*2)+')')}return f.filter(x=>x&&x!=='none').join(' ')||'none'}
+function dk7Transform(p,t,length,w,h){const e=dk7Active(p,t,length);if(!e)return;const n=(e.intensity??50)/100;if(e.kind==='shake'||e.kind==='glitch')ctx.translate(Math.sin(t*47)*w*.035*n,Math.cos(t*39)*h*.018*n);if(e.kind==='mirror')ctx.scale(-1,1)}
+function dk7Transition(c,local,length,w,h){const tr=c.dk7Transition;if(!tr||tr.kind==='none')return;const span=Math.min(length,Math.max(.1,tr.duration||.35)),p=Math.max(0,Math.min(1,local/span));if(p>=1)return;if(tr.kind==='fade'||tr.kind==='white'){ctx.fillStyle=tr.kind==='white'?'rgba(255,255,255,'+(1-p)+')':'rgba(0,0,0,'+(1-p)+')';ctx.fillRect(0,0,w,h)}}
+function dk7TransitionTransform(c,local,length,w,h){const tr=c.dk7Transition;if(!tr)return;const p=Math.max(0,Math.min(1,local/Math.min(length,Math.max(.1,tr.duration||.35))));if(p>=1)return;if(tr.kind==='slide')ctx.translate((1-p)*w,0);if(tr.kind==='zoom')ctx.scale(.5+.5*p,.5+.5*p);if(tr.kind==='rotate')ctx.rotate((1-p)*Math.PI/2)}
+function draw(t){""",1)
+_DK411_JS = _DK411_JS.replace("ctx.rotate(c.rotate*Math.PI/180);ctx.filter=c.filter;", "ctx.rotate(c.rotate*Math.PI/180);dk7TransitionTransform(c,local,dur(c),w,h);dk7Transform(c,local,dur(c),w,h);if(c.dk7Mirror)ctx.scale(-1,1);ctx.filter=dk7Filter(c,local,dur(c));",1)
+_DK411_JS = _DK411_JS.replace("ctx.restore();if(c.fade==='fade')", "ctx.restore();dk7Transition(c,local,dur(c),w,h);if(c.fade==='fade'&&!c.dk7Transition)",1)
+_DK411_JS = _DK411_JS.replace("const overlayKeys=['overlayRow'", "const overlayKeys=['dk7Filter','dk7Intensity','dk7Adjust','dk7Effect','overlayRow'",1)
+_DK411_JS = _DK411_JS.replace("ctx.filter=p.overlayFilter||'none';try{ctx.drawImage", "ctx.filter=dk7Filter(p,local,overlayLength(p));const eff=dk7Active(p,local,overlayLength(p));if(eff?.kind==='shake'||eff?.kind==='glitch')ctx.translate(Math.sin(local*47)*w*.02,Math.cos(local*39)*h*.01);try{ctx.drawImage",1)
+_DK411_JS = _DK411_JS.replace("else if(settings.ratio==='16:9')w=Math.round(s*16/9/2)*2;", "else if(settings.ratio==='16:9')w=Math.round(s*16/9/2)*2;else if(settings.ratio==='4:5')h=Math.round(s*5/4/2)*2;",1)
+_DK411_HTML = _DK411_HTML.replace('<button data-ratio="1:1">1:1</button>','<button data-ratio="1:1">1:1</button><button data-ratio="4:5">4:5</button>',1)
+_DK411_JS = _DK411_JS.replace("let contextGainBefore=null;",r"""let dk7Before=null;
+function dk7Target(){return editLane==='overlay'&&settings.overlay?settings:clips[selected]}
+function dk7Length(){return editLane==='overlay'&&settings.overlay?overlayLength(currentOverlay()):clips[selected]?dur(clips[selected]):0}
+function dk7Publish(){const p=dk7Target();root.dispatchEvent(new CustomEvent('dk7-state',{detail:p?{filter:p.dk7Filter||'original',intensity:p.dk7Intensity??100,adjust:p.dk7Adjust||{},effect:p.dk7Effect||{kind:'none',start:0,duration:dk7Length(),intensity:50},transition:p.dk7Transition||{kind:'none',duration:.35},length:dk7Length(),mirror:!!p.dk7Mirror,overlay:editLane==='overlay'}:null}))}
+root.addEventListener('dk7-open',e=>{if(busy||playing||loading||!clips[selected])return;if(e.detail==='transition'||e.detail==='format')editLane='media';root.classList.remove('dk-volume-open');selectTab(e.detail==='format'?'settings':'fx');root.dataset.dk7=e.detail;root.classList.add('ed-controls-open');dk7Publish()});
+root.addEventListener('dk7-change',e=>{const p=dk7Target(),d=e.detail;if(!p||busy||playing||loading)return;if(d.phase==='commit'){if(dk7Before!==null){past.push(dk7Before);if(past.length>25)past.shift();future=[];dk7Before=null;refresh();draw(time)}return}
+if(d.phase==='live'){if(dk7Before===null)dk7Before=snap()}else remember();
+if(d.key==='adjust'){p.dk7Adjust={...(p.dk7Adjust||{}),[d.field]:d.value}}else if(d.key==='effect'){p.dk7Effect={kind:'none',start:0,duration:dk7Length(),intensity:50,...p.dk7Effect,[d.field]:d.value}}else if(d.key==='transition'){p.dk7Transition={kind:'none',duration:.35,...p.dk7Transition,[d.field]:d.value}}else if(d.key==='resetAdjust'){p.dk7Adjust={}}else p[d.key]=d.value;
+if(editLane==='overlay'){if(!overlayActive(currentOverlay(),time))time=overlayStart(currentOverlay())}else if(locate(time)?.i!==selected)time=startOf(selected);
+if(d.key==='effect'&&d.field==='start')time=editLane==='overlay'?overlayStart(currentOverlay())+d.value:startOf(selected)+d.value;
+if(d.phase!=='live'){refresh();scrub(time);dk7Publish()}else{draw(time);clock()}});
+root.addEventListener('dk7-read',dk7Publish);
+let contextGainBefore=null;""",1)
+_DK411_HTML += r"""<style>
+#ed #edTools .dk7-tool{display:none!important}
+#ed:not([data-layer-context=overlay]) #edTools:not([data-context=text]) .dk7-main,#ed[data-layer-context=overlay] #edTools .dk7-overlay{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+#ed #edTools .dk7-tool svg{width:21px;height:21px}
+#ed #edTools .dk-filter-shortcut,#ed #edTools [data-tab=fx],#ed #edTools button[aria-label="Efektler"]{display:none!important}
+#ed .dk7-panel{display:none;padding:7px 10px 10px;background:#202020;color:#eee}
+#ed[data-dk7].ed-controls-open .dk7-panel{display:block}
+#ed[data-dk7].ed-controls-open .edsettingswrap>[data-panel],#ed[data-dk7].ed-controls-open .edsettingswrap>.ed-panel-head{display:none!important}
+#ed[data-dk7="format"].ed-controls-open .edsettingswrap>[data-panel=settings]{display:block!important}
+#ed .dk7-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;font-size:13px}
+#ed .dk7-head button{min-height:30px!important;border:0!important;background:transparent!important;padding:3px 9px!important}
+#ed .dk7-options{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:3px 0 8px}
+#ed .dk7-options button{flex:0 0 auto;min-height:34px!important;font-size:11px!important;padding:6px 10px!important}
+#ed .dk7-options button[aria-pressed=true]{background:#eee!important;color:#111!important}
+#ed .dk7-row{display:grid;grid-template-columns:90px minmax(0,1fr) 43px;align-items:center;gap:6px;min-height:32px;font-size:11px}
+#ed .dk7-row input{min-height:26px!important;height:26px!important;background:transparent!important;border:0!important;padding:0!important;accent-color:#ddd}
+#ed .dk7-row output{text-align:right;font-variant-numeric:tabular-nums}
+#ed .dk7-note{font-size:10px;color:#aaa}
+</style>"""
+_DK411_JS += r"""
+(()=>{const root=document.getElementById('ed'),tools=document.getElementById('edTools'),wrap=root?.querySelector('.edsettingswrap');if(!root||!tools||!wrap)return;
+const emit=(n,d)=>root.dispatchEvent(new CustomEvent(n,{detail:d}));let state=null,mode='';
+const panel=document.createElement('section');panel.className='dk7-panel';wrap.append(panel);
+const names={filter:'Filtreler',effect:'Efektler',adjust:'Ayarla',transition:'Geçişler',format:'Format'};
+const shapes={filter:'M9 4a5 5 0 1 0 0 10M15 4a5 5 0 1 1 0 10M7 15a5 5 0 1 0 10 0',effect:'M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z',adjust:'M3 6h18M3 12h18M3 18h18M7 3v6M16 9v6M10 15v6',transition:'M3 8h17l-4-4m4 12H3l4 4',format:'M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5'};
+function tool(kind,overlay){const b=document.createElement('button');b.type='button';b.className='dk7-tool '+(overlay?'dk7-overlay':'dk7-main');b.setAttribute('aria-label',names[kind]);b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+shapes[kind]+'"/></svg><small>'+names[kind]+'</small>';b.onclick=()=>{mode=kind;emit('dk7-open',kind)};const anchor=[...tools.children].find(x=>overlay?x.dataset.layerTool==='overlay'&&x.getAttribute('aria-label')==='Efektler':x.dataset.layerTool==='media'&&x.getAttribute('aria-label')==='Efektler');if(anchor)anchor.before(b);else tools.append(b)}
+for(const kind of ['filter','effect','adjust','transition','format'])tool(kind,false);for(const kind of ['filter','effect','adjust'])tool(kind,true);
+function change(key,value,field,phase){emit('dk7-change',{key,value,field,phase})}
+function choices(items,selected,fn){const row=document.createElement('div');row.className='dk7-options';for(const [label,value] of items){const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-pressed',String(value===selected));b.onclick=()=>fn(value);row.append(b)}panel.append(row)}
+function slider(label,key,field,value,min,max,step,unit){const row=document.createElement('label');row.className='dk7-row';const name=document.createElement('span');name.textContent=label;const input=document.createElement('input');input.type='range';input.min=min;input.max=max;input.step=step;input.value=value;input.setAttribute('aria-label',label);const out=document.createElement('output');const read=()=>out.textContent=(step<1?Number(input.value).toFixed(1):input.value)+unit;read();input.oninput=()=>{read();change(key,Number(input.value),field,'live')};input.onchange=()=>change(key,Number(input.value),field,'commit');row.append(name,input,out);panel.append(row)}
+function render(){if(!state||!mode)return;panel.replaceChildren();const head=document.createElement('div');head.className='dk7-head';const title=document.createElement('strong');title.textContent=names[mode];const close=document.createElement('button');close.type='button';close.textContent='✓';close.setAttribute('aria-label','Onayla');close.onclick=()=>{change('',0,'','commit');delete root.dataset.dk7;mode='';emit('dk-panel-confirm')};head.append(title,close);panel.append(head);
+if(mode==='filter'){choices([['Orijinal','original'],['Siyah beyaz','mono'],['Sıcak','warm'],['Soğuk','cool'],['Sinematik','cinema'],['Vintage','vintage'],['Canlı','vivid']],state.filter,v=>change('dk7Filter',v));slider('Yoğunluk','dk7Intensity',null,state.intensity,0,100,1,'%')}
+if(mode==='adjust'){for(const [label,k] of [['Parlaklık','brightness'],['Kontrast','contrast'],['Doygunluk','saturation'],['Renk sıcaklığı','temperature'],['Pozlama','exposure']])slider(label,'adjust',k,state.adjust[k]||0,-100,100,1,'');const reset=document.createElement('button');reset.type='button';reset.textContent='Sıfırla';reset.onclick=()=>change('resetAdjust',0);panel.append(reset)}
+if(mode==='effect'){const e=state.effect;choices([['Yok','none'],['Bulanıklık','blur'],['Titreme','shake'],['Parlama','glow'],['Glitch','glitch'],['Eski film','film'],['Neon','neon'],['Flaş','flash'],...(!state.overlay?[['Ayna','mirror']]:[])],e.kind,v=>change('effect',v,'kind'));slider('Yoğunluk','effect','intensity',e.intensity??50,0,100,1,'%');slider('Başlangıç','effect','start',e.start||0,0,Math.max(0,state.length-.25),.1,' sn');slider('Süre','effect','duration',Math.min(e.duration??state.length,state.length-(e.start||0)),.25,Math.max(.25,state.length-(e.start||0)),.1,' sn')}
+if(mode==='transition'){choices([['Yok','none'],['Kararma','fade'],['Beyaz flaş','white'],['Kaydırma','slide'],['Yakınlaşma','zoom'],['Dönme','rotate']],state.transition.kind,v=>change('transition',v,'kind'));slider('Geçiş süresi','transition','duration',state.transition.duration,.1,Math.max(.1,Math.min(2,state.length)),.1,' sn');const note=document.createElement('p');note.className='dk7-note';note.textContent='Seçili klibin girişine uygulanır.';panel.append(note)}
+if(mode==='format')choices([['Normal',false],['Aynala',true]],state.mirror,v=>change('dk7Mirror',v))}
+root.addEventListener('dk7-state',e=>{state=e.detail;render()});new MutationObserver(()=>{if(!root.classList.contains('ed-controls-open')&&root.dataset.dk7){delete root.dataset.dk7;mode=''}}).observe(root,{attributes:true,attributeFilter:['class']});
+})();
+"""
+
+# Stage 7 completion: real pixel processing and independently editable effect lane.
+_DK411_JS = _DK411_JS.replace("function dk7Transform(p,t,length,w,h){",r"""const dk7Work=document.createElement('canvas'),dk7Pixels=document.createElement('canvas'),dk7WorkCtx=dk7Work.getContext('2d',{willReadFrequently:true}),dk7PixelCtx=dk7Pixels.getContext('2d');
+function dk7Media(p,el,t,length,iw,ih){
+ const a=p.dk7Adjust||{},e=dk7Active(p,t,length),sharp=Number(a.sharpness)||0,shadow=Number(a.shadows)||0,pixel=e?.kind==='pixel'?(e.intensity??50)/100:0;
+ if(!sharp&&!shadow&&!pixel)return el;
+ const cap=sharp||shadow?Math.min(720,Math.max(cv.width,cv.height)):Math.max(iw,ih);
+ const scale=Math.min(1,cap/Math.max(iw,ih)),w=Math.max(1,Math.round(iw*scale)),h=Math.max(1,Math.round(ih*scale));
+ if(dk7Work.width!==w||dk7Work.height!==h){dk7Work.width=w;dk7Work.height=h}
+ const k=dk7WorkCtx;k.clearRect(0,0,w,h);k.imageSmoothingEnabled=true;k.drawImage(el,0,0,w,h);
+ if(sharp||shadow){const im=k.getImageData(0,0,w,h),d=im.data,src=sharp?new Uint8ClampedArray(d):d,amount=sharp/100*.65;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,lum=(src[i]*.2126+src[i+1]*.7152+src[i+2]*.0722)/255,weight=Math.pow(1-lum,2)*shadow*1.25;
+ for(let c=0;c<3;c++){let v=src[i+c];if(sharp&&x>0&&x<w-1&&y>0&&y<h-1)v+=amount*(4*v-src[i-4+c]-src[i+4+c]-src[i-w*4+c]-src[i+w*4+c]);d[i+c]=v+weight}}k.putImageData(im,0,0)}
+ if(pixel){const block=1+Math.round(pixel*45),pw=Math.max(1,Math.round(w/block)),ph=Math.max(1,Math.round(h/block));dk7Pixels.width=pw;dk7Pixels.height=ph;dk7PixelCtx.imageSmoothingEnabled=true;dk7PixelCtx.drawImage(dk7Work,0,0,pw,ph);k.clearRect(0,0,w,h);k.imageSmoothingEnabled=false;k.drawImage(dk7Pixels,0,0,w,h)}
+ return dk7Work;
+}
+function dk7Transform(p,t,length,w,h){""",1)
+_DK411_JS = _DK411_JS.replace("ctx.filter=dk7Filter(c,local,dur(c));try{ctx.drawImage(el,-iw*scale/2,-ih*scale/2,iw*scale,ih*scale)}", "ctx.filter=dk7Filter(c,local,dur(c));try{const source=dk7Media(c,el,local,dur(c),iw,ih);if(dk7Active(c,local,dur(c))?.kind==='pixel')ctx.imageSmoothingEnabled=false;ctx.drawImage(source,-iw*scale/2,-ih*scale/2,iw*scale,ih*scale)}",1)
+_DK411_JS = _DK411_JS.replace("try{ctx.drawImage(el,(w-dw)*(p.overlayX??.5),(h-dh)*(p.overlayY??.5)+dy,dw,dh)}", "try{const source=dk7Media(p,el,local,overlayLength(p),el.videoWidth,el.videoHeight);if(eff?.kind==='pixel')ctx.imageSmoothingEnabled=false;ctx.drawImage(source,(w-dw)*(p.overlayX??.5),(h-dh)*(p.overlayY??.5)+dy,dw,dh)}",1)
+_DK411_JS = _DK411_JS.replace("['Pozlama','exposure']])slider", "['Pozlama','exposure'],['Keskinlik','sharpness'],['Gölgeler','shadows']])slider",1)
+_DK411_JS = _DK411_JS.replace("['Neon','neon'],['Flaş','flash']", "['Neon','neon'],['Piksel','pixel'],['Flaş','flash']",1)
+# Effect lane is rendered in project coordinates, separate from the media and text tracks.
+_DK411_JS = _DK411_JS.replace("renderTextLayers();renderOverlayLane();addTrimHandles();timelineClock();","renderTextLayers();renderOverlayLane();dk7RenderLane();addTrimHandles();timelineClock();",1)
+_DK411_JS = _DK411_JS.replace("let dk7Before=null;",r"""const dk7Names={blur:'Bulanıklık',shake:'Titreme',glow:'Parlama',glitch:'Glitch',film:'Eski film',neon:'Neon',pixel:'Piksel',flash:'Flaş',mirror:'Ayna'};
+let dk7Drag=null;
+function dk7Entries(){return [...clips.map((p,i)=>({p,i,base:startOf(i),length:dur(p),key:'m'+i})),...overlayLayers().map(p=>({p,base:overlayStart(p),length:overlayLength(p),key:'o'+p.overlayId}))].filter(q=>q.p.dk7Effect&&q.p.dk7Effect.kind!=='none'&&q.length>=.25)}
+function dk7Bounds(q){const e=q.p.dk7Effect,start=clamp(Number(e.start)||0,0,Math.max(0,q.length-.25)),length=clamp(Number(e.duration??q.length),.25,Math.max(.25,q.length-start));return {start,length}}
+function dk7RenderLane(){const inner=$('edTimelineInner');if(!inner)return;let lane=$('edEffectLane');if(!lane){lane=document.createElement('div');lane.id='edEffectLane';lane.className='edlane';lane.setAttribute('aria-label','Efektler');inner.insertBefore(lane,$('edPlayhead'))}lane.replaceChildren();const rows=[];for(const q of dk7Entries()){const {start,length}=dk7Bounds(q),at=q.base+start;let row=rows.findIndex(x=>x<=at+.001);if(row<0)row=rows.length;rows[row]=at+length;const b=document.createElement('button');b.type='button';b.dataset.dk7Key=q.key;b.textContent=dk7Names[q.p.dk7Effect.kind]||'Efekt';b.style.left=at*pixelsPerSecond+'px';b.style.width=Math.max(1,length*pixelsPerSecond)+'px';b.style.top=(row*30+1)+'px';b.disabled=busy||loading||playing;for(const side of ['left','right']){const h=document.createElement('span');h.className='dk7-edge';h.dataset.side=side;b.append(h)}lane.append(b)}lane.style.height=Math.max(0,rows.length*30)+'px';lane.hidden=!rows.length}
+function dk7Focus(q){if(q.i!==undefined){selected=q.i;editLane='media'}else{chooseOverlay(q.p.overlayId);editLane='overlay'}selectTab('fx');root.dataset.dk7='effect';root.classList.add('ed-controls-open');dk7Publish()}
+window.addEventListener('pointerdown',e=>{const b=e.target.closest?.('#edEffectLane button');if(!b||b.disabled||e.button!==0||dk7Drag)return;const q=dk7Entries().find(q=>q.key===b.dataset.dk7Key);if(!q)return;e.preventDefault();e.stopImmediatePropagation();const bounds=dk7Bounds(q);dk7Drag={q,b,id:e.pointerId,x:e.clientX,scroll:$('edTimeline').scrollLeft,side:e.target.dataset.side||'move',...bounds,next:bounds.start,nextLength:bounds.length,moved:false};try{b.setPointerCapture(e.pointerId)}catch{}},true);
+window.addEventListener('pointermove',e=>{const g=dk7Drag;if(!g||e.pointerId!==g.id)return;e.preventDefault();e.stopImmediatePropagation();const dx=(e.clientX-g.x+$('edTimeline').scrollLeft-g.scroll)/pixelsPerSecond;if(Math.abs(e.clientX-g.x)>4)g.moved=true;if(g.side==='left'){g.next=clamp(g.start+dx,0,g.start+g.length-.25);g.nextLength=g.start+g.length-g.next}else if(g.side==='right'){g.nextLength=clamp(g.length+dx,.25,g.q.length-g.start)}else g.next=clamp(g.start+dx,0,g.q.length-g.length);g.b.style.left=(g.q.base+g.next)*pixelsPerSecond+'px';g.b.style.width=Math.max(1,g.nextLength*pixelsPerSecond)+'px';},true);
+function dk7DragEnd(e){const g=dk7Drag;if(!g||e.pointerId!==g.id)return;dk7Drag=null;e.preventDefault();e.stopImmediatePropagation();if(e.type==='pointercancel'){dk7RenderLane();return}if(g.moved){remember();if(g.q.i===undefined){chooseOverlay(g.q.p.overlayId);editLane='overlay'}else{selected=g.q.i;editLane='media'}const p=dk7Target();p.dk7Effect={...p.dk7Effect,start:g.next,duration:g.nextLength};time=g.q.base+g.next;refresh();scrub(time)}else{time=g.q.base+g.start;dk7Focus(g.q);scrub(time)}}
+window.addEventListener('pointerup',dk7DragEnd,true);window.addEventListener('pointercancel',dk7DragEnd,true);
+let dk7Before=null;""",1)
+# Synchronize panel opening from the independent lane and update slider bounds after commit.
+_DK411_JS = _DK411_JS.replace("dk7Before=null;refresh();draw(time)}return}", "dk7Before=null;refresh();draw(time);dk7Publish()}return}",1)
+_DK411_JS = _DK411_JS.replace("root.addEventListener('dk7-state',e=>{state=e.detail;render()});", "root.addEventListener('dk7-state',e=>{state=e.detail;mode=root.dataset.dk7||mode;render()});",1)
+_DK411_JS = _DK411_JS.replace("if(d.key==='effect'&&d.field==='start')time=", "if(d.key==='effect'){const e=p.dk7Effect;e.start=clamp(e.start||0,0,Math.max(0,dk7Length()-.25));e.duration=clamp(e.duration??dk7Length(),.25,Math.max(.25,dk7Length()-e.start))}if(d.key==='effect'&&d.field==='start')time=",1)
+# Keep single effect selection in a standalone timeline row; no changes to existing media gestures.
+_DK411_HTML += r"""<style>
+#ed #edEffectLane{position:relative!important;display:block!important;min-height:0!important;flex-shrink:0!important;overflow:visible!important;background:transparent!important}
+#ed #edEffectLane[hidden]{display:none!important}
+#ed #edEffectLane button{position:absolute!important;min-width:1px!important;min-height:27px!important;height:27px!important;background:#555!important;color:#fff!important;border:1px solid #888!important;border-radius:4px!important;padding:0 9px!important;font-size:10px!important;overflow:hidden;white-space:nowrap;touch-action:none!important;cursor:grab}
+#ed #edEffectLane .dk7-edge{position:absolute;top:0;bottom:0;width:7px;background:#ddd;cursor:ew-resize}
+#ed #edEffectLane .dk7-edge[data-side=left]{left:0}
+#ed #edEffectLane .dk7-edge[data-side=right]{right:0}
+#ed #edTimelineInner{padding-bottom:4px!important}
+#ed #edTools .dk7-main[aria-label=Efektler],#ed[data-layer-context=overlay] #edTools .dk7-overlay[aria-label=Efektler]{display:flex!important}
+#ed[data-layer-context=overlay] #edTools .dk7-main[aria-label=Efektler],#ed:not([data-layer-context=overlay]) #edTools .dk7-overlay[aria-label=Efektler],#ed #edTools[data-context=text] .dk7-tool{display:none!important}
+</style>"""
+
+# Stage 7 regression fix: panel transactions and decoder-safe color transitions.
+_DK411_JS = _DK411_JS.replace("function selectTab(tab){root.dataset.edTab=tab;",r"""function selectTab(tab){root.dispatchEvent(new CustomEvent('dk-panel-tab',{detail:tab}));root.dataset.edTab=tab;""",1)
+_DK411_JS = _DK411_JS.replace("root.addEventListener('dk-panel-confirm',()=>{",r"""var dkPanelTxn=null;
+function dkPanelBegin(){if(dkPanelTxn||busy||loading||playing||!clips.length)return;dkPanelTxn={snapshot:snap(),past:past.slice(),future:future.slice(),time,lane:editLane}}
+function dkPanelFinish(cancel){const q=dkPanelTxn;dkPanelTxn=null;if(!q)return;dk7Before=null;if(cancel){past.splice(0,past.length,...q.past);future.splice(0,future.length,...q.future);editLane=q.lane;time=q.time;restore(q.snapshot);scrub(time)}else if(q.snapshot!==snap()){past.splice(0,past.length,...q.past,q.snapshot);if(past.length>25)past.shift();future.splice(0,future.length);refresh()} }
+root.addEventListener('dk-panel-begin',dkPanelBegin);
+root.addEventListener('dk-panel-cancel',()=>{dkPanelFinish(true);root.classList.remove('ed-controls-open');delete root.dataset.dk7;delete root.dataset.overlayControl;syncLayerUI()});
+root.addEventListener('dk-panel-confirm',()=>{dkPanelFinish(false);""",1)
+_DK411_JS = _DK411_JS.replace("root.addEventListener('dk7-open',e=>{if(busy||playing||loading||!clips[selected])return;", "root.addEventListener('dk7-open',e=>{if(busy||playing||loading||!clips[selected])return;dkPanelFinish(false);dkPanelBegin();",1)
+_DK411_JS = _DK411_JS.replace("root.addEventListener('dk-main-panel',e=>{if(!clips[selected])return;", "root.addEventListener('dk-main-panel',e=>{if(!clips[selected])return;dkPanelFinish(false);dkPanelBegin();",1)
+_DK411_JS = _DK411_JS.replace("function dk7Focus(q){if(q.i!==undefined)", "function dk7Focus(q){dkPanelFinish(false);if(q.i!==undefined)",1)
+_DK411_JS = _DK411_JS.replace("selectTab('fx');root.dataset.dk7='effect';root.classList.add('ed-controls-open');dk7Publish()", "dkPanelBegin();selectTab('fx');root.dataset.dk7='effect';root.classList.add('ed-controls-open');dk7Publish()",1)
+_DK411_JS = _DK411_JS.replace("head.append(label,ok);wrap?.prepend(head);", "const cancel=document.createElement('button');cancel.type='button';cancel.textContent='×';cancel.setAttribute('aria-label','İptal');cancel.onclick=()=>emit('dk-panel-cancel');head.append(cancel,label,ok);wrap?.prepend(head);",1)
+_DK411_JS = _DK411_JS.replace("head.append(title,close);panel.append(head);", "const cancel=document.createElement('button');cancel.type='button';cancel.textContent='×';cancel.setAttribute('aria-label','İptal');cancel.onclick=()=>{emit('dk-panel-cancel');mode=''};head.append(cancel,title,close);panel.append(head);",1)
+# Legacy animation selector only changes canvas settings, never seeks/reloads the decoder.
+_DK411_JS = _DK411_JS.replace("c[key]=id==='edRotate'?Number($(id).value):$(id).value;frameTime();scrub(time)", "c[key]=id==='edRotate'?Number($(id).value):$(id).value;if(key==='fade'||key==='motion'||key==='filter'){draw(time);return}frameTime();scrub(time)",1)
+_DK411_JS = _DK411_JS.replace("ctx.restore();dk7Transition(c,local,dur(c),w,h);if(c.fade==='fade'&&!c.dk7Transition)", "ctx.restore();dk7Transition(c,local,dur(c),w,h);if(c.fade==='fade'&&(!c.dk7Transition||c.dk7Transition.kind==='none'))",1)
+_DK411_JS = _DK411_JS.replace("async function seekMedia(el,t){if(el.readyState<1)await waitEvent(el,'loadedmetadata');const target=Math.max(0,Math.min(t,Math.max(0,el.duration-.04)));if(Math.abs(el.currentTime-target)>=.045||el.seeking){const p=waitEvent(el,'seeked');el.currentTime=target;await p}if(el.readyState<2)await waitEvent(el,'loadeddata')}",r"""async function seekMedia(el,t){
+ const attempt=async()=>{if(el.readyState<1)await waitEvent(el,'loadedmetadata');const target=Math.max(0,Math.min(t,Math.max(0,el.duration-.04)));if(el.seeking){await waitEvent(el,'seeked')}if(Math.abs(el.currentTime-target)>=.045){const p=waitEvent(el,'seeked');el.currentTime=target;await p}if(el.readyState<2)await waitEvent(el,'loadeddata')};
+ try{await attempt()}catch(err){if(!el.error||!el.src||!el.src.startsWith('blob:'))throw err;const ready=waitEvent(el,'loadedmetadata');el.load();await ready;await attempt()}
+}""",1)
+# Do not seek for color/transition-only controls when the current frame is already selected.
+_DK411_JS = _DK411_JS.replace("if(d.phase!=='live'){refresh();scrub(time);dk7Publish()}else{draw(time);clock()}", "if(d.phase!=='live'){refresh();if(d.key==='effect'&&d.field==='start')scrub(time);else draw(time);dk7Publish()}else{draw(time);clock()}",1)
+_DK411_HTML += r"""<style>
+#ed .ed-panel-head,#ed .dk7-head{display:grid!important;grid-template-columns:34px 1fr 34px!important;align-items:center;text-align:center;gap:6px}
+#ed .ed-panel-head button,#ed .dk7-head button{width:34px!important;height:32px!important;min-height:32px!important;font-size:22px!important;line-height:1!important;color:#eee!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#ed .ed-panel-head[hidden]{display:none!important}
+</style>"""
+_DK411_JS += r"""
+(()=>{const root=document.getElementById('ed');if(!root)return;let open=false;new MutationObserver(()=>{const now=root.classList.contains('ed-controls-open');if(now&&!open)root.dispatchEvent(new Event('dk-panel-begin'));if(!now&&open)root.dispatchEvent(new Event('dk-panel-confirm'));open=now}).observe(root,{attributes:true,attributeFilter:['class']})})();
+"""
+
+# Result dialog close control; preserve the exported file and project.
+_DK411_HTML += r"""<style>
+#ed .edresulthead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+#ed #edResultPanel .edresulthead strong{margin:0}
+#ed #edResultClose{width:36px!important;height:36px!important;min-height:36px!important;padding:0!important;flex:0 0 36px;color:var(--edtext);background:transparent!important;border:0!important;box-shadow:none!important;font-size:26px!important;line-height:1!important}
+</style>"""
+
+# Stage 8: explicit export settings; keep the preview canvas lightweight.
+_DK411_HTML = _DK411_HTML.replace('<option value="1080">1080p</option></select>', '<option value="1080">1080p</option><option value="1440">2K</option><option value="2160">4K</option></select>', 1)
+_DK411_HTML += r"""<style>
+#edExportOptions{box-sizing:border-box;width:min(310px,calc(100vw - 32px));max-height:85dvh;overflow:auto;background:#202020;color:#eee;border:1px solid #555;border-radius:12px;padding:14px;font:14px system-ui}
+#edExportOptions::backdrop{background:#0009;backdrop-filter:blur(3px)}
+#edExportOptions .dk8head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+#edExportOptions label{display:block;margin:10px 0 4px;color:#ccc}
+#edExportOptions select{box-sizing:border-box;width:100%;height:36px;background:#303030;color:#eee;border:1px solid #666;border-radius:7px;padding:4px 8px}
+#edExportOptions button{background:transparent;color:#eee;border:0;font-size:24px;min-width:36px;min-height:36px;cursor:pointer}
+#edExportOptions #dk8Estimate{margin:14px 0 2px;font-size:13px}
+#edExportOptions #dk8Support{font-size:12px;color:#ccc;margin:6px 0}
+@media(prefers-color-scheme:light){#edExportOptions{background:#fff;color:#222;border-color:#ccc}#edExportOptions label,#edExportOptions #dk8Support{color:#444}#edExportOptions select{background:#eee;color:#222;border-color:#bbb}#edExportOptions button{color:#222}}
+</style>"""
+_DK411_JS = _DK411_JS.replace("const divisor=output?1:(s===1080?3:2);", "const divisor=output?1:Math.max(1,s/360);", 1)
+_DK411_JS = _DK411_JS.replace("const mime=(withAudio?['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm']:['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp8','video/webm']).find(x=>MediaRecorder.isTypeSupported(x));if(!mime)throw Error('Video dışa aktarma desteklenmiyor.');", "const mime=dk8Mime(dk8Format,withAudio);if(!mime)throw Error(dk8Format.toUpperCase()+' bu cihazda desteklenmiyor. Başka format seç.');", 1)
+_DK411_JS = _DK411_JS.replace("stream=cv.captureStream(30);", "stream=cv.captureStream(dk8Fps);", 1)
+_DK411_JS = _DK411_JS.replace("videoBitsPerSecond:settings.quality==='1080'?5000000:2500000", "videoBitsPerSecond:dk8Bitrate(settings.quality,dk8Fps,dk8Quality),...(withAudio?{audioBitsPerSecond:128000}:{})", 1)
+_DK411_JS = _DK411_JS.replace("if(!blob.size||stopRequested)throw Error('Dışa aktarma tamamlanmadı.');", "if(!blob.size||stopRequested)throw Error('Dışa aktarma tamamlanmadı.');if(!blob.type.toLowerCase().includes(dk8Format))throw Error('Seçilen formatta video oluşturulamadı.');await dk8Verify(blob,cv.width,cv.height);if(stopRequested)throw Error('Dışa aktarma iptal edildi.');", 1)
+_DK411_JS = _DK411_JS.replace("${settings.quality}p · ${fmt(total())}", "${settings.quality==='1440'?'2K':settings.quality==='2160'?'4K':settings.quality+'p'} · ${dk8Fps} FPS (hedef) · ${fmt(total())}", 1)
+_DK411_JS = _DK411_JS.replace("$('edExport').onclick=async()=>{", r"""let dk8Fps=30,dk8Format='mp4',dk8Quality='standard';
+function dk8Bitrate(res,fps,quality){return Math.round(({480:1500000,720:2500000,1080:5000000,1440:10000000,2160:25000000}[res]||2500000)*(fps/30)*({low:.65,standard:1,high:1.5}[quality]||1))}
+function dk8HasAudio(){return !!(settings.music||settings.voice||(settings.original>0&&clips.some(c=>assets.get(c.id).kind==='video')))}
+function dk8Mime(format,audio){if(!window.MediaRecorder)return '';const list=format==='mp4'?(audio?['video/mp4;codecs=avc1,mp4a.40.2','video/mp4']:['video/mp4;codecs=avc1','video/mp4']):(audio?['video/webm;codecs=vp8,opus','video/webm']:['video/webm;codecs=vp8','video/webm']);return list.find(x=>MediaRecorder.isTypeSupported(x))||''}
+function dk8Verify(blob,w,h){return new Promise((resolve,reject)=>{const v=document.createElement('video'),u=URL.createObjectURL(blob);let timer;const finish=err=>{clearTimeout(timer);v.onloadedmetadata=v.onerror=null;v.removeAttribute('src');URL.revokeObjectURL(u);err?reject(Error(err)):resolve()};v.preload='metadata';v.onloadedmetadata=()=>finish(v.videoWidth===w&&v.videoHeight===h?'':'Cihaz seçilen çözünürlüğü kaydedemedi. Daha düşük çözünürlük seç.');v.onerror=()=>finish('Oluşturulan video doğrulanamadı.');timer=setTimeout(()=>finish('Video doğrulaması zaman aşımına uğradı.'),10000);v.src=u})}
+const dk8Dialog=document.createElement('dialog');dk8Dialog.id='edExportOptions';dk8Dialog.setAttribute('aria-label','Dışa aktarma ayarları');
+dk8Dialog.innerHTML='<div class="dk8head"><button type="button" id="dk8Cancel" aria-label="İptal">×</button><strong>Dışa aktar</strong><button type="button" id="dk8Go" aria-label="Onayla">✓</button></div><label for="dk8Res">Çözünürlük</label><select id="dk8Res"><option value="480">480p</option><option value="720">720p</option><option value="1080">1080p</option><option value="1440">2K (1440p)</option><option value="2160">4K (2160p)</option></select><label for="dk8FPS">FPS</label><select id="dk8FPS"><option>24</option><option>30</option><option>60</option></select><label for="dk8Quality">Video kalitesi</label><select id="dk8Quality"><option value="low">Düşük</option><option value="standard">Standart</option><option value="high">Yüksek</option></select><label for="dk8Format">Format</label><select id="dk8Format"><option value="mp4">MP4</option><option value="webm">WebM</option></select><p id="dk8Estimate" aria-live="polite"></p><p id="dk8Support" aria-live="polite"></p>';
+document.body.append(dk8Dialog);
+function dk8Estimate(){const res=$('dk8Res').value,fps=Number($('dk8FPS').value),quality=$('dk8Quality').value,format=$('dk8Format').value,audio=dk8HasAudio(),supported=!!dk8Mime(format,audio);const mb=(dk8Bitrate(res,fps,quality)+(audio?128000:0))*total()/8000000;$('dk8Estimate').textContent='Tahmini dosya boyutu: '+mb.toFixed(1)+' MB';$('dk8Support').textContent=supported?'Gerçek boyut ve kare hızı cihazın kodlayıcısına göre değişebilir.':format.toUpperCase()+' bu cihazda desteklenmiyor; diğer formatı seç.';$('dk8Go').disabled=!supported}
+for(const id of ['dk8Res','dk8FPS','dk8Quality','dk8Format'])$(id).addEventListener('change',dk8Estimate);
+$('dk8Cancel').onclick=()=>dk8Dialog.close();
+$('dk8Go').onclick=()=>{if($('dk8Go').disabled)return;dk8Fps=Number($('dk8FPS').value);dk8Format=$('dk8Format').value;dk8Quality=$('dk8Quality').value;settings.quality=$('dk8Res').value;$('edQuality').value=settings.quality;dk8Dialog.close();dk8Export()};
+$('edExport').onclick=()=>{if(busy||playing||loading||!clips.length)return;$('dk8Res').value=settings.quality;$('dk8FPS').value=String(dk8Fps);$('dk8Quality').value=dk8Quality;$('dk8Format').value=dk8Format;dk8Estimate();dk8Dialog.showModal()};
+const dk8Export=async()=>{""",1)
+
+
+# Safe timeline spacing, independent of the experimental picker.
+_DK411_HTML += r"""<style>
+#ed #edTimelineInner > :is(#edTrack,#edMusicLane,#edVoiceLane,#edTextLane,#edOverlayLane,#edEffectLane):not([hidden]){margin-bottom:5px!important;border-radius:5px}
+</style>"""
+
+# Scoped professional controls: no editor layout changes or persistent observers.
+_DK411_HTML += r"""<style>
+#dkScopedPicker{box-sizing:border-box;width:min(310px,calc(100vw - 32px));max-height:78dvh;overflow:hidden;background:#202020;color:#eee;border:1px solid #555;border-radius:12px;padding:12px;font:13px system-ui}
+#dkScopedPicker::backdrop{background:#0009;backdrop-filter:blur(3px)}
+#dkScopedPicker header{display:grid;grid-template-columns:36px 1fr 36px;align-items:center;text-align:center;margin-bottom:8px}
+#dkScopedPicker header button{background:none;border:0;color:inherit;font-size:23px;height:36px}
+#dkScopedPicker .dk-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:58dvh;overflow:auto}
+#dkScopedPicker .dk-opt{background:#292929;color:#eee;border:1px solid #555;border-radius:7px;min-height:40px;padding:7px;display:flex;flex-direction:column;align-items:center;gap:5px;font:inherit}
+#dkScopedPicker .dk-opt[aria-selected=true]{border-color:#fff;background:#444}
+#ed select.dk-scoped-source,#edExportOptions select.dk-scoped-source,#ed .ed-inline-choice.dk-scoped-wrap>.ed-inline-options,#ed .ed-inline-choice.dk-scoped-wrap>button:not(.dk-scoped-trigger){display:none!important}
+#ed .dk-scoped-trigger,#edExportOptions .dk-scoped-trigger{min-height:34px;border:1px solid #555;border-radius:8px;background:#292929;color:#eee;padding:5px 8px;font-size:12px}
+#ed .edhead .dk-scoped-trigger{width:auto;flex:0 0 auto;min-width:60px}
+#ed .dk7-options button.dkpro-card{display:flex;flex-direction:column;gap:4px;align-items:center;min-width:70px;padding:4px!important;border-radius:7px!important}
+.dk-mini{width:64px;height:40px;overflow:hidden;border-radius:4px;background:#161616;display:block;position:relative}
+.dk-mini img{width:100%;height:100%;object-fit:cover}
+@keyframes dkSlide{from{transform:translateX(-35%)}to{transform:translateX(0)}}@keyframes dkZoom{from{transform:scale(.65)}to{transform:scale(1.2)}}@keyframes dkFade{from{opacity:.15}to{opacity:1}}@keyframes dkRotate{from{transform:rotate(-35deg)}to{transform:rotate(0)}}
+@media(prefers-color-scheme:light){#dkScopedPicker{background:#fff;color:#222;border-color:#ccc}#dkScopedPicker .dk-opt{background:#eee;color:#222;border-color:#bbb}#dkScopedPicker .dk-opt[aria-selected=true]{border-color:#222;background:#ddd}}
+</style>"""
+
+_DK411_JS = _DK411_JS.replace("case 'mono':", """case 'soft':return 'contrast('+(1-.2*n)+') brightness('+(1+.1*n)+')';case 'noir':return 'grayscale('+n+') contrast('+(1+.55*n)+')';case 'gold':return 'sepia('+(n*.65)+') saturate('+(1+n*.6)+')';case 'ice':return 'sepia('+(n*.3)+') hue-rotate('+(190*n)+'deg) brightness('+(1+n*.12)+')';case 'pastel':return 'saturate('+(1-n*.45)+') brightness('+(1+n*.18)+')';case 'matte':return 'contrast('+(1-n*.28)+') saturate('+(1-n*.25)+')';case 'forest':return 'hue-rotate('+(35*n)+'deg) saturate('+(1+n*.35)+')';case 'rose':return 'sepia('+(n*.35)+') hue-rotate('+(-35*n)+'deg)';case 'night':return 'brightness('+(1-n*.35)+') contrast('+(1+n*.2)+')';case 'silver':return 'grayscale('+(.7*n)+') brightness('+(1+.2*n)+')';case 'teal':return 'sepia('+(n*.25)+') hue-rotate('+(140*n)+'deg) contrast('+(1+.2*n)+')';case 'sunset':return 'sepia('+(n*.45)+') hue-rotate('+(-20*n)+'deg) saturate('+(1+.5*n)+')';case 'mono':""",1)
+_DK411_JS = _DK411_JS.replace("if(e.kind==='blur')f.push", """if(e.kind==='dream')f.push('blur('+(n*3)+'px) brightness('+(1+n*.3)+')');if(e.kind==='invert')f.push('invert('+n+')');if(e.kind==='chroma')f.push('hue-rotate('+(Math.sin(t*3)*180*n)+'deg)');if(e.kind==='dark')f.push('brightness('+(1-.6*n)+')');if(e.kind==='poster')f.push('contrast('+(1+2*n)+') saturate('+(1+n)+')');if(e.kind==='ghost')f.push('opacity('+(1-.4*n)+')');if(e.kind==='blur')f.push""",1)
+_DK411_JS = _DK411_JS.replace("if(tr.kind==='slide')ctx.translate", """if(tr.kind==='left')ctx.translate(-(1-p)*w,0);if(tr.kind==='up')ctx.translate(0,-(1-p)*h);if(tr.kind==='down')ctx.translate(0,(1-p)*h);if(tr.kind==='spin')ctx.rotate(-(1-p)*Math.PI);if(tr.kind==='stretch')ctx.scale(.1+.9*p,1);if(tr.kind==='drop')ctx.scale(1.6-.6*p,1.6-.6*p);if(tr.kind==='slide')ctx.translate""",1)
+_DK411_JS = _DK411_JS.replace("dk7TransitionTransform(c,local,dur(c),w,h);dk7Transform", "dkproMotion(c,local,dur(c),w,h);dk7TransitionTransform(c,local,dur(c),w,h);dk7Transform",1)
+_DK411_JS = _DK411_JS.replace("function dk7Preset(p){",r"""function dkproMotion(c,t,len,w,h){const p=Math.min(1,t/Math.max(.1,len)),q=Math.sin(p*Math.PI),k=c.motion;if(k==='push'){ctx.scale(1+.3*p,1+.3*p)}if(k==='pull'){ctx.scale(1.3-.3*p,1.3-.3*p)}if(k==='panleft')ctx.translate(-w*.12*p,0);if(k==='panright')ctx.translate(w*.12*p,0);if(k==='panup')ctx.translate(0,-h*.12*p);if(k==='pandown')ctx.translate(0,h*.12*p);if(k==='sway')ctx.rotate(Math.sin(p*Math.PI*2)*.12);if(k==='pulse')ctx.scale(1+.08*Math.sin(t*7),1+.08*Math.sin(t*7));if(k==='bounce')ctx.translate(0,-h*.08*Math.abs(Math.sin(t*5)));if(k==='tilt')ctx.rotate(.2*(1-p));if(k==='reveal')ctx.globalAlpha=Math.min(1,t/.5);if(k==='drift'){ctx.translate(w*.08*q,h*.06*q);ctx.scale(1+.1*q,1+.1*q)}}
+function dk7Preset(p){""",1)
+_DK411_JS = _DK411_JS.replace("if(anim==='pulse')scale*=1+.08*Math.sin(local*8);", """if(anim==='pulse')scale*=1+.08*Math.sin(local*8);if(anim==='left')x-=(1-enter)*w*.3;if(anim==='right')x+=(1-enter)*w*.3;if(anim==='drop')y-=(1-enter)*h*.2;if(anim==='bounce')y-=Math.abs(Math.sin(enter*Math.PI*3))*(1-enter)*h*.14;if(anim==='grow')scale*=.15+.85*enter;if(anim==='shrink')scale*=1.8-.8*enter;if(anim==='blink')alpha*=.5+.5*Math.abs(Math.sin(local*5));""",1)
+_DK411_JS = _DK411_JS.replace("if(out==='zoom')scale*=.5+.5*exit;", """if(out==='zoom')scale*=.5+.5*exit;if(out==='left')x-=(1-exit)*w*.3;if(out==='right')x+=(1-exit)*w*.3;if(out==='drop')y+=(1-exit)*h*.2;if(out==='grow')scale*=1.8-.8*exit;if(out==='shrink')scale*=.15+.85*exit;""",1)
+_DK411_JS = _DK411_JS.replace("['Canlı','vivid']],state.filter", "['Canlı','vivid'],['Yumuşak','soft'],['Noir','noir'],['Altın','gold'],['Buz','ice'],['Pastel','pastel'],['Mat','matte'],['Orman','forest'],['Gül','rose'],['Gece','night'],['Gümüş','silver'],['Turkuaz','teal'],['Gün batımı','sunset']],state.filter",1)
+_DK411_JS = _DK411_JS.replace("['Piksel','pixel'],['Flaş','flash'],", "['Piksel','pixel'],['Flaş','flash'],['Rüya','dream'],['Negatif','invert'],['Renk dalgası','chroma'],['Karanlık','dark'],['Poster','poster'],['Hayalet','ghost'],",1)
+_DK411_JS = _DK411_JS.replace("['Dönme','rotate']],state.transition", "['Dönme','rotate'],['Sola','left'],['Yukarı','up'],['Aşağı','down'],['Ters dönüş','spin'],['Açılma','stretch'],['Uzaklaşma','drop']],state.transition",1)
+_DK411_JS = _DK411_JS.replace("function choices(items,selected,fn){const row=", "function choices(items,selected,fn){const row=",1)
+_DK411_JS = _DK411_JS.replace("b.textContent=label;b.setAttribute('aria-pressed',String(value===selected));b.onclick=()=>fn(value);row.append(b)", "b.textContent=label;b.setAttribute('aria-pressed',String(value===selected));b.onclick=()=>fn(value);if(['filter','effect','transition'].includes(mode)){b.classList.add('dkpro-card');b.prepend(window.dkproThumbnail(mode,value))}row.append(b)",1)
+
+_DK411_JS += r"""
+(()=>{
+const root=document.getElementById('ed');if(!root)return;
+const $=id=>document.getElementById(id);
+const addOptions=(id,items)=>{const s=$(id);if(!s)return;for(const [name,value] of items)if(![...s.options].some(o=>o.value===value))s.add(new Option(name,value))};
+addOptions('edMotion',[['İleri yaklaş','push'],['Geri uzaklaş','pull'],['Sola kay','panleft'],['Sağa kay','panright'],['Yukarı kay','panup'],['Aşağı kay','pandown'],['Salınım','sway'],['Nabız','pulse'],['Zıplama','bounce'],['Eğilme','tilt'],['Belirme','reveal'],['Süzülme','drift']]);
+const textMotion=[['Soldan','left'],['Sağdan','right'],['Düşüş','drop'],['Büyüme','grow'],['Küçülme','shrink']];
+addOptions('edTextAnim',[...textMotion,['Zıplama','bounce'],['Yanıp sönme','blink']]);addOptions('edTextOut',textMotion);
+const fonts=[['Roboto','Roboto, sans-serif'],['Noto Sans','Noto Sans, sans-serif'],['Noto Serif','Noto Serif, serif'],['Roboto Condensed','Roboto Condensed, sans-serif'],['Roboto Mono','Roboto Mono, monospace'],['Dancing Script','Dancing Script, cursive'],['Montserrat','Montserrat, sans-serif'],['Poppins','Poppins, sans-serif'],['Oswald','Oswald, sans-serif'],['Playfair Display','Playfair Display, serif'],['Lora','Lora, serif'],['Nunito','Nunito, sans-serif'],['Raleway','Raleway, sans-serif'],['Merriweather','Merriweather, serif'],['Bebas Neue','Bebas Neue, sans-serif'],['Ubuntu','Ubuntu, sans-serif']];
+const link=document.createElement('link');link.rel='stylesheet';link.href='https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Dancing+Script&family=Lora&family=Merriweather&family=Montserrat&family=Noto+Sans&family=Noto+Serif&family=Nunito&family=Oswald&family=Playfair+Display&family=Poppins&family=Raleway&family=Roboto&family=Roboto+Condensed&family=Roboto+Mono&family=Ubuntu&display=swap';let dkproFontsLoaded=false;function loadFonts(){if(dkproFontsLoaded)return;dkproFontsLoaded=true;document.head.append(link)}
+addOptions('edTextFont',fonts);
+
+const dialog=document.createElement('dialog');dialog.id='dkScopedPicker';dialog.innerHTML='<header><button type="button" aria-label="İptal">×</button><strong></strong><button type="button" aria-label="Onayla">✓</button></header><div class="dk-list" role="listbox"></div>';document.body.append(dialog);
+const list=dialog.querySelector('.dk-list'),title=dialog.querySelector('strong'),[cancel,ok]=dialog.querySelectorAll('header button');let active=null,draft='';
+const labels={edQuality:'Çözünürlük',dk8Res:'Çözünürlük',dk8FPS:'Kare hızı',dk8Quality:'Video kalitesi',dk8Format:'Format',edTextFont:'Yazı tipleri',edMotion:'Animasyon',edTextAnim:'Giriş animasyonu',edTextOut:'Çıkış animasyonu',edFade:'Geçiş',edStyle:'Görsel stili'};
+const animated=new Set(['edMotion','edTextAnim','edTextOut','edFade']);
+let frame='',frameAt=0;
+function thumbnail(mode,value){const box=document.createElement('span');box.className='dk-mini';const img=document.createElement('img');img.alt='';try{if(!frame||performance.now()-frameAt>500){const c=document.createElement('canvas');c.width=96;c.height=64;c.getContext('2d').drawImage($('edCanvas'),0,0,96,64);frame=c.toDataURL('image/jpeg',.65);frameAt=performance.now()}img.src=frame}catch{}const filters={mono:'grayscale(1)',noir:'grayscale(1) contrast(1.5)',warm:'sepia(.6)',vintage:'sepia(.8)',cool:'hue-rotate(160deg)',ice:'hue-rotate(190deg)',cinema:'contrast(1.3)',vivid:'saturate(1.7)',soft:'contrast(.8)',gold:'sepia(.8) saturate(1.6)',pastel:'saturate(.55) brightness(1.2)',matte:'contrast(.75)',forest:'hue-rotate(35deg)',rose:'hue-rotate(-35deg)',night:'brightness(.65)',silver:'grayscale(.7)',teal:'hue-rotate(140deg)',sunset:'sepia(.5) saturate(1.5)',blur:'blur(3px)',dream:'blur(2px)',invert:'invert(1)',neon:'saturate(2)',poster:'contrast(2)',film:'sepia(.6)',dark:'brightness(.5)',ghost:'opacity(.6)',glow:'brightness(1.5)',mirror:'none'};img.style.filter=filters[value]||'none';if(value==='mirror')img.style.transform='scaleX(-1)';if(mode!=='filter'&&!['none','original'].includes(value)){const anim=/rotate|spin|tilt|sway/.test(value)?'dkRotate':/zoom|push|pull|grow|shrink|pulse|stretch|drift/.test(value)?'dkZoom':/slide|left|right|up|down|bounce|shake/.test(value)?'dkSlide':'dkFade';img.style.animation=anim+' 1.5s ease-in-out infinite alternate'}box.append(img);return box}
+window.dkproThumbnail=thumbnail;
+function sync(s,b){b.textContent=(s.selectedOptions[0]?.textContent||'Seç')+'  ⌄';b.disabled=s.disabled}
+function open(s,b){if(s.id==='edTextFont')loadFonts();active={s,b};draft=s.value;title.textContent=labels[s.id]||s.getAttribute('aria-label')||'Seçenekler';list.replaceChildren();for(const o of s.options){const item=document.createElement('button');item.type='button';item.className='dk-opt';item.setAttribute('role','option');item.setAttribute('aria-selected',String(o.value===draft));item.disabled=o.disabled;if(s.id==='edTextFont'){const sample=document.createElement('span');sample.textContent='Aa Ğşİ';sample.style.fontFamily=o.value;sample.style.fontSize='20px';item.append(sample)}if(animated.has(s.id))item.append(thumbnail('animation',o.value));item.append(document.createTextNode(o.textContent));item.onclick=()=>{draft=o.value;for(const x of list.children)x.setAttribute('aria-selected',String(x===item))};list.append(item)}dialog.showModal()}
+cancel.onclick=()=>dialog.close();ok.onclick=()=>{if(!active)return;const {s,b}=active;s.value=draft;s.dispatchEvent(new Event('change',{bubbles:true}));sync(s,b);dialog.close()};dialog.addEventListener('close',()=>{active=null;list.replaceChildren()});
+const pairs=new Map();
+function setup(){for(const s of document.querySelectorAll('#ed select,#edExportOptions select')){if(pairs.has(s)){sync(s,pairs.get(s));continue}const wrap=s.closest('.ed-inline-choice');if(wrap)wrap.classList.add('dk-scoped-wrap');s.classList.add('dk-scoped-source');const b=document.createElement('button');b.type='button';b.className='dk-scoped-trigger';b.setAttribute('aria-haspopup','dialog');s.after(b);b.onclick=()=>{if(!s.disabled)open(s,b)};s.addEventListener('change',()=>sync(s,b));pairs.set(s,b);sync(s,b)}}
+setup();document.addEventListener('click',e=>{if(e.target.closest('#ed,#edExportOptions'))queueMicrotask(setup)});document.addEventListener('change',e=>{if(e.target.closest('#ed,#edExportOptions'))queueMicrotask(setup)});
+})();
+"""
+
+# Final feedback pass: scoped fixes, no changes to the main editor layout.
+_DK411_HTML += r"""<style>
+#ed,#ed *,#dkScopedPicker *,#edExportOptions *{-webkit-tap-highlight-color:transparent!important}
+#ed button:focus-visible,#dkScopedPicker button:focus-visible,#edExportOptions button:focus-visible{outline:1px solid #eee!important;outline-offset:1px}
+#ed #edTrack:empty{background:#292929!important;border-radius:5px}
+#ed.ed-controls-open .edsettingswrap{max-height:42dvh!important;overflow-y:auto!important;min-height:0!important}
+#ed[data-ed-tab=text].ed-controls-open .edsettingswrap{flex:0 1 auto!important;max-height:48dvh!important;overflow:auto!important;padding-bottom:8px!important}
+#ed .edTextTabs{display:flex!important;flex-wrap:wrap!important;overflow:visible!important;gap:4px!important}
+#ed .edTextTabs button{flex:1 1 auto!important;min-width:0!important;white-space:nowrap!important;font-size:10px!important;padding:4px 5px!important}
+#ed [data-text-page]:not([hidden]){min-width:0!important;box-sizing:border-box!important;padding-bottom:6px!important}
+#ed [data-text-page] input,#ed [data-text-page] .dk-scoped-trigger{max-width:100%!important;box-sizing:border-box!important}
+#ed .dk-volume-head{display:grid!important;grid-template-columns:35px 1fr 35px;text-align:center;align-items:center}
+#ed .dk7-head{position:sticky;top:0;z-index:3;background:#202020}
+#ed .dk-mini,#dkScopedPicker .dk-mini{width:68px;height:48px}
+#ed .dk-mini img,#dkScopedPicker .dk-mini img{object-fit:contain!important;image-rendering:auto}
+#ed .dk-rotate-choices{display:flex;gap:6px;justify-content:center;width:100%}
+#ed .dk-rotate-choices button{display:flex;flex-direction:column;align-items:center;gap:3px;flex:1;min-width:0!important;padding:5px!important}
+#ed .dk-rotate-choices svg{width:24px;height:24px}
+#ed .dk-rotate-choices button[aria-pressed=true]{border-color:#eee!important;background:#444!important}
+#ed .dk-crop-frame{position:absolute;z-index:19;border:1px solid white;box-sizing:border-box;pointer-events:none;box-shadow:0 0 0 2000px #0006}
+#ed .dk-crop-frame[hidden]{display:none!important}
+#ed .dk-crop-frame i{position:absolute;width:20px;height:20px;pointer-events:auto;touch-action:none;border:3px solid white;box-sizing:border-box}
+#ed .dk-crop-frame i[data-corner=tl]{left:-2px;top:-2px;border-right:0;border-bottom:0}
+#ed .dk-crop-frame i[data-corner=tr]{right:-2px;top:-2px;border-left:0;border-bottom:0}
+#ed .dk-crop-frame i[data-corner=bl]{left:-2px;bottom:-2px;border-right:0;border-top:0}
+#ed .dk-crop-frame i[data-corner=br]{right:-2px;bottom:-2px;border-left:0;border-top:0}
+#ed .dk-crop-frame:before,#ed .dk-crop-frame:after{content:'';position:absolute;inset:0;pointer-events:none}
+#ed .dk-crop-frame:before{left:33.333%;right:33.333%;border-left:1px solid #ffffff80;border-right:1px solid #ffffff80}
+#ed .dk-crop-frame:after{top:33.333%;bottom:33.333%;border-top:1px solid #ffffff80;border-bottom:1px solid #ffffff80}
+#ed[data-dk-tool="Kırp"] .edframe{display:none!important}
+#ed .dk-scoped-trigger[data-dk-hide]{display:none!important}
+#ed[data-dk-tool="Animasyon"] [data-panel=fx] .dk-scoped-trigger:not([data-dk-hide]),#ed[data-dk-tool="Filtre"] [data-panel=fx] .dk-scoped-trigger:not([data-dk-hide]){display:block!important;width:100%}
+</style>"""
+# Keep the custom trigger tied to its source selector in contextual panels.
+_DK411_JS = _DK411_JS.replace("!ids.includes(n.parentElement?.querySelector('select')?.id)", "!ids.includes(n.dataset.dkSource||n.parentElement?.querySelector('select')?.id)",1)
+_DK411_JS = _DK411_JS.replace("b.className='dk-scoped-trigger';b.setAttribute", "b.className='dk-scoped-trigger';b.dataset.dkSource=s.id;b.setAttribute",1)
+_DK411_JS = _DK411_JS.replace("const nodes=[child,...child.querySelectorAll('[id],label[for]')];", "const nodes=[child,...child.querySelectorAll('[id],label[for],[data-dk-source]')];",1)
+_DK411_JS = _DK411_JS.replace("!nodes.some(n=>ids.includes(n.id)||ids.includes(n.htmlFor))", "!nodes.some(n=>ids.includes(n.id)||ids.includes(n.htmlFor)||ids.includes(n.dataset.dkSource))",1)
+_DK411_JS = _DK411_JS.replace("!ns.some(x=>ids.includes(x.id)||ids.includes(x.htmlFor))", "!ns.some(x=>ids.includes(x.id)||ids.includes(x.htmlFor)||ids.includes(x.dataset.dkSource))",1)
+# Snapshot source with aspect ratio preserved; one shared image per opening.
+_DK411_JS = _DK411_JS.replace("c.width=96;c.height=64;c.getContext('2d').drawImage($('edCanvas'),0,0,96,64);frame=c.toDataURL('image/jpeg',.65);", "const src=$('edCanvas'),z=Math.min(1,360/Math.max(src.width,src.height));c.width=Math.max(1,Math.round(src.width*z));c.height=Math.max(1,Math.round(src.height*z));c.getContext('2d').drawImage(src,0,0,c.width,c.height);frame=c.toDataURL('image/png');",1)
+_DK411_JS = _DK411_JS.replace("if(animated.has(s.id))item.append(thumbnail('animation',o.value));", "if(animated.has(s.id))item.append(thumbnail(s.id==='edTextAnim'||s.id==='edTextOut'?'text':'animation',o.value));",1)
+_DK411_JS = _DK411_JS.replace("box.append(img);return box}", "if(mode==='text'){const t=document.createElement('span');t.textContent='Aa';t.style.cssText='position:absolute;inset:0;display:grid;place-items:center;color:#fff;background:#171717;font:bold 21px system-ui';t.style.animation=img.style.animation;box.append(t)}else box.append(img);return box}",1)
+# Context volume cancellation uses a dedicated snapshot, not the slider release.
+_DK411_JS = _DK411_JS.replace("let contextGainBefore=null;", "let contextGainBefore=null,dkFinalVolume=null;",1)
+_DK411_JS = _DK411_JS.replace("root.addEventListener('dk-context-volume-open',()=>{const key=", "root.addEventListener('dk-context-volume-open',()=>{dkFinalVolume={snapshot:snap(),past:past.slice(),future:future.slice()};const key=",1)
+_DK411_JS = _DK411_JS.replace("root.addEventListener('dk-context-volume',e=>{const key=", "root.addEventListener('dk-context-volume',e=>{if(e.detail.cancel){if(dkFinalVolume){const q=dkFinalVolume;dkFinalVolume=null;contextGainBefore=null;past.splice(0,past.length,...q.past);future.splice(0,future.length,...q.future);restore(q.snapshot);const c=clips[selected],a=editLane==='overlay'?assets.get(settings.overlay):editLane==='music'?assets.get(settings.music):editLane==='voice'?assets.get(settings.voice):assets.get(c?.id);const v=editLane==='overlay'?settings.overlayVolume:editLane==='music'?settings.musicVolume:editLane==='voice'?settings.voiceVolume:c?.volume??settings.original;if(a?.gain)a.gain.gain.value=v??1}return}const key=",1)
+_DK411_JS = _DK411_JS.replace('<div class="dk-volume-head"><span>Ses düzeyi</span>', '<div class="dk-volume-head"><button type="button" aria-label="İptal">×</button><span>Ses düzeyi</span>',1)
+_DK411_JS = _DK411_JS.replace("slider.onchange=()=>emit('dk-context-volume',{commit:true});panel.querySelector('button').onclick=", "slider.onchange=()=>{};panel.querySelector('[aria-label=İptal]').onclick=()=>{emit('dk-context-volume',{cancel:true});root.classList.remove('dk-volume-open','ed-controls-open')};panel.querySelector('[aria-label=Onayla]').onclick=",1)
+# Actual crop rectangle is stored on the selected clip and used by the canvas renderer.
+_DK411_JS = _DK411_JS.replace("ctx.drawImage(source,-iw*scale/2,-ih*scale/2,iw*scale,ih*scale)", "dkFinalDrawCrop(source,c,iw,ih,scale)",1)
+_DK411_JS = _DK411_JS.replace("function dk7Preset(p){",r"""function dkFinalDrawCrop(source,c,iw,ih,scale){const q=c.dkCrop;if(!q){ctx.drawImage(source,-iw*scale/2,-ih*scale/2,iw*scale,ih*scale);return}const sw=source.videoWidth||source.naturalWidth||source.width,sh=source.videoHeight||source.naturalHeight||source.height;if(!sw||!sh)return;const rw=iw*q.w,rh=ih*q.h,z=Math.min(cv.width/(c.rotate%180?rh:rw),cv.height/(c.rotate%180?rw:rh));ctx.drawImage(source,q.x*sw,q.y*sh,q.w*sw,q.h*sh,-rw*z/2,-rh*z/2,rw*z,rh*z)}
+let dkCropDraft=null;
+root.addEventListener('dk-final-crop-read',()=>{const c=clips[selected];if(!c)return;dkCropDraft={...(c.dkCrop||{x:0,y:0,w:1,h:1})};root.dispatchEvent(new CustomEvent('dk-final-crop-value',{detail:dkCropDraft}))});
+root.addEventListener('dk-final-crop-set',e=>{dkCropDraft={...e.detail}});
+root.addEventListener('dk-final-crop-apply',()=>{if(!dkCropDraft||!clips[selected])return;const q=dkCropDraft;dkCropDraft=null;mutate(()=>{clips[selected].dkCrop=q});});
+function dk7Preset(p){""",1)
+_DK411_JS += r"""
+(()=>{
+const root=document.getElementById('ed'),cv=document.getElementById('edCanvas'),tools=document.getElementById('edTools');if(!root||!cv||!tools)return;
+const $=id=>document.getElementById(id),emit=(n,d)=>root.dispatchEvent(new CustomEvent(n,{detail:d}));
+const paths={'Animasyon':'M4 5h16v14H4zM10 8l6 4-6 4z','Süre':'M12 7v5l3 2M9 2h6M12 4a9 9 0 1 0 0 18a9 9 0 1 0 0-18','Şablon':'M3 4h18v16H3zM3 9h18M10 9v11'};
+for(const b of tools.querySelectorAll('[data-text-context]')){const label=(b.getAttribute('aria-label')||b.textContent).trim();if(paths[label]){b.setAttribute('aria-label',label);b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="'+paths[label]+'"/></svg><small>'+label+'</small>'}}
+const pageMap={'Stil':'style','Yazı tipi':'font','Efekt':'effect','Animasyon':'anim','Süre':'timing','Şablon':'templates'};
+tools.addEventListener('click',e=>{const b=e.target.closest('[data-text-context]');if(!b)return;const label=(b.getAttribute('aria-label')||b.textContent).trim(),page=pageMap[label];if(page)queueMicrotask(()=>{const p=root.querySelector('[data-text-tab="'+page+'"]');if(p)p.click()})},true);
+const rotate=$('edRotate');if(rotate){const row=document.createElement('div');row.className='dk-rotate-choices';row.dataset.dkSource='edRotate';for(const o of rotate.options){const b=document.createElement('button');b.type='button';b.dataset.dkSource='edRotate';b.innerHTML='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><g transform="rotate('+Number(o.value)+' 16 16)"><rect x="10" y="4" width="12" height="24" rx="2"/><path d="M13 17l3-5 3 5z"/></g></svg><small>'+o.textContent+'</small>';b.onclick=()=>{rotate.value=o.value;rotate.dispatchEvent(new Event('change',{bubbles:true}));syncRotate()};row.append(b)}rotate.after(row);const trigger=rotate.parentElement.querySelector('.dk-scoped-trigger');if(trigger)trigger.style.setProperty('display','none','important');function syncRotate(){[...row.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(rotate.options[i].value===rotate.value)))}rotate.addEventListener('change',syncRotate);tools.addEventListener('click',()=>queueMicrotask(syncRotate));syncRotate()}
+
+})();
+"""
+
+# Dedicated crop workspace: original media coordinates, transactional confirmation.
+_DK411_JS = _DK411_JS.replace("let dkCropDraft=null;",r"""let dkCropDraft=null;
+root.addEventListener('dk-crop-open',async()=>{const c=clips[selected],a=c&&assets.get(c.id);if(!a||busy||playing||loading)return;const el=a.el;try{if(a.kind==='video'&&el.readyState<2)await seekMedia(el,c.start);const w=a.kind==='image'?el.naturalWidth:el.videoWidth,h=a.kind==='image'?el.naturalHeight:el.videoHeight;if(!w||!h)return status('Kırpma için medya hazır değil.');const shot=document.createElement('canvas'),z=Math.min(1,1600/Math.max(w,h));shot.width=Math.max(1,Math.round(w*z));shot.height=Math.max(1,Math.round(h*z));shot.getContext('2d').drawImage(el,0,0,shot.width,shot.height);root.dispatchEvent(new CustomEvent('dk-crop-ready',{detail:{src:shot.toDataURL('image/jpeg',.94),w,h,index:selected,id:c.id,q:c.dkCrop||{x:0,y:0,w:1,h:1}}}))}catch(e){status('Kırpma görüntüsü alınamadı.')}});
+root.addEventListener('dk-crop-save',e=>{const d=e.detail,c=clips[d.index];if(!c||c.id!==d.id||busy||playing||loading)return;const q=d.q;if(!q||![q.x,q.y,q.w,q.h].every(Number.isFinite)||q.x<0||q.y<0||q.w<=0||q.h<=0||q.x+q.w>1.000001||q.y+q.h>1.000001)return;mutate(()=>{c.dkCrop={...q}});});
+""",1)
+_DK411_HTML += r"""<style>
+#dkCropScreen{position:fixed;inset:0;margin:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;box-sizing:border-box;border:0;padding:0;background:#151515;color:#eee;overflow:hidden;font:14px system-ui;-webkit-tap-highlight-color:transparent}
+#dkCropScreen[open]{display:flex;flex-direction:column}
+#dkCropScreen header{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center;min-height:48px;padding:0 6px;border-bottom:1px solid #303030}
+#dkCropScreen button{font:inherit;color:inherit;background:transparent;border:0;cursor:pointer}
+#dkCropScreen header button{font-size:27px;height:44px}
+#dkCropScreen .dc-stage{flex:1;min-height:0;display:grid;place-items:center;padding:16px 20px;overflow:hidden;touch-action:none}
+#dkCropScreen .dc-image{position:relative;overflow:hidden;touch-action:none;user-select:none}
+#dkCropScreen .dc-image img{display:block;width:100%;height:100%;pointer-events:none}
+#dkCropScreen .dc-box{position:absolute;border:1px solid #fff;box-sizing:border-box;box-shadow:0 0 0 3000px #0009;touch-action:none;cursor:move}
+#dkCropScreen .dc-box:before,#dkCropScreen .dc-box:after{content:'';position:absolute;pointer-events:none;inset:0}
+#dkCropScreen .dc-box:before{left:33.333%;right:33.333%;border-left:1px solid #ffffff8c;border-right:1px solid #ffffff8c}
+#dkCropScreen .dc-box:after{top:33.333%;bottom:33.333%;border-top:1px solid #ffffff8c;border-bottom:1px solid #ffffff8c}
+#dkCropScreen .dc-box i{position:absolute;width:28px;height:28px;z-index:2;touch-action:none;box-sizing:border-box}
+#dkCropScreen .dc-box i:after{content:'';position:absolute;inset:4px;border:3px solid white}
+#dkCropScreen i[data-h=tl]{left:-8px;top:-8px}#dkCropScreen i[data-h=tr]{right:-8px;top:-8px}#dkCropScreen i[data-h=bl]{left:-8px;bottom:-8px}#dkCropScreen i[data-h=br]{right:-8px;bottom:-8px}
+#dkCropScreen i[data-h=tl]:after{border-right:0;border-bottom:0}#dkCropScreen i[data-h=tr]:after{border-left:0;border-bottom:0}#dkCropScreen i[data-h=bl]:after{border-right:0;border-top:0}#dkCropScreen i[data-h=br]:after{border-left:0;border-top:0}
+#dkCropScreen i[data-h=t],#dkCropScreen i[data-h=b]{left:50%;transform:translateX(-50%)}#dkCropScreen i[data-h=t]{top:-12px}#dkCropScreen i[data-h=b]{bottom:-12px}
+#dkCropScreen i[data-h=l],#dkCropScreen i[data-h=r]{top:50%;transform:translateY(-50%)}#dkCropScreen i[data-h=l]{left:-12px}#dkCropScreen i[data-h=r]{right:-12px}
+#dkCropScreen i[data-h=t]:after,#dkCropScreen i[data-h=b]:after{border:0;border-top:3px solid #fff;top:12px}
+#dkCropScreen i[data-h=l]:after,#dkCropScreen i[data-h=r]:after{border:0;border-left:3px solid #fff;left:12px}
+#dkCropScreen nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:8px 8px max(12px,env(safe-area-inset-bottom));border-top:1px solid #303030}
+#dkCropScreen nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:54px;border:1px solid transparent;border-radius:8px;font-size:11px}
+#dkCropScreen nav button[aria-pressed=true]{border-color:#b99aef;background:#292333}
+#dkCropScreen nav svg{width:24px;height:24px}
+</style>"""
+_DK411_JS += r"""
+(()=>{
+const root=document.getElementById('ed'),tools=document.getElementById('edTools');if(!root||!tools)return;
+const emit=(n,d)=>root.dispatchEvent(new CustomEvent(n,{detail:d}));
+const dialog=document.createElement('dialog');dialog.id='dkCropScreen';dialog.setAttribute('aria-label','Kırp');dialog.innerHTML='<header><button type="button" aria-label="İptal">×</button><strong>Kırp</strong><button type="button" aria-label="Onayla">✓</button></header><div class="dc-stage"><div class="dc-image"><img alt="Kırpılacak medya"><div class="dc-box"></div></div></div><nav></nav>';document.body.append(dialog);
+const stage=dialog.querySelector('.dc-stage'),surface=dialog.querySelector('.dc-image'),img=surface.querySelector('img'),box=surface.querySelector('.dc-box'),nav=dialog.querySelector('nav');let data=null,q=null,ratio=0,drag=null;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+for(const h of ['tl','tr','bl','br','t','b','l','r']){const el=document.createElement('i');el.dataset.h=h;box.append(el)}
+const ratios=[['Serbest',0,17,17],['9:16',9/16,12,21],['16:9',16/9,21,12],['1:1',1,17,17],['4:5',4/5,15,19]];
+for(const [label,v,w,h] of ratios){const b=document.createElement('button');b.type='button';b.dataset.ratio=String(v);b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">'+(v?'<rect x="'+(24-w)/2+'" y="'+(24-h)/2+'" width="'+w+'" height="'+h+'" rx="2"/>':'<path d="M7 2v15h15M2 7h15v15"/>')+'</svg><span>'+label+'</span>';b.onclick=()=>{ratio=v;if(v){const k=v*data.h/data.w;let w=Math.min(q.w,q.h*k),h=w/k;const cx=q.x+q.w/2,cy=q.y+q.h/2;q={x:clamp(cx-w/2,0,1-w),y:clamp(cy-h/2,0,1-h),w,h}}render()};nav.append(b)}
+function render(){if(!q)return;Object.assign(box.style,{left:q.x*100+'%',top:q.y*100+'%',width:q.w*100+'%',height:q.h*100+'%'});for(const b of nav.children)b.setAttribute('aria-pressed',String(Number(b.dataset.ratio)===ratio))}
+function fit(){if(!data||!dialog.open)return;const s=Math.min(Math.max(1,stage.clientWidth-40)/data.w,Math.max(1,stage.clientHeight-32)/data.h);surface.style.width=data.w*s+'px';surface.style.height=data.h*s+'px';render()}
+root.addEventListener('dk-crop-ready',e=>{if(dialog.open)return;data=e.detail;q={...data.q};ratio=0;img.src=data.src;dialog.showModal();fit()});
+dialog.querySelector('[aria-label=İptal]').onclick=()=>dialog.close();
+dialog.querySelector('[aria-label=Onayla]').onclick=()=>{if(data&&q)emit('dk-crop-save',{index:data.index,id:data.id,q:{...q}});dialog.close()};
+dialog.addEventListener('close',()=>{data=null;q=null;drag=null;img.removeAttribute('src')});
+window.addEventListener('resize',fit);
+tools.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||((b.getAttribute('aria-label')||b.textContent).trim()!=='Kırp'))return;e.preventDefault();e.stopImmediatePropagation();emit('dk-crop-open')},true);
+box.addEventListener('pointerdown',e=>{if(!q||drag)return;e.preventDefault();drag={id:e.pointerId,h:e.target.dataset.h||'move',x:e.clientX,y:e.clientY,q:{...q}};box.setPointerCapture(e.pointerId)});
+box.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const rect=surface.getBoundingClientRect(),dx=(e.clientX-drag.x)/rect.width,dy=(e.clientY-drag.y)/rect.height,a=drag.q,h=drag.h;if(h==='move'){q={...a,x:clamp(a.x+dx,0,1-a.w),y:clamp(a.y+dy,0,1-a.h)}}else{let l=a.x,t=a.y,r=a.x+a.w,b=a.y+a.h;if(h.includes('l'))l=clamp(l+dx,0,r-.05);if(h.includes('r'))r=clamp(r+dx,l+.05,1);if(h.includes('t'))t=clamp(t+dy,0,b-.05);if(h.includes('b'))b=clamp(b+dy,t+.05,1);if(ratio){const k=ratio*data.h/data.w,ow=r-l,oh=b-t;let w=h==='t'||h==='b'?oh*k:ow,hh=w/k;const ax=h.includes('l')?a.x+a.w:h.includes('r')?a.x:a.x+a.w/2,ay=h.includes('t')?a.y+a.h:h.includes('b')?a.y:a.y+a.h/2;const maxW=h.includes('l')?ax:h.includes('r')?1-ax:2*Math.min(ax,1-ax),maxH=h.includes('t')?ay:h.includes('b')?1-ay:2*Math.min(ay,1-ay);w=Math.min(w,maxW,maxH*k);hh=w/k;l=h.includes('l')?ax-w:h.includes('r')?ax:ax-w/2;t=h.includes('t')?ay-hh:h.includes('b')?ay:ay-hh/2;r=l+w;b=t+hh}q={x:clamp(l,0,1),y:clamp(t,0,1),w:r-l,h:b-t}}render()});
+for(const name of ['pointerup','pointercancel','lostpointercapture'])box.addEventListener(name,()=>{drag=null});
+})();
+"""
+
+# Visual text effects: same paint routine for preview and export.
+_DK411_JS = _DK411_JS.replace("if(settings.textEffect==='glow'){ctx.shadowColor=settings.textColor||'#fff';ctx.shadowBlur=fs*.35}else if(settings.textEffect==='shadow'){ctx.shadowColor='#000';ctx.shadowBlur=fs*.15;ctx.shadowOffsetY=fs*.12}if(settings.textEffect!=='plain')ctx.strokeText(settings.text,0,0,w*.9);ctx.fillText(settings.text,0,0,w*.9);",r"""dkPaintText(ctx,settings.text,settings.textEffect,settings.textColor||'#fff',settings.textStroke||'#000',fs,w*.9);""",1)
+_DK411_JS = _DK411_JS.replace("function dk7Preset(p){",r"""function dkPaintText(k,t,e,color,stroke,fs,max){k.save();k.fillStyle=color;k.strokeStyle=stroke;k.lineJoin='round';k.lineWidth=Math.max(1,fs*.12);if(e==='glow'||e==='neon'){k.shadowColor=e==='neon'?'#ad85ff':color;k.shadowBlur=fs*.35;if(e==='neon')k.fillStyle='#f4e5ff'}if(e==='shadow'){k.shadowColor='#000';k.shadowBlur=fs*.15;k.shadowOffsetY=fs*.12}if(e==='depth'||e==='retro'){k.fillStyle=e==='retro'?'#a34c35':'#666';for(let i=5;i>0;i--)k.fillText(t,i*fs*.025,i*fs*.035,max);k.fillStyle=e==='retro'?'#ffbd85':color}if(['gold','metal','ice','gradient'].includes(e)){const colors={gold:['#fff4b1','#d6a02e','#fff0aa'],metal:['#fff','#77838d','#e3edf4'],ice:['#efffff','#65b6ee','#d4f7ff'],gradient:['#ffc2e7','#ac8bfa','#8edcff']}[e];const g=k.createLinearGradient(0,-fs*.55,0,fs*.55);colors.forEach((c,i)=>g.addColorStop(i/2,c));k.fillStyle=g}if(e==='double'){k.lineWidth=fs*.22;k.strokeStyle='#999';k.strokeText(t,0,0,max);k.lineWidth=fs*.10;k.strokeStyle='#222'}if(e!=='plain')k.strokeText(t,0,0,max);k.fillText(t,0,0,max);k.restore()}
+root.addEventListener('dk-text-effect-sample',e=>{const {canvas,value}=e.detail,k=canvas.getContext('2d');k.clearRect(0,0,canvas.width,canvas.height);k.save();k.translate(canvas.width/2,canvas.height/2);k.font='bold 48px system-ui';k.textAlign='center';k.textBaseline='middle';dkPaintText(k,'Aa',value,'#fff','#111',48,canvas.width-12);k.restore()});
+function dk7Preset(p){""",1)
+_DK411_HTML += r"""<style>
+#ed [data-text-page=effect] .dk-text-effect-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-height:23dvh;overflow-y:auto;padding:2px 2px 8px;overscroll-behavior:contain}
+#ed .dk-text-effect-grid button{display:flex;flex-direction:column;align-items:center;gap:2px;background:#292929!important;border:1px solid #555!important;border-radius:7px!important;color:#eee!important;padding:4px!important;min-width:0!important;font-size:10px!important}
+#ed .dk-text-effect-grid button[aria-pressed=true]{border-color:#eee!important;background:#454545!important}
+#ed .dk-text-effect-grid canvas{width:100%;height:37px;object-fit:contain;display:block}
+#ed [data-text-page=effect] .dk-scoped-trigger,#ed [data-text-page=effect] .ed-inline-choice{display:none!important}
+</style>"""
+_DK411_JS += r"""
+(()=>{
+const root=document.getElementById('ed'),s=document.getElementById('edTextEffect');if(!root||!s)return;const page=s.closest('[data-text-page=effect]');if(!page)return;
+const items=[['Sade','plain'],['Kenarlık','outline'],['Gölge','shadow'],['Parlama','glow'],['Neon','neon'],['3D','depth'],['Altın','gold'],['Retro','retro'],['Metalik','metal'],['Çift kenarlık','double'],['Buz','ice'],['Degrade','gradient']];
+for(const [label,value] of items)if(![...s.options].some(o=>o.value===value))s.add(new Option(label,value));
+const grid=document.createElement('div');grid.className='dk-text-effect-grid';page.append(grid);
+function sync(){for(const b of grid.children)b.setAttribute('aria-pressed',String(b.dataset.effect===s.value))}
+for(const [label,value] of items){const b=document.createElement('button');b.type='button';b.dataset.effect=value;const c=document.createElement('canvas');c.width=160;c.height=90;b.append(c,document.createTextNode(label));root.dispatchEvent(new CustomEvent('dk-text-effect-sample',{detail:{canvas:c,value}}));b.onclick=()=>{if(s.disabled)return;s.value=value;s.dispatchEvent(new Event('change',{bubbles:true}));sync()};grid.append(b)}
+s.addEventListener('change',sync);root.addEventListener('click',e=>{if(e.target.closest('[data-text-tab],[data-text-context]'))queueMicrotask(sync)});sync();
+})();
+"""
+
+# Route every filter shortcut to the actual Stage 7 filter panel.
+_DK411_JS += r"""
+(()=>{
+const root=document.getElementById('ed'),tools=document.getElementById('edTools');if(!root||!tools)return;
+tools.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||b.classList.contains('dk7-tool'))return;
+ const label=(b.getAttribute('aria-label')||b.textContent).trim();
+ if(label!=='Filtre'&&label!=='Filtreler')return;
+ const overlay=root.dataset.layerContext==='overlay';
+ const target=tools.querySelector('.dk7-'+(overlay?'overlay':'main')+'[aria-label="Filtreler"]');
+ if(!target)return;
+ e.preventDefault();e.stopImmediatePropagation();target.click();
+},true);
+})();
+"""
+_DK411_HTML += r"""<style>
+#ed[data-dk-tool=Filtre]:not([data-dk7]) [data-panel=fx] > .dk-scoped-trigger:not([data-dk-hide]){display:block!important;width:100%}
+#ed[data-dk7=filter].ed-controls-open .dk7-panel{display:block!important;max-height:35dvh;overflow-y:auto}
+</style>"""
+
+
+# DKVideo monochrome visual identity — CSS only; media and editor logic unchanged.
+_DK411_HTML += r"""<style>
+#ed{--edbg:#151515;--edcard:#252525;--edpanel:#202020;--edline:#454545;--edtext:#f4f4f4;--edmuted:#b5b5b5;--edaccent:#dedede;--edsound:#424242;color-scheme:dark;background:radial-gradient(ellipse at 5% 0%,#303030,transparent 28%),linear-gradient(145deg,#202020,#151515 45%,#111)!important;color:var(--edtext)!important}
+#ed .edhead,#ed .edpreviewgroup,#ed .edpreviewgroup .edpreview{background:transparent!important}
+#ed .edbrandmark{color:#eee!important;text-shadow:0 0 8px #ffffff30}
+#ed .edbrandmark svg,#ed .edemptybrand svg{stroke:#e8e8e8!important;filter:drop-shadow(0 1px 2px #ffffff28)!important}
+#ed .edhead #edExport,#ed #edExport{background:linear-gradient(177deg,#fff,#e0e0e0 48%,#aaa)!important;color:#141414!important;border-color:#dedede!important;box-shadow:inset 0 1px 2px #fff9,0 2px 8px #0005!important}
+#ed .edhead #edQuality,#ed .edhead button:not(#edExport),#ed .edhead a.edbtn,#ed .edtrackhead button,#ed #edAdd,#ed #edExpand,#ed .edratioBadge{background:linear-gradient(155deg,#363636,#252525 40%,#202020)!important;border-color:#555!important;color:#eee!important;box-shadow:inset 0 1px 1px #ffffff15!important}
+#ed .edtransport button,#ed .edtransport #edPlay{background:transparent!important;box-shadow:none!important}
+#ed .edworkspace,#ed .edquick,#ed .edtools,#ed #edTools{background:linear-gradient(145deg,#292929,#1e1e1e 50%,#191919)!important;border-color:#414141!important;box-shadow:none!important}
+#ed .edpanel,#ed .edsettingswrap,#ed .edsettingswrap .edpanel{background:#202020!important;border-color:#414141!important}
+#ed .edquick button,#ed .edtools button{color:#f2f2f2!important;text-shadow:none!important}
+#ed #edTools button.eddefault,#ed #edTools button.edactive,#ed #edTools button[aria-pressed=true],#ed .edquick button.edactive,#ed .edquick button[aria-pressed=true]{background:linear-gradient(145deg,#565656,#343434 55%,#454545)!important;border-color:#aaa!important;color:#fff!important;box-shadow:inset 0 1px 2px #ffffff24!important}
+#ed .edtools:after{background:linear-gradient(90deg,transparent,#777,#ddd,#777,transparent)!important;box-shadow:0 1px 6px #ffffff22!important}
+#ed .edtools button.edactive:after,#ed .edtools button.eddefault:after{background:#eee!important;box-shadow:0 0 5px #ffffff40!important}
+#ed #edCanvas,#ed .edpreviewgroup:has(#edCenterPlay:disabled) #edCanvas{outline-color:#aaa!important;box-shadow:0 0 0 1px #777!important}
+#ed .edemptybrand{background:#111!important;color:#fff!important}
+#ed .edemptybrand:before{background:linear-gradient(170deg,transparent 12%,#111 29%,#303030 44%,#777 49%,#eee 50%,#555 52%,#151515 65%,#080808 78%)!important;box-shadow:0 -5px 22px #ffffff15!important}
+#ed .edemptybrand small{color:#bdbdbd!important}
+#ed input,#ed select,#ed textarea{accent-color:#ddd!important}
+#ed #edSeek::-webkit-slider-thumb{border-color:#ddd!important;box-shadow:0 0 4px #ffffff40!important}
+#ed #edSeek::-moz-range-thumb{border-color:#ddd!important;box-shadow:0 0 4px #ffffff40!important}
+#ed #edMusicLane button,#ed #edVoiceLane button,#ed #edOverlayLane button{background:#383838!important;border-color:#888!important}
+#ed #edTextLane button{background:#545454!important;color:#fff!important}
+#ed #edMusicLane canvas,#ed #edVoiceLane canvas{filter:grayscale(1)!important}
+#ed #edTrack .edclip .edfilm,#ed .edclip .edfilm img{background:#151515!important}
+#ed #edTextOutline{border-color:#ddd!important;box-shadow:0 0 2px #111!important}
+#ed .edTextTabs button[aria-pressed=true],#ed .ed-inline-options>button[aria-selected=true]{border-color:#aaa!important;background:#444!important;color:#fff!important}
+#ed button:focus-visible,#ed a:focus-visible{outline-color:#eee!important}
+#dkCropScreen nav button[aria-pressed=true]{border-color:#bbb!important;background:#383838!important}
+</style>"""
+
+
+# Color accent limited to the empty preview brand, never applied to media.
+_DK411_HTML += r"""<style>
+#ed .edemptybrand svg{stroke:#8ce8db!important;filter:drop-shadow(0 0 6px #48cbbb55)!important}
+#ed .edemptybrand strong{color:#fff!important;background:linear-gradient(105deg,#8ce8db 0%,#d9f6ff 40%,#8dbbff 72%,#f6ce8e 100%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+#ed .edemptybrand small{color:#a5c9e5!important;letter-spacing:.5px}
+</style>"""
