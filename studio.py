@@ -7289,3 +7289,32 @@ _DK411_HTML += r"""<style>
 #ed .edemptybrand strong{color:#fff!important;background:linear-gradient(105deg,#8ce8db 0%,#d9f6ff 40%,#8dbbff 72%,#f6ce8e 100%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}
 #ed .edemptybrand small{color:#a5c9e5!important;letter-spacing:.5px}
 </style>"""
+
+
+# Media picker hotfix: preserve the editor's existing file import and project limits.
+_DK411_HTML += r"""<style>
+#ed #edFiles.dk-media-picker{position:fixed!important;left:0!important;top:0!important;width:1px!important;height:1px!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;opacity:0!important;pointer-events:none!important;display:block!important}
+</style>"""
+_DK411_JS = r"""
+(()=>{
+ const root=document.getElementById('ed'),file=document.getElementById('edFiles'),add=document.getElementById('edAdd');if(!root||!file||!add)return;
+ root.append(file);file.hidden=false;file.classList.add('dk-media-picker');file.tabIndex=-1;
+ add.type='button';
+ function openPicker(){
+   if(add.disabled)return;
+   file.value='';
+   // Synchronous user activation; use click for Android WebView compatibility.
+   try{file.click()}catch(err){const s=document.getElementById('edStatus');if(s)s.textContent='Medya seçici açılamadı: '+err.message}
+ }
+ root.addEventListener('click',e=>{
+   const target=e.target;if(!(target instanceof Element)||target===file)return;
+   const button=target.closest('button');
+   const mediaButton=button&&(button===add||/^(Medya|Medya ekle)$/i.test((button.getAttribute('aria-label')||button.textContent).trim()));
+   const track=document.getElementById('edTrack'),emptyTrack=track&&!track.querySelector('.edclip');
+   const emptyTap=emptyTrack&&(target===track||target.closest('.edemptybrand')||target.id==='edCanvas'||target.id==='edViewport');
+   if(!mediaButton&&!emptyTap)return;
+   if(button?.disabled||add.disabled)return;
+   e.preventDefault();e.stopImmediatePropagation();openPicker();
+ },true);
+})();
+""" + _DK411_JS
