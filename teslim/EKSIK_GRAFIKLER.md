@@ -95,3 +95,8 @@ Bunlar oyunda boş görünmez; ama referanstaki çizimlerle aynı değildir.
 - **Araştırma simgeleri:** Depolama, askeri ve savunma sekmeleri için, referans stilinde.
 - **Konak aşama işaretleri:** kalkan şeklinde.
 - **Ordu birim kartı:** aslanlı sancak süsü.
+
+## Ek 3
+Güncel ve tam liste `zero-empire-godot/docs/REQUESTS.md` #34'te.
+- **Resmi hiç olmayan binalar (12):** Yemekhane, Kahraman Salonu, Adliye, Bekçi Kulesi, Öneri Kutusu, Ahır, Muhafız, Arena, Anıt, Komuta Merkezi, Görev Ofisi, Fatihler Kampı.
+- **3B render küçük resimle geçici karşılananlar:** Evler 1–4, dört kule, Klinik, Pazar, Kışla, Elçilik, Okçu Alanı, Akademi, Ambar.

@@ -112,3 +112,36 @@ Karşılaştırmalar: `tasarim/karsilastirma_7_hukumet_konagi.jpg`, `tasarim/kar
 - **Sayılar:** referanstaki örnek sayılar değil, oyunun gerçek değerleri gösteriliyor.
 - **İttifak:** çevrim içi ittifak sistemi yok. Ekran bunu dürüstçe belirtiyor.
 - **Gerçek cihaz:** performans ölçülmedi.
+
+## Ek güncelleme 3 — Birebir tur 2 (commit 78be3ee)
+
+**Kullanıcı isteği:** "Evet yap, hepsini birebir aynı yap."
+
+### Yapılanlar
+- **Üst afişler:** referansın ekranla hizalı kesitinden üretildi. Kale bandı, referanstaki gibi üst çubuğun hemen altından başlıyor.
+- **Ordu:**
+  - Başlık üstte, afiş çerçevenin içinde (referans düzeni).
+  - Birim seçim kartları (I Piyade, II Okçu, III Süvari, IV Kuşatma) referanstan kesildi.
+  - Birim kartında büyük resim ve aslanlı sancak var.
+- **Bölüm başlıkları:** referanstaki ok uçlu koyu lacivert şerit. Kuyruklar (Eğitim ve İnşaat) parşömen kart oldu.
+- **Konak:** Şehir Gelişim Aşaması kalkanları referanstan alındı. Geçilen aşama kahverengi, mevcut aşama lacivert ve parlak, sonraki aşamalar gri; sıradaki aşamada asma kilit var.
+- **Sekmeler:** yazı boyutu ölçülerek seçiliyor; sekme adları artık kesilmiyor.
+- **Görev satırları ve Konak kartı:** referans ölçülerine yaklaştırıldı.
+- **ChatGPT'den çizim isteği:** `docs/REQUESTS.md` #34'e eklendi.
+
+### Doğrulama
+- **Testler:** 133 test, 0 başarısız, 40.289 kontrol, 0 SCRIPT ERROR.
+- **Tasarım çekimleri:** 39 ekran, hatasız.
+- **CI:** test/v28 @ 78be3ee yeşil.
+- **Web test sitesi:** yayına alınıyor.
+- **APK:** test-empire-6 tetiklendi. Bir önceki APK (test-empire-5) hazır.
+
+### Hâlâ birebir olmayanlar
+1. **Çizim gerekenler** (`docs/REQUESTS.md` #34): 12 binanın resmi yok (Yemekhane, Komuta Merkezi, Adliye vb.). 13 binada 3B render küçük resim var. Ayrıca kahraman portreleri ve askeri, savunma, şehir ve gelişim araştırma simgeleri gerekiyor.
+2. **Oyun kuralları gereği farklı olanlar:**
+   - Referanstaki örnek sayılar yerine gerçek değerler gösteriliyor.
+   - Eğitim sürerken "Eğit" düğmesi pasif.
+   - Kuşatma birimi oyunda yok, kilitli görünüyor.
+   - "Özel" araştırma sekmesi yok.
+   - Referanstaki kahramanlar kadroda yok.
+3. **Yerleşim farkları:** Konak sayfası referanstan daha uzun. Yükseltme Gereksinimleri ve Maliyet bölümleri kaydırınca görünüyor.
