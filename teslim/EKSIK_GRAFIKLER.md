@@ -87,3 +87,11 @@ Bunlar oyunda boş görünmez; ama referanstaki çizimlerle aynı değildir.
 - Çanta eşya simgeleri: `item_res_pack_s/m/l`, `item_speed_5m/15m/1h`, `item_speed_research`, `item_speed_train`, `item_book`, `item_key`, `item_research_note`, `item_gear_mat`.
 - `konak_art`: Hükümet Konağı büyük sahne çizimi (kart için, ~600×400).
 - Sayfa afişleri: `banner_konak`, `banner_bag` (referanstaki kale manzarası tarzı, 720×260).
+
+## Ek 2 (referans kesimi sonrası hâlâ gereken çizimler)
+- **Yemekhane:** bina resmi referans stilinde.
+- **Görev satırı bina resimleri:** ev, kule ve diğer binalar (referansta olmayanlar).
+- **Kahraman portreleri:** oyundaki gerçek kahraman kadrosunun portreleri, referans stilinde.
+- **Araştırma simgeleri:** Depolama, askeri ve savunma sekmeleri için, referans stilinde.
+- **Konak aşama işaretleri:** kalkan şeklinde.
+- **Ordu birim kartı:** aslanlı sancak süsü.

@@ -76,3 +76,39 @@ Karşılaştırmalar: `tasarim/karsilastirma_7_hukumet_konagi.jpg`, `tasarim/kar
 - Konak büyük sanat görseli yok; bina küçük resmi (3B model) kullanılıyor. Sayfa afişleri referanstan farklı.
 - Konak'ın kendi yükseltmesi nüfus/ordu gibi değerleri doğrudan artırmadığı için referanstaki "+1.000" farkları yerine gerçek açılımlar gösteriliyor.
 - Gereksinimler ve maliyet bölümü 720×1280 ekranda kaydırınca görünüyor (referans hepsini tek ekrana sığdırıyor).
+
+## Ek güncelleme 2 — Referanslardan birebir kesilmiş arayüz parçaları (commit 6922136, 2dc377c)
+
+**Kullanıcı isteği:** Simgeler, resimler ve kaydırıcılar referansla aynı olsun. Düğmeler ve kaydırıcılar profesyonel görünsün. Kahraman sekmesi daha az mavi olsun. Bütün sekmeler referansla birebir olsun.
+
+### Yapılanlar
+- **Kesme aracı:** `tools/ref_extract/` eklendi. 8 referans görüntüden doku ve simge kesiyor; arka planı temizliyor; yazısız 9 dilimli doku üretiyor.
+- **Düğmeler:** yeşil, altın ve mavi düğmeler artık referansın kendi dokusu. Basılı ve üzerine gelme durumları da var.
+- **Sekmeler:** aktif sekme altın, pasif sekme koyu; doku referanstan. Sekme simgeleri (34 adet) referanslardan kesildi.
+- **Çubuklar ve kaydırıcılar:** ilerleme çubuğu, kaydırıcı yolu, dolgusu ve topuzu referans dokusu.
+- **Simgeler ve resimler:** başlık simgeleri, bina resimleri (8), birim resimleri, istatistik simgeleri, araştırma simgeleri, eşyalar, ittifak simgeleri, bölüm kartı (taçlı hükümdar ve kartal sancağı), Konak ve vatandaş büyük resimleri.
+- **Üst afişler:** referanstaki kale ve manzara şeridi (720×200) her sayfa için kullanılıyor.
+- **Kahramanlar sayfası:** mavi zemin kaldırıldı. Yerine parşömen kart ve koyu-altın palet geldi; beceri yuvaları referans stilinde.
+- **Palet:** referansa uygun olarak daha koyu lacivert ve siyah tonlara çekildi.
+- **Sağ kenar taşması:** düzeltildi. Bütün çerçeveler artık 716 px genişlikte.
+
+### Doğrulama
+- **Testler:** 133 test, 0 başarısız, 40.289 kontrol, 0 SCRIPT ERROR.
+- **Tasarım çekimleri:** 39 ekran, hatasız.
+- **CI:** test/v28 @ 2dc377c yeşil.
+- **Web test sitesi:** yeniden yayınlandı.
+- **APK:** test-empire-5 tetiklendi.
+- **Karşılaştırma:** `teslim/tasarim/karsilastirma_*.jpg` (8 sayfa, referans ile oyun yan yana).
+
+### Hâlâ birebir olmayanlar (dürüst durum)
+- **Görev satırları:** Ev ve kule gibi binalar için referansta resim yok. Bu satırlarda 3B render küçük resimler gösteriliyor.
+- **Yemekhane:** resmi yok, yer tutucu görünüyor.
+- **Ordu:** birim kartları referanstakinden kısa. Aslanlı sancak birim kartında gösterilmiyor.
+- **Konak:** aşama işaretleri kalkan değil, hap şeklinde.
+- **Araştırma:**
+  - Depolama, askeri ve savunma araştırma simgeleri ChatGPT'nin premium simgeleri.
+  - "Özel" sekmesi eklenmedi, çünkü onaylı oyun kurallarında yok.
+- **Kahraman portreleri:** referanstaki kahramanlar (Ardan vb.) oyun kadrosunda yok. Gerçek kadronun portreleri kullanılıyor.
+- **Sayılar:** referanstaki örnek sayılar değil, oyunun gerçek değerleri gösteriliyor.
+- **İttifak:** çevrim içi ittifak sistemi yok. Ekran bunu dürüstçe belirtiyor.
+- **Gerçek cihaz:** performans ölçülmedi.
