@@ -80,3 +80,10 @@ Bunlar oyunda boş görünmez; ama referanstaki çizimlerle aynı değildir.
 * **İttifak** sayfası çevrimiçi sunucu gerektirir; bu sürümde yok. Sayfa düzeni referanstaki gibi ama eylemler kilitli ve gerekçe yazılı; sahte üye/güç/sıralama gösterilmez.
 * **Kuşatma** birliği, **Özel** araştırma sekmesi ve kahraman **Bağ** sistemi oyun kurallarında yok: kart/sekme kilitli ve açıklamalı.
 * **VIP** satın alınmaz; oyun içi ilerlemeden (bölüm, görev, sandık, başarım, etkinlik) hesaplanır.
+
+## Ek (Hükümet Konağı / Çanta / ikon sayfası sonrası)
+- **ChatGPT V31 dokuları çok küçük**: `art/empire_ui/` içindeki logo 128×64, simgeler 64×64, avatar 96×96. En az 256×256 (logo 512 genişlik) gerekli. Kullanıcının ikon sayfasından kesilen yüksek çözünürlüklü sürümler şimdilik `app/empire/ui_art/` içinde.
+- **Rozetsiz** posta ve zil simgeleri (rozet kodla çiziliyor), **yazısız** VIP rozeti, **yazısız** hükümdar avatarı.
+- Çanta eşya simgeleri: `item_res_pack_s/m/l`, `item_speed_5m/15m/1h`, `item_speed_research`, `item_speed_train`, `item_book`, `item_key`, `item_research_note`, `item_gear_mat`.
+- `konak_art`: Hükümet Konağı büyük sahne çizimi (kart için, ~600×400).
+- Sayfa afişleri: `banner_konak`, `banner_bag` (referanstaki kale manzarası tarzı, 720×260).

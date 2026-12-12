@@ -40,3 +40,39 @@ veritabanı ve oyuncu kayıtlarına dokunulmadı; `WriteGuard.LIVE_WRITES_UNLOCK
 - Referanstaki altın külçe kaynağı yerine oyunun gerçek kaynağı (gıda) gösteriliyor.
 - Çok oyunculu, çevrimiçi ittifak, sunucu tarafı hile koruması yok.
 - Mobil performans gerçek cihazda ölçülmedi.
+
+---
+
+## Ek güncelleme — ChatGPT'nin yeni tasarımları (Hükümet Konağı, Çanta, ikon sayfası)
+
+**Neden ChatGPT bunları oyuna uygulayamıyordu:** gönderilen görseller tek parça konsept resimlerdir. Oyunda çalışması için
+her parçanın ayrı kod bileşeni (sekme, kart, çubuk, düğme, ızgara) olarak yazılması, motorun gerçek verisine ve gerçek eylemlerine
+bağlanması ve simgelerin ayrı dosyalar olarak kesilmesi gerekir. Bu ek güncellemede bu yapıldı (commit `37ba918`, `test/v28`).
+
+**Hükümet Konağı sayfası (yeni, tam sayfa)**
+- Sekmeler: Genel Bakış / Yükseltme / Görevler / Yönetim / Politika (son dördü mevcut gerçek ekranları kullanır).
+- Genel Bakış: bina kartı (model küçük resmi, açıklama, Lv x/30, ilerleme çubuğu, +), Şehir Gelişim Aşaması I–V (Konak 1/7/13/19/25; yalnızca gösterim gruplaması, kural değişmedi),
+  Mevcut Etkiler (nüfus, işçi, ordu kapasitesi, inşa hızı, inşaat sırası — motordan), Sonraki Seviyede Açılacaklar (gerçek açılım listesi),
+  Aktif Görevler, Yükseltme Gereksinimleri (✔ / Git), Yükseltme Maliyeti + süre + gerçek **Yükselt** düğmesi, İnşaat Kuyruğu.
+- Şehirde Konak'a dokununca bu sayfa açılır (yıkık Konak onarımı eski akışta kaldı).
+
+**Çanta sayfası (yeni)**
+- Sekmeler: Tümü / Kaynaklar / Hızlandırmalar / Sandıklar / Savaş / Özel; 3 sütun eşya ızgarası (nadirlik çerçevesi, xN, ad), sağda seçili eşya ayrıntısı.
+- Düğmeler gerçek eylem: kaynak eşyası → Kullan / Toplu Kullan; hızlandırma → "Bir işe kullan" (inşaat ekranı); kitap/parça → kahramanlar; anahtar → bina; malzeme → ekipman.
+- Oyunda sandık eşyası tanımlı olmadığı için Sandıklar sekmesi boş ve bunu açıkça söyler (sahte eşya yok).
+
+**İkon sayfası** — kullanıcının gönderdiği yüksek çözünürlüklü sayfadan kesildi (`app/empire/ui_art/`): logo, buğday/odun/taş/demir/elmas, kupa, ayarlar, kılıçlar (güç), yeşil +.
+Üst çubuk artık bunlarla keskin görünüyor. Alınmayanlar: avatar ("Lv.12" resme gömülü), "VIP 4" rozeti (yazı gömülü; oyundaki VIP seviyesi dinamik),
+posta ve zil (kırmızı rozet resme gömülü; rozetler gerçek duruma göre ayrıca çiziliyor), sayı rozetleri (sayılar oyundan gelir).
+
+**Sayı biçimi**: 15.855 artık "15,9K" (eski "15.0B" milyar gibi okunuyordu); 1,2M ve G de eklendi.
+
+**Doğrulama**: 133 test, 0 başarısız, 40.289 denetim, 0 betik hatası (yerel). 39 ekran yeniden çekildi (`tasarim/`, Konak 13 durumu).
+Karşılaştırmalar: `tasarim/karsilastirma_7_hukumet_konagi.jpg`, `tasarim/karsilastirma_8_canta.jpg` (diğerleri de yenilendi).
+
+**Referansla kalan farklar (dürüst)**
+- Referanstaki örnek sayılar (2.840.650 güç, 1,2M vb.) kullanılmadı; ekranda oyunun gerçek değerleri var.
+- Çanta eşya çizimleri (kaynak paketi, hızlandırma, sandık, kupon simgeleri) yok; geçici simgeler kullanılıyor. Referanstaki kupon/sandık/güçlendirme eşyaları oyun kurallarında yok.
+- Konak büyük sanat görseli yok; bina küçük resmi (3B model) kullanılıyor. Sayfa afişleri referanstan farklı.
+- Konak'ın kendi yükseltmesi nüfus/ordu gibi değerleri doğrudan artırmadığı için referanstaki "+1.000" farkları yerine gerçek açılımlar gösteriliyor.
+- Gereksinimler ve maliyet bölümü 720×1280 ekranda kaydırınca görünüyor (referans hepsini tek ekrana sığdırıyor).
