@@ -19,13 +19,15 @@
   - Sunucuyla eşitleme yalnızca salt okuma isteği bekliyorsa bu istek bırakılabiliyor.
 - Sınır betiği yeniden yazıldı. Sahte ihlal ve açık canlı yazma kilidi senaryolarında hatayı yakaladı; geçerli teslimleri geçirdi.
 
+- Web test sitesi yayında: **web-local-217** (test/v28 @ 259d351). Render dağıtımı `dep-dceu6dqfngtc73eptn20` "live"; sunucu günlüğü: "Hazır: 14 dosya … sürüm web-local-217 259d351…". Yerel denetim: çerezsiz istek giriş sayfasına düşüyor, oyun dosyaları 401; doğru parola 303 ve ardından 200; yanlış parola 401. Önceki sürümün yedeği `web-test-site-yedek-184` dalında (17b1163).
+
 ## Başarısız
 - Yok.
 
 ## Doğrulanmamış
 - CI (GitHub ödemesi).
 - Gerçek cihaz ve imzalı APK.
-- Web test sitesi güncellenmedi; yayındaki sürüm web-local-184.
+
 
 ## Sırada
 - İşlevsel doğrulama tamamlandı.
