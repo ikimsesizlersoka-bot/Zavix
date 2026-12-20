@@ -7318,3 +7318,13 @@ _DK411_JS = r"""
  },true);
 })();
 """ + _DK411_JS
+
+
+# Media import performance: cached local frames, no redundant frame waits or batch redraws.
+_DK411_JS = _replace_once(_DK411_JS, "async function sampleFrame(el,at=.35){if(el.readyState<2)await waitEvent(el,'loadeddata');const t=Math.min(at,Math.max(0,el.duration-.08));await seekMedia(el,t);await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));const c=document.createElement('canvas');const scale=Math.min(1,320/Math.max(el.videoWidth,el.videoHeight));c.width=Math.max(1,Math.round(el.videoWidth*scale));c.height=Math.max(1,Math.round(el.videoHeight*scale));const x=c.getContext('2d');x.drawImage(el,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.92)}", "async function sampleFrame(el,at,canvas){\n if(el.readyState<2)await waitEvent(el,'loadeddata');\n const t=Math.min(at,Math.max(0,el.duration-.08));\n // A completed seek with HAVE_CURRENT_DATA already exposes the decoded frame.\n // Avoid two animation-frame waits per thumbnail, which delay mobile imports.\n if(Math.abs(el.currentTime-t)>=.015||el.seeking)await seekMedia(el,t);\n const scale=Math.min(1,320/Math.max(el.videoWidth,el.videoHeight)),w=Math.max(1,Math.round(el.videoWidth*scale)),h=Math.max(1,Math.round(el.videoHeight*scale));\n if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}\n canvas.getContext('2d').drawImage(el,0,0,w,h);\n return canvas.toDataURL('image/jpeg',.92)\n}")
+_DK411_JS = _replace_once(_DK411_JS, "if(kind==='video'){try{poster=await sampleFrame(el);if(poster)samples.push({t:Math.min(.35,Math.max(0,duration-.08)),src:poster})}catch{}", "if(kind==='video'){const thumbCanvas=document.createElement('canvas');try{poster=await sampleFrame(el,.35,thumbCanvas);if(poster)samples.push({t:Math.min(.35,Math.max(0,duration-.08)),src:poster})}catch{}")
+_DK411_JS = _replace_once(_DK411_JS, 'const src=await sampleFrame(el,t);', 'const src=await sampleFrame(el,t,thumbCanvas);')
+_DK411_JS = _replace_once(_DK411_JS, 'function addClip(id){', 'function addClip(id,deferRender=false){')
+_DK411_JS = _replace_once(_DK411_JS, 'selected=clips.length-1;time=startOf(selected);refresh();draw(time)}', 'selected=clips.length-1;time=startOf(selected);if(!deferRender){refresh();draw(time)}}')
+_DK411_JS = _replace_once(_DK411_JS, 'const id=await asset(f,kind);addClip(id);count++', 'const id=await asset(f,kind);addClip(id,count>0);count++')
+_DK411_JS = _replace_once(_DK411_JS, 'function clock(){timelineClock(); ', 'function clock(){')
