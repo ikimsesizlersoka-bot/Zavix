@@ -1,0 +1,12 @@
+# Install a CUDA-enabled PyTorch build separately for your GPU/driver first.
+fastapi>=0.115.12,<1
+uvicorn>=0.34,<1
+pydantic>=2.10,<3
+diffusers==0.33.1
+transformers>=4.49,<5
+accelerate>=1.2,<2
+safetensors>=0.5
+sentencepiece>=0.2
+ftfy>=6
+imageio>=2.37
+imageio-ffmpeg>=0.6
