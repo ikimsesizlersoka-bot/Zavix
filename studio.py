@@ -7344,3 +7344,20 @@ _DK411_HTML += r"""<style>
 #ed #edTools .dk-filter-shortcut,#ed #edTools button[data-layer-tool][aria-label="Efektler"],#ed #edTools button[data-tab="fx"]{display:none!important}
 #ed .dk7-options{scroll-behavior:auto!important;overscroll-behavior-x:contain}
 </style>"""
+
+# Own GPU text-to-video workspace. The existing paid pilot remains explicitly selectable.
+# The public video editor, account gates and download engine are unchanged.
+from dkvideo_local_video import register_local_video as _dk_local_register, LOCAL_HTML as _DK_LOCAL_HTML, LOCAL_JS as _DK_LOCAL_JS, LOCAL_CSS as _DK_LOCAL_CSS
+_dk_local_register(app, _dk40114_owner, _beta_csrf_ok, _dk40105_record)
+_DK409_CSS += _DK_LOCAL_CSS
+_dk_local_previous_workspace = _b28_workspace
+def _b28_workspace(tool):
+    if tool != 'story' or request.args.get('motor') == 'magic':
+        return _dk_local_previous_workspace(tool)
+    if not _dk40114_owner():
+        return _acct_redirect(_BETA,303)
+    csrf = _beta_csrf()
+    response = _beta_page(_DK_LOCAL_HTML.replace('__LOCAL_CSRF__', _acct_escape(csrf,quote=True)),script=_DK_LOCAL_JS,csrf=csrf)
+    csp = response.headers.get('Content-Security-Policy','')
+    response.headers['Content-Security-Policy'] = csp.replace('media-src blob:', "media-src blob: 'self'")
+    return response
