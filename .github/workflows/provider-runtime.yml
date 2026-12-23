@@ -121,22 +121,25 @@ jobs:
               def __init__(self,body):self.body=body
               def open(self,*a,**kw):return io.BytesIO(self.body)
           payload={'success':True,'data':{'shortcode':'DgmLSynq0YZ','type':'video','video_url':'https://scontent.cdninstagram.com/a.mp4','duration':1,'caption':'Fixture'}}
-          with patch.dict(os.environ,{'DKVIDEO_INSTAGRAM_API_KEY':'fixture-not-secret'}),patch.object(m,'build_opener',return_value=Fake(json.dumps(payload).encode())):
+          with patch.dict(os.environ,{'DKVIDEO_INSTAGRAM_API_KEY':'fixture-not-secret'}),patch.object(m,'metadata',side_effect=m.InstagramError('unavailable')),patch.object(m,'build_opener',return_value=Fake(json.dumps(payload).encode())):
               p=m.preview(url)
-              assert p['kind']=='video' and 'source' not in p
+              assert p['kind']=='video' and 'source' not in p and 'sources' not in p
               assert m.provider_metadata(url)['source']==payload['data']['video_url']
           with tempfile.TemporaryDirectory() as d:
               f=pathlib.Path(d)/'test.mp4'
               subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=s=320x480:r=10','-f','lavfi','-i','sine=frequency=440','-t','1','-c:v','libx264','-c:a','aac',str(f)],check=True)
               raw=f.read_bytes()
-              with patch.object(m,'fetch_media',return_value=raw):
+              with patch.object(m,'resolve_media',return_value=m.provider_metadata(url)) ,patch.object(m,'fetch_media',return_value=raw):
                   assert m.download(url,'mp4','best')[0]==raw
                   audio=m.download(url,'mp3','best')
                   assert audio[1]=='audio/mpeg' and len(audio[0])>100
           photo={'kind':'photo','photos':['https://scontent.cdninstagram.com/1.jpg','https://scontent.cdninstagram.com/2.jpg']}
-          with patch.object(m,'provider_metadata',return_value=photo),patch.object(m,'fetch_media',return_value=bytes.fromhex('ffd8ff00ffd9')):
+          with patch.object(m,'resolve_media',return_value=photo),patch.object(m,'fetch_media',return_value=bytes.fromhex('ffd8ff00ffd9')):
               assert m.download(url,'photo','0')[1]=='image/jpeg'
               z=m.download(url,'photo','all')
               assert len(zipfile.ZipFile(io.BytesIO(z[0])).namelist())==2
           print('Instagram isolated synthetic tests passed')
           PY
+
+      - name: Instagram offline regression tests
+        run: python tests/test_instagram_media.py

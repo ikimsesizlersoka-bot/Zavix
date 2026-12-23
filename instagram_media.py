@@ -21,7 +21,8 @@ def canonical(value):
 
 def category(log):
     s=log.lower()
-    if any(x in s for x in ('login','log in','sign in','private','403','429','rate limit','too many requests','cookies','challenge_required')):return 'restricted'
+    if any(x in s for x in ('login','log in','sign in','private','age-restricted','age restricted','age restriction','age verification','cookies','challenge_required','403','401')):return 'restricted'
+    if any(x in s for x in ('429','rate limit','rate-limit','too many requests')):return 'blocked'
     if 'timeout' in s or 'timed out' in s:return 'timeout'
     return 'unavailable'
 
@@ -31,7 +32,9 @@ def cdn(value):
         return isinstance(value,str) and len(value)<=4000 and p.scheme=='https' and not p.username and not p.password and p.port in (None,443) and any(p.hostname==s or p.hostname.endswith('.'+s) for s in ('cdninstagram.com','fbcdn.net'))
     except (ValueError,TypeError,AttributeError):return False
 
-def metadata(value):
+MAX_SECONDS=300
+
+def metadata(value, include_source=False):
     url=canonical(value)
     if not url:raise InstagramError('invalid')
     cmd=[sys.executable,'-m','yt_dlp','--ignore-config','--no-playlist','--playlist-items','1','--skip-download','--dump-single-json','--use-extractors','default,-generic','--socket-timeout','8','--retries','0','--extractor-retries','0','--',url]
@@ -48,12 +51,24 @@ def metadata(value):
     if not isinstance(data,dict):raise InstagramError('unavailable')
     if data.get('_type')=='playlist':
         data=next((x for x in data.get('entries',[]) if isinstance(x,dict)),{})
-    if data.get('is_live') or data.get('availability') in ('private','needs_auth','subscriber_only','premium_only'):raise InstagramError('restricted')
+    if data.get('is_live') or (data.get('age_limit') or 0)>=18 or data.get('availability') in ('private','needs_auth','subscriber_only','premium_only'):raise InstagramError('restricted')
     formats=[f for f in data.get('formats',[]) if isinstance(f,dict) and f.get('vcodec') not in ('none',None)]
     if not formats:raise InstagramError('unavailable')
     sizes=sorted({min(f['width'],f['height']) for f in formats if type(f.get('width')) is int and type(f.get('height')) is int and 0<min(f['width'],f['height'])<=10000},reverse=True)
     thumb=data.get('thumbnail')
-    return {'platform':'Instagram','kind':'video','title':str(data.get('title') or '')[:240],'thumbnail':thumb if cdn(thumb) else None,'duration':data.get('duration') if type(data.get('duration')) in (int,float) else None,'resolutions':sizes[:12]}
+    result={'platform':'Instagram','kind':'video','title':str(data.get('title') or '')[:240],'thumbnail':thumb if cdn(thumb) else None,'duration':data.get('duration') if type(data.get('duration')) in (int,float) else None,'resolutions':sizes[:12]}
+    if include_source:
+        if result['duration'] is not None and result['duration']>MAX_SECONDS:raise InstagramError('duration')
+        candidates=[f for f in formats if cdn(f.get('url')) and f.get('protocol') in ('https','http') and f.get('ext')=='mp4' and f.get('acodec') not in (None,'none') and not f.get('has_drm')]
+        if not candidates:raise InstagramError('unavailable')
+        sources={}
+        for f in candidates:
+            w,h=f.get('width'),f.get('height')
+            if type(w) is int and type(h) is int and 0<min(w,h)<=10000:sources[min(w,h)]=f['url']
+        result['source']=sources[max(sources)] if sources else candidates[-1]['url']
+        result['sources']=sources
+        result['resolutions']=sorted(sources,reverse=True)[:12]
+    return result
 
 def photos(value):
     url=canonical(value)
@@ -172,10 +187,38 @@ def provider_metadata(value):
         while len(_cache)>32:_cache.popitem(last=False)
         return result
 
-_previous_preview=preview
+_direct_cache=OrderedDict()
+_direct_guard=threading.Lock()
+FALLBACK_CAUSES=('unavailable','timeout','blocked')
+
+def resolve_media(value):
+    url=canonical(value)
+    if not url:raise InstagramError('invalid')
+    with _direct_guard:
+        entry=_direct_cache.get(url)
+        if entry and entry[0]>time.monotonic():return entry[1]
+    try:info=metadata(url,include_source=True)
+    except InstagramError as e:
+        cause=str(e)
+        if cause not in FALLBACK_CAUSES:raise
+        info=None
+        if cause=='unavailable' and '/reel/' not in url:
+            try:
+                p=photos(url)
+                info={'platform':'Instagram','kind':'photo','title':p['title'],'thumbnail':p['urls'][0],'duration':None,'resolutions':[],'photos':p['urls']}
+            except InstagramError as pe:
+                if str(pe) not in FALLBACK_CAUSES:raise
+                if str(pe)!='unavailable':cause=str(pe)
+        if info is None:
+            if not provider_enabled():raise InstagramError('restricted' if cause=='blocked' else cause)
+            info=provider_metadata(url)
+    with _direct_guard:
+        _direct_cache[url]=(time.monotonic()+120,info)
+        while len(_direct_cache)>32:_direct_cache.popitem(last=False)
+    return info
+
 def preview(value):
-    if not provider_enabled():return _previous_preview(value)
-    return {k:v for k,v in provider_metadata(value).items() if k!='source'}
+    return {k:v for k,v in resolve_media(value).items() if k not in ('source','sources')}
 
 def fetch_media(url,limit,deadline):
     if not cdn(url):raise InstagramError('unavailable')
@@ -194,7 +237,7 @@ def fetch_media(url,limit,deadline):
     except OSError:raise InstagramError('unavailable') from None
 
 def download(value,fmt,quality):
-    info=provider_metadata(value)
+    info=resolve_media(value)
     deadline=time.monotonic()+55
     if fmt=='photo':
         if info['kind']!='photo':raise InstagramError('options')
@@ -217,8 +260,14 @@ def download(value,fmt,quality):
             for n,m,b in files:z.writestr(n,b)
         if out.tell()>LIMIT:raise InstagramError('size')
         return out.getvalue(),'application/zip','DKVideo-photos.zip'
-    if info['kind']!='video' or fmt not in ('mp4','mp3') or quality not in ('best','1080','720','480'):raise InstagramError('options')
-    raw=fetch_media(info['source'],LIMIT,deadline)
+    sources=info.get('sources') or {}
+    quality_ok=quality in ('best','1080','720','480') or (isinstance(quality,str) and re.fullmatch(r'[0-9]{3,4}',quality) is not None and int(quality) in sources)
+    if info['kind']!='video' or fmt not in ('mp4','mp3') or not quality_ok:raise InstagramError('options')
+    source=info['source']
+    if fmt=='mp4' and quality!='best' and sources:
+        source=sources.get(int(quality))
+        if not source:raise InstagramError('options')
+    raw=fetch_media(source,LIMIT,deadline)
     if raw[4:8]!=b'ftyp':raise InstagramError('format')
     with tempfile.TemporaryDirectory(prefix='dk-ig-save-') as folder:
         p=Path(folder)/'source.mp4';p.write_bytes(raw)
