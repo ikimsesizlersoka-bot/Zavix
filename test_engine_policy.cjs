@@ -1,0 +1,16 @@
+'use strict';
+const assert = require('node:assert/strict');
+const {selectPlatform,nextEngine}=require('./engine_policy.cjs');
+const engines=['yt-dlp','InterAPI'];
+const proof={access:'public',age_restricted:false,download_allowed:true,is_live:false};
+assert.equal(selectPlatform('https://vt.tiktok.com/abc/'),'TikTok');
+assert.equal(selectPlatform('https://tiktok.com.example.org/'),null);
+assert.equal(selectPlatform('https://user@www.tiktok.com/'),null);
+assert.equal(selectPlatform('https://www.instagram.com/reel/abc/'),'Instagram');
+assert.equal(nextEngine('TikTok',null,null,engines),'yt-dlp');
+assert.equal(nextEngine('TikTok','timeout',proof,engines),'InterAPI');
+for (const failure of ['restricted','age_restricted','private','upstream_denied','quota','unknown']) assert.equal(nextEngine('TikTok',failure,proof,engines),null);
+assert.equal(nextEngine('TikTok','timeout',null,engines),null);
+assert.equal(nextEngine('TikTok','timeout',{...proof,download_allowed:false},engines),null);
+assert.equal(nextEngine('Instagram','timeout',proof,engines),null);
+console.log('DKVideo JavaScript policy tests passed');

@@ -29,8 +29,15 @@ COPY server.py index.html pwa.py stats.py preview.py progress.py analytics.py se
 # Verify the studio GPU bridge is packaged before deploying.
 RUN python -c "from dkvideo_local_video import register_local_video, LOCAL_HTML, LOCAL_JS, LOCAL_CSS"
 
+COPY interapi_diagnostic.py interapi_adapter.py tiktok_alternative.py engine_router.py test_engine_router.py ./
+RUN python -m unittest test_engine_router
+COPY engine_policy.cjs test_engine_policy.cjs ./
+RUN apt-get update && apt-get install -y --no-install-recommends nodejs && node test_engine_policy.cjs && rm -rf /var/lib/apt/lists/*
+RUN pip install --no-cache-dir quickjs==1.19.4
+COPY quickjs_policy.py test_quickjs_policy.py ./
+RUN python -m unittest test_quickjs_policy
 RUN useradd --create-home zavix
 USER zavix
 EXPOSE 10000
 
-CMD ["sh", "-c", "printf 'DKVideo yt-dlp version: ' && python -m yt_dlp --version && exec gunicorn --workers 1 --threads 4 --timeout 150 --bind 0.0.0.0:${PORT:-10000} studio:app"]
+CMD ["sh", "-c", "printf 'DKVideo yt-dlp version: ' && python -m yt_dlp --version && node test_engine_policy.cjs && python -m unittest test_quickjs_policy; exec gunicorn --workers 1 --threads 4 --timeout 150 --bind 0.0.0.0:${PORT:-10000} studio:app"]
